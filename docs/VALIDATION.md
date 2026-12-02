@@ -23,12 +23,82 @@ The official SDK documents compatible version ranges, hardware reconciliation on
 
 ## Automated and UI checks
 
-The ten Rust tests cover byte preservation (including non-JSON MessagePack map keys and floats), unknown registry fields, retention/removal of selected registrations, live-reference scans, automatic collision-free output names, SDK-style version ranges, dependency cycles, hardware/scenario bundles, malformed/truncated/trailing data and Steam VDF parsing. The complete build runs formatting checks, strict Clippy, tests and an optimized build before producing portable output.
+The eighteen Rust tests cover byte preservation (including non-JSON MessagePack map keys and floats), unknown registry fields, retention/removal of selected registrations, live-reference scans, automatic collision-free output names, SDK-style version ranges, dependency cycles, hardware/scenario bundles, malformed/truncated/trailing data, Steam VDF parsing, independent run/snapshot grouping, native caption style flags, Workshop image URL/payload limits failed-review progress, native frame limits, sandbox cash validation and automatic EDD upgrade filtering. The complete build runs formatting checks, strict Clippy, tests and an optimized build before producing portable output.
 
 The built executable was also exercised end-to-end: four hardware packs added and natively loaded; unused AI/Game Hosting registrations removed and natively loaded; removal of racked NORYX hardware blocked; exact source and backup bytes checked; existing output overwrite refused; variant title and original thread ID checked.
 
-The GPUI interface is in English and uses the user's NORYX branding and dark palette. Unused hardware registrations can be queued for removal; live equipment/scenario references and remaining dependencies block unsafe removal. Real thread metadata and saved titles are read from Uptime's `threads.json` and per-save metadata. Neither is modified in place.
+The GPUI interface is in English and uses the user's NORYX branding and System/Light/Dark appearances. Unused hardware registrations can be queued for removal; live equipment/scenario references and remaining dependencies block unsafe removal. Real thread metadata and saved titles are read from Uptime's `threads.json` and per-save metadata. Mod management preserves both. Sandbox creation adds only its own new run-index entry, preserving existing entries and unknown fields and saving an exact index backup.
 
-An earlier GPUI layout was visually inspected. The final compact/branded revision is covered by compilation and core/native tests; its latest drag and click interactions still require manual review before publishing the release.
+Version 0.5.0 uses rounded workspace islands, wider resizable Savegames/Snapshots columns, a top menu, full pending-change fills, readable versions/status badges, optional Steam previews and separate Settings categories. System appearance is the default, with persisted Light/Dark overrides and sidebar widths. Small text and status pairs are checked for a 4.5:1 minimum contrast in both modes. Editable settings use explicit controls; read-only information is marked and rendered as plain values. Inputs have borders and hover/focus feedback.
+
+Activity dialogs receive a complete bounded step plan before the background operation starts. Actual scanning, validation and writing events advance a monotonic checklist and update bounded detail. Large change sets are summarized. Tests verify initialization, event ordering, detail bounds and failure behavior. Success/error callbacks close dialogs; operation identities ignore stale messages. The Windows caption remains OS-owned, with explicit caption/system-menu/resize/minimize/maximize styles. DWM caption/background/text colors follow the effective appearance. Icon rendering embeds seven sizes (16–256 px); the build loads final EXE resources and checks Windows product/version metadata.
+
+The new GUI was not opened or operated automatically, respecting the user's stopped UI-testing session. Native caption interaction, visual layout and click testing remain pending manual review. The resource/style tests do not claim to replace those checks.
 
 No copyrighted game models, SDK binaries, player saves or private test artifacts are distributed in this repository.
+
+## Native sandbox creation
+
+The Rust application directly communicates with a private installed SDK runner over bounded uncompressed JSON stdio frames. The runner is never started with Steam or a public listener. Maps and line choices come from its native catalog; each map supplies a newly booted native EDD profile. No game assets or runtime executable are bundled.
+
+A 24-combination matrix covers four discovered maps × six native EDD profiles. Twenty-two compatible combinations succeed; MMR on Garage/Basement is refused because the chassis is deeper than the fixture rack, with no new save/index writes. Each successful result is reloaded a second time natively and checked for selected map, exact starting cash, matching root-level slots, exact index backups, zero customers/hosts/switches/workloads, chosen EDD/start line, matching power ports/cables/rack anchors, native modded marker, metadata title and new run name. Existing synthetic world bytes, index entries and unknown index fields remain intact. Native Metro EDD upgrades to 100 and 200 Gb/s succeed; 400 Gb/s is rejected by the actual handoff port limit.
+
+The EDD is also recorded in the native sandbox progression step. Without that binding, the engine replaces it with the map's default on reload. Native site caps are preserved; the active EDD's WAN port constraints govern actual line upgrades. New worlds retain their fixed uplink rack and power infrastructure. No existing player world is an input to the creator.
+
+Workshop preview lookup was verified for the four installed NORYX Workshop items, including actual cached image bytes. The GUI renders those files asynchronously and uses a neutral icon if preview lookup or image decoding fails.
+
+Carrier and MMR equipment templates are produced through temporary private SDK scenarios. Known built-in SKU identifiers are used to ask the installed engine to instantiate equipment; port counts, media, chassis dimensions, power, start line and compatible upgrades are read from the resulting native saves/catalog. No proprietary template is distributed. The final sandbox copies only native equipment state and its progression binding, and has no temporary discovery-pack registration.
+
+MMR is verified as 16 × 400G QSFP-DD, 2U, placed at U41–42 in full-depth Data Center/Campus racks. Native upgrades to 100, 200 and 400 Gb/s succeed and the 400G line survives another native save/load. Power ports, cables, rack routing, exact starting cash, empty customers/hosts/switches/workloads, run-index backups and preserved existing entries are checked. Metro EDD's 400G refusal remains independently checked.
+
+
+## Version 0.5.1 workspace and modded status
+
+The full build runs strict Clippy, 26 Rust tests, optimized compilation and embedded EXE asset/version checks. The new tests distinguish saved true/false markers, a historically modded save with no active packages, pending/unknown states and unsupported bytes. An unsupported synthetic file remains byte-identical after inspection. Both appearance contrast tests remain passing after darkening the palette.
+
+Status lookup is asynchronous and scoped to the selected library group. A refresh advances its generation, so a response from an earlier library generation cannot update the refreshed list. Status is derived through the existing bounded CSIMC reader. Neither filenames, titles nor installed packages are used to infer the flag. New variants and creator outputs are already known to be gameplay-modded; no synchronous world parse is added to their UI completion callbacks.
+
+The Components page reuses the actual visual factories and live text-input entity, not a second visual implementation. It does not write saves or change real sandbox inputs. No Computer Use was performed. Floating margins, layout alignment, image appearance, input focus and mouse behavior still require manual review.
+
+The SDK transport, native sandbox creation, package validation and surgical migration modules are unchanged from 0.5.0. Their prior hash-bound native evidence remains identified separately in validation.json. New release metadata does not relabel old native test runs as a new binary test.
+
+
+## Version 0.5.2 integrated controls and scroll viewports
+
+Full build: 28 Rust tests, strict Clippy, optimized executable and embedded asset/version checks. The integrated-style test proves that system-menu/resize/minimize/maximize bits remain while WS_CAPTION is cleared. Source inspection of the pinned GPUI 0.2.2 Windows backend confirms that transparent titlebars use its non-client layout path and WindowControlArea Drag/Min/Max/Close map to native Windows hit tests/actions. The app uses disjoint regions: logo/free space for dragging, and dedicated controls for each action. No duplicate button click handlers or app-specific window subclass are installed.
+
+The shared scrollbar implementation attaches persistent GPUI ScrollHandles to ten viewports. It paints from post-layout viewport/range/offset data, reserves a gutter and handles thumb drag/track click. Pure geometry tests cover content ratios, exact ends, overscroll clamping, short tracks and invalid/non-overflow inputs. These tests are not a claim of manual scrollbar interaction verification.
+
+The GUI was not opened automatically. Actual hit testing, dragging, window state changes, scroll wheel/thumb/track behavior, two-column modal appearance and single-row EDD layout remain pending manual review. Synthetic CLI checks and byte-normalized comparisons keep the unchanged native/migration core evidence separate from UI interaction evidence.
+
+
+## Version 0.6.0 controls and read-only diagnostics
+
+The full build runs strict Clippy and 37 tests, optimized compilation, embedded icon/version checks and portable packaging. Inputs are 36 px high with 1 px borders; controls use 4 px and islands/flyouts 8 px corners. Appearance uses the shared keyboard-aware Select. Library headers are separate islands, and library scrollbar gutters are inset. Caption controls are contiguous 46 × 32 px surfaces at the top-right edge. The pinned Windows backend's start_window_move default is a no-op; dragging over menu items therefore posts native SC_MOVE after a four-pixel threshold, while disjoint native drag and caption-button regions remain in place. These are implementation/style checks, not manual interaction proof.
+
+The actual product RAM reader was included by path in an isolated evidence collector. It opened only native children that collector created. A two-mod live-production test made 240 targeted snapshots: 122,880 accepted row instances, 3,392 distinct (mod ID, sequence) records, zero differences in all six fields against official private IPC reference replies. Initial bounded discovery read 124,058,176 bytes in 40 ms; targeted reads were 3,371 microseconds median and 5,009 microseconds maximum on that single synthetic run. These figures are observations, not performance guarantees. Reference production continued after sampling ended; this is a field-correctness/consistency proof, not a claim that every reference line was captured.
+
+A native synthetic save/reload test accepted 4,064 row instances with zero field differences over twelve steps. Before activity, the stationary candidates accepted zero current rows. Separate Developer Mode off and empty-ring fixtures found zero owners and accepted zero rows; the subsequent official replies were also empty. No Developer log page or graphical game UI was used. A modeled ring test in the test process verifies stale owner-copy rejection, full wrap and sequence-reset rejection. Process identity tests reject changed creation time/path. Reader source rights are query/read only and exact-hash gating is enforced by the service.
+
+REST tests verify a bounded GET to the expected route, missing-meta rejection and no redirect following. Local file tests preserve repeated lines and incomplete-line buffering, and recognize truncation. Source cancellation is immediate at the poll wait boundary. Offline missing fields remain unavailable; diagnostic tests distinguish completed requests, distinct causes and genuinely exhausted nonzero capacity. Logs retain repeated Info/Debug messages; heuristic findings have separate raw evidence. UI snapshot copying runs in a background task and rejects stale connection generations.
+
+The diagnostics viewer and first attachment to a normal Uptime game session remain untested manually. Source identifiers explicitly distinguish live RAM, unconfirmed loopback REST, shared frontend/game file and selected offline save. Developer Mode and naturally advancing uniquely confirmed rings are required; static or ambiguous rings remain waiting/unavailable. No commands are sent to the game and no process memory is written. Original player files, installed mods, activation configuration, Steam and the game installation were not changed. The six native/migration core modules remain byte-normalized identical to the native-verified 0.5.0 baseline.
+
+The developer tool's unlicensed source was inspected for functional reference and is not copied or distributed. Independently implemented rules and provenance are described in DIAGNOSTICS.md. GUI, titlebar, dropdown, scrollbar/filter interaction and ordinary-session attachment are explicitly pending manual review.
+
+
+The exact final reader source was re-tested with the same two-mod fixtures: 240 accepted snapshots, 122,880 row instances and 3,392 distinct records, zero field differences; discovery 122,010,208 bytes in 43 ms, targeted reads median 3,801.5 and maximum 5,725 microseconds. The repeated native reload case again accepted 4,064 row instances with zero differences. No elapsed-time number is a normal-game performance guarantee.
+
+The built executable's --diagnose-api performed actual GETs against an owned native child's loopback diagnostics endpoint and retained meta/publish sequence and raw evidence. Its --diagnose-save analyzed a native synthetic reload fixture, reported the captured save hash and left its bytes unchanged. The final regression also checks unchanged original save/metadata bytes, automatic mod variants, historical modded flags and byte-normalized equality of all six previously native-verified core modules. Ordinary-session attachment and UI operation remain pending; these CLI tests do not stand in for them.
+
+
+## Version 0.6.1 user-reported window interaction correction
+
+Manual feedback on 0.6.0 established that GPUI caption-hit regions did not operate the buttons or logo/whitespace dragging; menu-item dragging worked. Version 0.6.1 replaces these hit regions with explicit application handlers posting asynchronous Windows system commands to the app's own HWND. Minimize uses SC_MINIMIZE, maximize toggles SC_MAXIMIZE/SC_RESTORE according to IsZoomed, and close uses SC_CLOSE through normal window-close handling. No caption-hit handler remains in parallel. The full 64 px header captures drag starts except the 138 × 32 px caption-button rectangle; menu clicks remain navigation below the move threshold. Double-click toggles maximize.
+
+The 34 px menu row has equal 15 px top and bottom spacing; the root adds no extra gap. Loading overlays start at the header boundary. The 39-test suite includes command mapping and header geometry (logo, menu, top/bottom whitespace, below-button whitespace, excluded controls/content). Style/resource tests remain separate from actual interaction. GUI interaction has not been automated and remains a manual review item.
+
+
+## Public launch v0.1.0
+
+The user explicitly reset the public version sequence to 0.1.0, followed by patch-only updates. Earlier 0.2-0.6 artifacts and the evidence above are internal previews and retain their original identities. Default builds expose only Mod manager, Settings and New sandbox. Diagnostics/Components require the opt-in preview-tools Cargo feature; default public builds do not start the diagnostics UI timer. A navigation test verifies the public and preview configuration behavior; the full default suite has 40 tests. Existing native/migration core evidence remains distinct from current release CLI checks and manual UI review.

@@ -1,13 +1,17 @@
 [package]
-name = "noryx-savegame-toolbox"
+name = "noryx-uptime-tools"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 description = "A NORYX-branded GPUI toolbox for safe Uptime savegame variants."
 
 [[bin]]
-name = "noryx-savegame-toolbox"
+name = "noryx-uptime-tools"
 path = "src/main.rs"
+
+[features]
+default = []
+preview-tools = []
 
 [dependencies]
 anyhow = "1.0.105"
@@ -17,10 +21,14 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.10.9"
 semver = "1.0.28"
+raw-window-handle = "0.6.2"
+async-channel = "2.5.0"
+uuid = { version = "1.29.3", features = ["v4"] }
+http = { package = "zed-reqwest", version = "=0.12.15-zed", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
 gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls_Dialogs", "Win32_UI_Controls", "Win32_UI_HiDpi"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls_Dialogs", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Memory", "Win32_System_Threading", "Win32_Storage_FileSystem"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
@@ -29,3 +37,7 @@ unsafe_op_in_unsafe_fn = "deny"
 lto = true
 codegen-units = 1
 strip = true
+
+[build-dependencies]
+embed-resource = "3.0.12"
+resvg = { version = "0.45.1", default-features = false }

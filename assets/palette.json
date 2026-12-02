@@ -222,5 +222,32 @@
         "800": "#960330",
         "900": "#57021c",
         "950": "#370112"
+    },
+    "appearance": {
+        "default": "system",
+        "dark": {
+            "canvas": "#09090b",
+            "panel": "#121215",
+            "surface": "#1c1c21",
+            "border": "#303038",
+            "text": "#e7e9ef",
+            "muted": "#a6acb9",
+            "selection": "#08283f",
+            "addition": "#0f3021",
+            "removal": "#371d24",
+            "modal": "#242429",
+            "scrollbar_thumb": "#777f90"
+        },
+        "light": {
+            "canvas": "#eceef3",
+            "panel": "#ffffff",
+            "surface": "#f2f4f8",
+            "border": "#d4d9e3",
+            "text": "#20242c",
+            "muted": "#556173",
+            "selection": "#deeffb",
+            "addition": "#ddf2e5",
+            "removal": "#fbe2e6"
+        }
     }
 }

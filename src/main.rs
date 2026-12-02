@@ -1,8 +1,18 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod avatars;
+#[cfg(windows)]
+mod diagnostics;
 mod discovery;
+mod library;
+mod native;
+#[cfg(windows)]
+mod native_window;
 mod packs;
 mod plan;
+mod progress;
+mod sandbox;
 mod save;
 #[cfg(windows)]
 mod ui;
@@ -12,6 +22,59 @@ use std::path::Path;
 
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        #[cfg(windows)]
+        Some("--diagnose-save") if args.len() == 2 => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&diagnostics::saved_report(Path::new(&args[1]))?)?
+            );
+        }
+        #[cfg(windows)]
+        Some("--diagnose-api") if args.len() == 2 => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&diagnostics::rest_sample(args[1].parse()?)?)?
+            );
+        }
+        #[cfg(windows)]
+        Some("--verify-assets") if args.len() == 1 => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&native_window::asset_report()?)?
+            );
+        }
+        #[cfg(windows)]
+        Some("--verify-workshop") if args.len() == 3 => {
+            let roots = vec![std::path::PathBuf::from(&args[1])];
+            let installed = packs::scan_roots(&roots)?;
+            let previews = avatars::resolve(&installed, Path::new(&args[2]))?;
+            println!("{}", serde_json::to_string_pretty(&previews)?);
+        }
+        Some("--sandbox-options") if args.len() == 3 => {
+            let options = sandbox::options(Path::new(&args[1]), Path::new(&args[2]), &|_| {})?;
+            println!("{}", serde_json::to_string_pretty(&options)?);
+        }
+        Some("--create-sandbox") if args.len() == 5 => {
+            let request: sandbox::Request =
+                serde_json::from_slice(&save::bounded_read(Path::new(&args[4]), 65536)?)?;
+            let activity = std::cell::RefCell::new(Vec::new());
+            let report = |message: &str| activity.borrow_mut().push(message.to_owned());
+            let options = sandbox::options(Path::new(&args[1]), Path::new(&args[2]), &report)?;
+            let output = sandbox::create(
+                Path::new(&args[1]),
+                Path::new(&args[2]),
+                Path::new(&args[3]),
+                &options,
+                &request,
+                &report,
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &serde_json::json!({"output":output,"activity":activity.into_inner()})
+                )?
+            );
+        }
         Some("--discover") if args.len() == 1 => {
             println!("{}", serde_json::to_string_pretty(&discovery::detect())?);
         }
@@ -20,7 +83,7 @@ fn cli(args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(
-                    &serde_json::json!({"summary": save.summary, "mods": save.active, "sha256": save::hash(&save.raw)})
+                    &serde_json::json!({"summary": save.summary, "mods": save.active, "gameplay_modded_ever": library::modded_marker(&save), "sha256": save::hash(&save.raw)})
                 )?
             );
         }
@@ -72,7 +135,7 @@ fn cli(args: &[String]) -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Some("--help") => println!(
-            "NORYX Savegame Toolbox\n\nNo arguments: GPUI desktop app.\n--discover\n--inspect SAVE\n--dry-run SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage-auto SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage SAVE MODS_FOLDERS SDK_EXE OUTPUT.save PACK_ID...\n\nUse --remove=PACK_ID instead of a package ID for unused hardware removal.\nOriginals are never overwritten."
+            "NORYX | Uptime Tools\n\nNo arguments: GPUI desktop app.\n--discover\n--inspect SAVE\n--dry-run SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage-auto SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage SAVE MODS_FOLDERS SDK_EXE OUTPUT.save PACK_ID...\n\nUse --remove=PACK_ID instead of a package ID for unused hardware removal.\nOriginals are never overwritten."
         ),
         _ => bail!("Invalid arguments. Use --help."),
     }

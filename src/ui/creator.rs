@@ -1,0 +1,402 @@
+use super::input::TextInput;
+use super::*;
+use crate::sandbox;
+use anyhow::Context as _;
+
+pub(super) struct Creator {
+    options: Option<sandbox::Options>,
+    site: String,
+    edd: String,
+    title: Entity<TextInput>,
+    cash: Entity<TextInput>,
+    seed: Entity<TextInput>,
+    created: Option<PathBuf>,
+}
+
+impl Creator {
+    pub(super) fn new(cx: &mut Context<Manager>) -> Self {
+        Self {
+            options: None,
+            site: String::new(),
+            edd: String::new(),
+            created: None,
+            title: cx.new(|cx| TextInput::new(cx, "My Sandbox")),
+            cash: cx.new(|cx| TextInput::new(cx, "100000")),
+            seed: cx.new(|cx| TextInput::new(cx, "42")),
+        }
+    }
+    pub(super) fn is_loaded(&self) -> bool {
+        self.options.is_some()
+    }
+    pub(super) fn invalidate(&mut self) {
+        self.options = None;
+    }
+}
+
+fn cache() -> Result<PathBuf> {
+    crate::avatars::cache_directory()
+        .map(|directory| directory.with_file_name("sandbox"))
+        .ok_or_else(|| anyhow::anyhow!("LOCALAPPDATA is unavailable"))
+}
+
+impl Manager {
+    pub(super) fn load_sandbox_options(&mut self, cx: &mut Context<Self>) {
+        if self.is_busy() {
+            return;
+        }
+        let Some(game) = self.discovery.game.clone() else {
+            self.fail(anyhow::anyhow!(
+                "Choose the Uptime installation in Settings first"
+            ));
+            cx.notify();
+            return;
+        };
+        let cache = match cache() {
+            Ok(cache) => cache,
+            Err(error) => {
+                self.fail(error);
+                cx.notify();
+                return;
+            }
+        };
+        let sender = self.begin_activity(loading::Operation::Options, cx);
+        self.error = false;
+        let task = cx.background_spawn(async move {
+            sandbox::options(&game, &cache, &|message| {
+                drop(sender.try_send(message.to_owned()));
+            })
+        });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            drop(this.update(cx, |this, cx| {
+                this.operation = None;
+                match result {
+                    Ok(options) => {
+                        if let Some(site) = options.sites.first() {
+                            this.creator.site = site.id.clone();
+                            this.creator.edd = site.default_edd.clone();
+                        }
+                        this.status = format!(
+                            "Read {} maps and {} EDD profiles from Uptime {}",
+                            options.sites.len(),
+                            options.edds.len(),
+                            options.game_version
+                        );
+                        this.creator.options = Some(options);
+                    }
+                    Err(error) => this.fail(error),
+                }
+                cx.notify();
+            }));
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn create_sandbox(&mut self, cx: &mut Context<Self>) {
+        if self.is_busy() {
+            return;
+        }
+        self.creator.created = None;
+        let request = (|| -> Result<_> {
+            let game = self
+                .discovery
+                .game
+                .clone()
+                .context("Choose Uptime in Settings")?;
+            let options = self
+                .creator
+                .options
+                .clone()
+                .context("Read native sandbox options first")?;
+            let request = sandbox::Request {
+                title: self.creator.title.read(cx).value().trim().to_owned(),
+                site: self.creator.site.clone(),
+                edd: self.creator.edd.clone(),
+                cash: self
+                    .creator
+                    .cash
+                    .read(cx)
+                    .value()
+                    .trim()
+                    .parse()
+                    .context("Enter a starting cash amount, for example 100000")?,
+                seed: self
+                    .creator
+                    .seed
+                    .read(cx)
+                    .value()
+                    .trim()
+                    .parse()
+                    .context("Seed must be a whole non-negative number")?,
+            };
+            Ok((game, options, request, cache()?))
+        })();
+        let (game, options, request, cache) = match request {
+            Ok(value) => value,
+            Err(error) => {
+                self.fail(error);
+                cx.notify();
+                return;
+            }
+        };
+        let output = self.discovery.saves_dir.clone();
+        let sender = self.begin_activity(loading::Operation::Create, cx);
+        drop(sender.try_send(format!(
+            "{} · {} · {} · ${}",
+            request.title, request.site, request.edd, request.cash
+        )));
+        self.error = false;
+        let task = cx.background_spawn(async move {
+            sandbox::create(&game, &cache, &output, &options, &request, &|message| {
+                drop(sender.try_send(message.to_owned()));
+            })
+        });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            drop(this.update(cx, |this, cx| {
+                this.operation = None;
+                match result {
+                    Ok(path) => {
+                        let mut entry = discovery::external_save(path.clone());
+                        entry.modded = Some(true);
+                        this.discovery.saves.insert(0, entry);
+                        this.creator.created = Some(path.clone());
+                        this.status =
+                            format!("Sandbox created and natively verified: {}", path.display());
+                    }
+                    Err(error) => this.fail(error),
+                }
+                cx.notify();
+            }));
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn creator_options(&self, options: &sandbox::Options, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
+        let mut maps = div().flex().flex_wrap().gap_3();
+        for (index, site) in options.sites.iter().enumerate().take(32) {
+            let id = site.id.clone();
+            let edd = site.default_edd.clone();
+            maps = maps.child(
+                ui.choice(
+                    format!("sandbox-map-{index}"),
+                    site.name.clone(),
+                    format!("Default: {}", site.default_edd),
+                    self.creator.site == site.id,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if !this.is_busy() {
+                        this.creator.site = id.clone();
+                        this.creator.edd = edd.clone();
+                        cx.notify();
+                    }
+                })),
+            );
+        }
+        let mut edds = div().id("edd-row").flex().gap_2().overflow_x_scroll();
+        for (index, edd) in options.edds.iter().enumerate().take(32) {
+            let name = edd.name.clone();
+            let fits = options
+                .sites
+                .iter()
+                .find(|site| site.id == self.creator.site)
+                .is_some_and(|site| {
+                    edd.chassis_depth_m <= site.rack_depth_m + 0.00001
+                        && edd.rack_units <= site.rack_capacity_u
+                });
+            edds = edds.child(
+                ui.choice(
+                    format!("sandbox-edd-{index}"),
+                    name.clone(),
+                    format!(
+                        "{} × {}G · {}U{}",
+                        edd.wan_ports,
+                        edd.max_gbps,
+                        edd.rack_units,
+                        if fits { "" } else { " · Deep rack" }
+                    ),
+                    self.creator.edd == name,
+                )
+                .w(px(160.))
+                .h(px(80.))
+                .p_3()
+                .flex_shrink_0()
+                .opacity(if fits { 1. } else { 0.5 })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if !this.is_busy() && fits {
+                        this.creator.edd = name.clone();
+                        cx.notify();
+                    }
+                })),
+            );
+        }
+        let mut lines = div().p_4().rounded(px(4.)).bg(ui.rgb(SURFACE));
+        if let Some(edd) = options.edds.iter().find(|edd| edd.name == self.creator.edd) {
+            lines = lines
+                .child(
+                    ui.label(
+                        format!(
+                            "Start line: {} · {} Gb/s",
+                            edd.starting_line, edd.starting_gbps
+                        ),
+                        TEXT,
+                        13.,
+                    )
+                    .font_weight(FontWeight::SEMIBOLD),
+                )
+                .child(
+                    ui.meta("Selected automatically from the EDD profile")
+                        .mt_2(),
+                )
+                .child(
+                    ui.label("Available line upgrades", TEXT, 12.)
+                        .mt_4()
+                        .font_weight(FontWeight::MEDIUM),
+                );
+            if edd.upgrades.is_empty() {
+                lines = lines.child(ui.meta("No faster native line fits this EDD. Extra lines remain limited by its WAN ports.").mt_2());
+            }
+            for line in edd.upgrades.iter().take(128) {
+                lines = lines.child(
+                    ui.meta(format!(
+                        "{} · {} Gb/s · ${}/month",
+                        line.name, line.gbps, line.monthly_dollars
+                    ))
+                    .mt_2(),
+                );
+            }
+        }
+        div().child(ui.label("Map", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mb_3()).child(maps)
+            .child(div().mt_6().flex().gap_4()
+                .child(ui.input_field("Save title", "A new run is created; existing worlds are untouched.", self.creator.title.clone()))
+                .child(ui.input_field("Starting cash (USD)", "0–1000000000 · use digits and an optional decimal point", self.creator.cash.clone()))
+                .child(ui.input_field("Seed", "Use the same seed for repeatable starts.", self.creator.seed.clone())))
+            .child(ui.label("EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3()).child(self.scroller(scrollbars::Area::Edds, edds, cx))
+            .child(div().mt_4().child(lines))
+            .child(ui.meta("Empty sandbox: no customers, servers or switches. Fixed map fixtures and the EDD remain. Custom worlds are marked modded.").mt_5())
+    }
+
+    pub(super) fn creator_page(&self, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
+        let mut content = div().w_full().max_w(px(1120.)).p_6();
+        if let Some(options) = &self.creator.options {
+            content = content.child(self.creator_options(options, cx));
+        } else {
+            content = content.child(
+                ui.button(
+                    "read-sandbox-options",
+                    "Read options from Uptime",
+                    true,
+                    !self.is_busy(),
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.load_sandbox_options(cx))),
+            );
+        }
+        if self.creator.created.is_some() {
+            content = content.child(
+                ui.label(
+                    "Your new sandbox is available in Mod manager and in Uptime's save list.",
+                    0x5BEBA3,
+                    12.,
+                )
+                .mt_5(),
+            );
+        }
+        div()
+            .flex_1()
+            .min_w_0()
+            .min_h_0().flex().flex_col().gap_2()
+            .child(ui.island().p_5().flex_shrink_0().child(ui.heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.")))
+            .child(self.scroller(scrollbars::Area::Creator, div()
+                    .id("creator-scroll").rounded(px(8.)).bg(ui.rgb(BG))
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .child(content), cx).rounded(px(8.)).bg(ui.rgb(BG)))
+            .child(
+                ui.island().flex_shrink_0()
+                    .px_5()
+                    .py_4()
+                    .flex()
+                    .items_center()
+                    .gap_4()
+
+                    .child(
+                        ui.label(
+                            self.status.clone(),
+                            if self.error { 0xF59290 } else { MUTED },
+                            11.,
+                        )
+                        .flex_1()
+                        .min_w_0(),
+                    )
+                    .when(self.creator.created.is_some(), |footer| {
+                        let path = self.creator.created.clone().unwrap_or_default();
+                        footer.child(
+                            ui.button(
+                                "manage-created-sandbox",
+                                "Manage its mods",
+                                false,
+                                !self.is_busy(),
+                            )
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    if !this.is_busy() {
+                                        this.page = Page::ModManager;
+                                        this.select(path.clone(), cx);
+                                    }
+                                },
+                            )),
+                        )
+                    })
+                    .child(
+                        ui.button(
+                            "create-sandbox",
+                            "Create sandbox",
+                            true,
+                            !self.is_busy() && self.creator.options.is_some(),
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.create_sandbox(cx))),
+                    ),
+            )
+    }
+}
+
+impl Ui {
+    pub(super) fn choice(
+        &self,
+        id: String,
+        title: String,
+        description: String,
+        selected: bool,
+    ) -> Stateful<Div> {
+        let ui = *self;
+        ui.selection(SharedString::from(id), selected)
+            .p_4()
+            .w(px(210.))
+            .child(
+                ui.label(title, if selected { ACCENT_TEXT } else { TEXT }, 13.)
+                    .font_weight(FontWeight::SEMIBOLD),
+            )
+            .child(ui.meta(description).mt_2().text_size(px(11.)))
+    }
+    pub(super) fn input_field(&self, title: &str, hint: &str, field: Entity<TextInput>) -> Div {
+        let ui = *self;
+        div()
+            .flex_1()
+            .min_w_0()
+            .child(
+                ui.label(SharedString::from(title.to_owned()), TEXT, 12.)
+                    .font_weight(FontWeight::MEDIUM),
+            )
+            .child(div().mt_2().child(field))
+            .child(
+                ui.meta(SharedString::from(hint.to_owned()))
+                    .mt_2()
+                    .text_size(px(10.)),
+            )
+    }
+}
