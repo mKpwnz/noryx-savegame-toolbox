@@ -233,7 +233,7 @@ impl Manager {
                 })),
             );
         }
-        let mut lines = div().p_4().rounded_lg().bg(ui.rgb(SURFACE));
+        let mut lines = div().p_4().rounded(px(4.)).bg(ui.rgb(SURFACE));
         if let Some(edd) = options.edds.iter().find(|edd| edd.name == self.creator.edd) {
             lines = lines
                 .child(
@@ -311,11 +311,11 @@ impl Manager {
             .min_h_0().flex().flex_col().gap_2()
             .child(ui.island().p_5().flex_shrink_0().child(ui.heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.")))
             .child(self.scroller(scrollbars::Area::Creator, div()
-                    .id("creator-scroll").rounded_xl().bg(ui.rgb(BG))
+                    .id("creator-scroll").rounded(px(8.)).bg(ui.rgb(BG))
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .child(content), cx).rounded_xl().bg(ui.rgb(BG)))
+                    .child(content), cx).rounded(px(8.)).bg(ui.rgb(BG)))
             .child(
                 ui.island().flex_shrink_0()
                     .px_5()

@@ -166,7 +166,7 @@ impl Manager {
             colors = colors.child(
                 div()
                     .w(px(100.))
-                    .child(div().h(px(40.)).rounded_lg().bg(ui.rgb(token)))
+                    .child(div().h(px(40.)).rounded(px(4.)).bg(ui.rgb(token)))
                     .child(ui.meta(name).mt_2())
                     .child(
                         ui.meta(format!("#{:06X}", ui.resolve(token)))
@@ -180,8 +180,9 @@ impl Manager {
                 .child(div().flex().flex_col().gap_2()
                     .child(ui.component_section("Colors & surfaces", "The current appearance palette. Change System, Light or Dark in Settings.", colors))
                     .child(ui.component_section("Buttons & actions", "Primary, secondary, disabled, mod actions and icon buttons.", self.component_actions()))
-                    .child(ui.component_section("Inputs", "The same 2 px border, hover, focus and corner radius used in New sandbox.",
+                    .child(ui.component_section("Inputs", "36 px height, 1 px border and 4 px corners, shared with buttons and selects.",
                         ui.input_field("Save title", "Edit and focus this preview. It never writes a savegame.", self.component_input.clone())))
+                    .child(ui.component_section("Select", "Click to open; use arrows, Enter or Escape. This preview does not change settings.", self.select_button(select::Target::Preview, cx)))
                     .child(ui.component_section("Selection tiles", "Shared with Savegames, Snapshots, maps and EDD profiles.", self.component_choices(cx)))
                     .child(ui.component_section("Snapshot badges", "Save type and actual saved gameplay-modded status are independent.", self.component_badges()))
                     .child(ui.component_section("Mod cards", "Current, protected, added and removed states use the real mod-card component.", self.component_mods()))

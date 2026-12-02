@@ -142,11 +142,17 @@ impl Manager {
 impl Manager {
     pub(super) fn top_menu(&self, window: &Window, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut navigation = div().min_w_0().flex().flex_wrap().items_center().gap_1();
+        let mut navigation = div().min_w_0().flex().h_full().items_center().gap_1();
         for (page, id, name, icon) in [
             (Page::ModManager, "menu-mods", "Mod manager", "mods.svg"),
             (Page::Settings, "menu-settings", "Settings", "settings.svg"),
             (Page::Sandbox, "menu-sandbox", "New sandbox", "mods.svg"),
+            (
+                Page::Diagnostics,
+                "menu-diagnostics",
+                "Diagnostics",
+                "shield.svg",
+            ),
             (
                 Page::Components,
                 "menu-components",
@@ -160,7 +166,7 @@ impl Manager {
                     .id(id)
                     .h(px(34.))
                     .px_3()
-                    .rounded_lg()
+                    .rounded(px(4.))
                     .flex()
                     .items_center()
                     .gap_2()
@@ -178,7 +184,7 @@ impl Manager {
                             .font_weight(FontWeight::MEDIUM),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        if this.is_busy() {
+                        if this.is_busy() || this.header_dragged {
                             return;
                         }
                         this.page = page;
@@ -190,26 +196,50 @@ impl Manager {
             );
         }
         div()
-            .h(px(48.))
+            .h(px(HEADER_HEIGHT))
             .flex_shrink_0()
             .flex()
             .items_center()
             .gap_2()
-            .child(ui.brand(self.savegames_width))
+            .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                if event.button != MouseButton::Left
+                    || !layout::header_drag_point(
+                        event.position,
+                        window.viewport_size().width / px(1.),
+                    )
+                {
+                    return;
+                }
+                this.header_dragged = false;
+                if event.click_count == 2 {
+                    this.header_press = None;
+                    this.header_dragged = true;
+                    if let Err(error) = crate::native_window::request_action(
+                        window,
+                        crate::native_window::Action::ToggleMaximize,
+                    ) {
+                        this.fail(error);
+                    }
+                    cx.stop_propagation();
+                } else {
+                    this.header_press = Some(event.position);
+                }
+            }))
+            .child(ui.brand(self.savegames_width + 8.))
             .child(navigation)
+            .child(div().flex_1().h_full())
             .child(
                 div()
-                    .flex_1()
                     .h_full()
-                    .window_control_area(WindowControlArea::Drag),
+                    .flex_shrink_0()
+                    .child(self.window_controls(window.is_maximized(), cx)),
             )
-            .child(ui.window_controls(window.is_maximized()))
     }
 
     fn selection_placeholder(&self) -> Div {
         let ui = self.ui;
         div()
-            .rounded_xl()
+            .rounded(px(8.))
             .bg(ui.rgb(BG))
             .flex_1()
             .flex()
@@ -304,15 +334,13 @@ impl Ui {
         action: Option<Stateful<Div>>,
     ) -> Div {
         let ui = *self;
-        div()
+        ui.island()
             .h(px(48.))
             .px_4()
             .flex_shrink_0()
             .flex()
             .items_center()
             .justify_between()
-            .border_b_1()
-            .border_color(ui.rgb(BORDER))
             .child(
                 ui.label(SharedString::from(title.to_owned()), TEXT, 13.)
                     .font_weight(FontWeight::SEMIBOLD),
@@ -331,7 +359,6 @@ impl Ui {
         ui.label(text, MUTED, 12.)
     }
     pub(super) fn column(&self, width: f32, id: &'static str) -> Stateful<Div> {
-        let ui = *self;
         div()
             .id(id)
             .w(px(width))
@@ -339,8 +366,6 @@ impl Ui {
             .flex_shrink_0()
             .flex()
             .flex_col()
-            .bg(ui.rgb(BG))
-            .rounded_xl()
-            .overflow_hidden()
+            .gap_2()
     }
 }

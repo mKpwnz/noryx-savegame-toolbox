@@ -3,13 +3,13 @@ use super::*;
 
 impl Ui {
     pub(super) fn island(&self) -> Div {
-        div().rounded_xl().bg(self.rgb(BG)).overflow_hidden()
+        div().rounded(px(8.)).bg(self.rgb(BG)).overflow_hidden()
     }
 
     pub(super) fn selection(&self, id: impl Into<ElementId>, selected: bool) -> Stateful<Div> {
         div()
             .id(id)
-            .rounded_lg()
+            .rounded(px(4.))
             .cursor_pointer()
             .bg(self.rgb(if selected { ACCENT_BG } else { SURFACE }))
             .hover(|style| style.bg(self.rgb(if selected { ACCENT_BG } else { 0x26272F })))
@@ -18,8 +18,8 @@ impl Ui {
     pub(super) fn refresh_button(&self, id: &'static str, enabled: bool) -> Stateful<Div> {
         div()
             .id(id)
-            .size(px(30.))
-            .rounded_lg()
+            .size(px(32.))
+            .rounded(px(4.))
             .flex()
             .items_center()
             .justify_center()
@@ -56,11 +56,10 @@ impl Ui {
             .flex()
             .items_center()
             .gap_2()
-            .window_control_area(WindowControlArea::Drag)
             .child(
                 div()
                     .relative()
-                    .size(px(30.))
+                    .size(px(32.))
                     .flex_shrink_0()
                     .child(
                         svg()
@@ -111,11 +110,16 @@ impl Ui {
     }
 }
 
-impl Ui {
-    pub(super) fn window_controls(&self, maximized: bool) -> Div {
-        let mut controls = div().flex().items_center().gap_1().flex_shrink_0();
+impl Manager {
+    pub(super) fn window_controls(&self, maximized: bool, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
+        let mut controls = div().flex().items_center().flex_shrink_0();
         for (id, icon, area) in [
-            ("window-minimize", "minimize.svg", WindowControlArea::Min),
+            (
+                "window-minimize",
+                "minimize.svg",
+                crate::native_window::Action::Minimize,
+            ),
             (
                 "window-maximize",
                 if maximized {
@@ -123,35 +127,45 @@ impl Ui {
                 } else {
                     "maximize.svg"
                 },
-                WindowControlArea::Max,
+                crate::native_window::Action::ToggleMaximize,
             ),
-            ("window-close", "close.svg", WindowControlArea::Close),
+            (
+                "window-close",
+                "close.svg",
+                crate::native_window::Action::Close,
+            ),
         ] {
-            let close = area == WindowControlArea::Close;
+            let close = area == crate::native_window::Action::Close;
             controls = controls.child(
                 div()
                     .id(id)
                     .group(id)
-                    .w(px(40.))
-                    .h(px(34.))
-                    .rounded_md()
+                    .w(px(46.))
+                    .h(px(32.))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .window_control_area(area)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.header_press = None;
+                        cx.stop_propagation();
+                        if let Err(error) = crate::native_window::request_action(window, area) {
+                            this.fail(error);
+                            cx.notify();
+                        }
+                    }))
                     .hover(|style| {
                         style
-                            .bg(self.rgb(if close { 0xC42B1C } else { SURFACE }))
-                            .text_color(self.rgb(if close { 0xFFFFFF } else { TEXT }))
+                            .bg(ui.rgb(if close { 0xC42B1C } else { SURFACE }))
+                            .text_color(ui.rgb(if close { 0xFFFFFF } else { TEXT }))
                     })
-                    .text_color(self.rgb(TEXT))
+                    .text_color(ui.rgb(TEXT))
                     .child(
                         svg()
                             .path(icon)
-                            .size(px(13.))
-                            .text_color(self.rgb(TEXT))
+                            .size(px(16.))
+                            .text_color(ui.rgb(TEXT))
                             .group_hover(id, |style| {
-                                style.text_color(self.rgb(if close { 0xFFFFFF } else { TEXT }))
+                                style.text_color(ui.rgb(if close { 0xFFFFFF } else { TEXT }))
                             }),
                     ),
             );

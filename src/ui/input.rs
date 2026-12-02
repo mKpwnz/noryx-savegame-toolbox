@@ -564,7 +564,9 @@ impl Render for TextInput {
         let ui = super::Ui::get(cx);
         div()
             .id("text-field")
-            .border_2()
+            .h(px(super::CONTROL_HEIGHT))
+            .flex_shrink_0()
+            .border_1()
             .border_color(ui.rgb(if self.focus_handle.is_focused(window) {
                 super::ACCENT
             } else {
@@ -594,15 +596,16 @@ impl Render for TextInput {
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .bg(ui.rgb(ui.input()))
             .text_color(ui.rgb(0xEFEFF1))
-            .rounded_lg()
+            .rounded(px(4.))
             .overflow_hidden()
-            .line_height(px(24.))
-            .text_size(px(14.))
+            .line_height(px(20.))
+            .text_size(px(13.))
             .child(
                 div()
-                    .h(px(40.))
+                    .h(px(34.))
                     .w_full()
-                    .p(px(8.))
+                    .px_3()
+                    .py(px(7.))
                     .bg(ui.rgb(ui.input()))
                     .child(TextElement { input: cx.entity() }),
             )

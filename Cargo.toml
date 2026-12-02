@@ -1,6 +1,6 @@
 [package]
 name = "noryx-uptime-tools"
-version = "0.5.2"
+version = "0.6.1"
 edition = "2024"
 license = "MIT"
 description = "A NORYX-branded GPUI toolbox for safe Uptime savegame variants."
@@ -24,7 +24,7 @@ http = { package = "zed-reqwest", version = "=0.12.15-zed", default-features = f
 gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls_Dialogs", "Win32_UI_Controls", "Win32_UI_HiDpi"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls_Dialogs", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Memory", "Win32_System_Threading", "Win32_Storage_FileSystem"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

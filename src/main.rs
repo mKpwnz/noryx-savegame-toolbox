@@ -2,6 +2,8 @@
 
 #[cfg(windows)]
 mod avatars;
+#[cfg(windows)]
+mod diagnostics;
 mod discovery;
 mod library;
 mod native;
@@ -20,6 +22,20 @@ use std::path::Path;
 
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        #[cfg(windows)]
+        Some("--diagnose-save") if args.len() == 2 => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&diagnostics::saved_report(Path::new(&args[1]))?)?
+            );
+        }
+        #[cfg(windows)]
+        Some("--diagnose-api") if args.len() == 2 => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&diagnostics::rest_sample(args[1].parse()?)?)?
+            );
+        }
         #[cfg(windows)]
         Some("--verify-assets") if args.len() == 1 => {
             println!(

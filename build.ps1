@@ -56,6 +56,9 @@ try {
     Copy-Item -LiteralPath 'target/release/noryx-uptime-tools.exe' -Destination (Join-Path $destination 'noryx-uptime-tools.exe') -Force
     Copy-Item -LiteralPath 'README.md', 'LICENSE' -Destination $destination -Force
     Copy-Item -LiteralPath 'docs/VALIDATION.md' -Destination (Join-Path $destination 'VALIDATION.md') -Force
+    $docsDestination = Join-Path $destination 'docs'
+    New-Item -ItemType Directory -Force $docsDestination | Out-Null
+    Copy-Item -LiteralPath 'docs/VALIDATION.md', 'docs/DIAGNOSTICS.md', 'docs/RELEASE_NOTES.md' -Destination $docsDestination -Force
     $notices = [System.Text.StringBuilder]::new()
     [void]$notices.AppendLine('Third-party components used by NORYX | Uptime Tools')
     if ($metadata.packages.Count -gt 1024) { throw 'Dependency count exceeds build bound.' }

@@ -112,3 +112,61 @@ impl Manager {
         }
     }
 }
+
+impl Manager {
+    pub(super) fn move_header(
+        &mut self,
+        event: &MouseMoveEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(origin) = self.header_press else {
+            return;
+        };
+        if event.pressed_button != Some(MouseButton::Left) {
+            self.header_press = None;
+            return;
+        }
+        let delta = event.position - origin;
+        if (delta.x / px(1.)).powi(2) + (delta.y / px(1.)).powi(2) < 16. {
+            return;
+        }
+        self.header_press = None;
+        self.header_dragged = true;
+        if let Err(error) = crate::native_window::request_move(window) {
+            self.fail(error);
+        }
+        cx.stop_propagation();
+    }
+}
+
+/// All header whitespace and content are draggable; caption buttons are click targets.
+pub(super) fn header_drag_point(point: Point<Pixels>, width: f32) -> bool {
+    let (x, y) = (point.x / px(1.), point.y / px(1.));
+    width.is_finite()
+        && (0. ..width).contains(&x)
+        && (0. ..HEADER_HEIGHT).contains(&y)
+        && !(x >= width - 138. && y < 32.)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::header_drag_point;
+    use gpui::{point, px};
+    #[test]
+    fn complete_header_drags_except_caption_buttons_and_content() {
+        for (x, y) in [
+            (0., 0.),
+            (100., 16.),
+            (350., 30.),
+            (800., 2.),
+            (1100., 50.),
+            (20., 63.),
+        ] {
+            assert!(header_drag_point(point(px(x), px(y)), 1120.));
+        }
+        for (x, y) in [(1110., 16.), (1000., 0.), (10., 64.), (-1., 10.)] {
+            assert!(!header_drag_point(point(px(x), px(y)), 1120.));
+        }
+    }
+}

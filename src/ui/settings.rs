@@ -22,37 +22,7 @@ impl Section {
 impl Manager {
     fn general_settings(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut appearance = div()
-            .flex()
-            .gap_1()
-            .p_1()
-            .rounded_lg()
-            .bg(ui.rgb(ui.input()));
-        for (index, mode, text) in [
-            (0, theme::Mode::System, "System"),
-            (1, theme::Mode::Light, "Light"),
-            (2, theme::Mode::Dark, "Dark"),
-        ] {
-            let selected = self.preferences.appearance == mode;
-            appearance = appearance.child(
-                ui.button(
-                    SharedString::from(format!("appearance-{index}")),
-                    text,
-                    selected,
-                    !self.is_busy(),
-                )
-                .h(px(32.))
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    if this.is_busy() {
-                        return;
-                    }
-                    this.preferences.appearance = mode;
-                    this.sync_theme(window, cx);
-                    this.remember_preferences();
-                    cx.notify();
-                })),
-            );
-        }
+        let appearance = self.select_button(select::Target::Appearance, cx);
         div()
             .child(ui.label("PREFERENCES", MUTED, 11.).mb_3())
             .child(ui.row(
@@ -194,7 +164,7 @@ impl Manager {
             .h_full()
             .flex_shrink_0()
             .p_4()
-            .rounded_xl()
+            .rounded(px(8.))
             .bg(ui.rgb(BG))
             .child(
                 ui.label("Settings", TEXT, 22.)
@@ -271,7 +241,7 @@ impl Manager {
                     scrollbars::Area::Settings,
                     div()
                         .id("settings-content")
-                        .rounded_xl()
+                        .rounded(px(8.))
                         .bg(ui.rgb(BG))
                         .flex_1()
                         .min_w_0()
@@ -302,7 +272,7 @@ impl Manager {
                         ),
                     cx,
                 )
-                .rounded_xl()
+                .rounded(px(8.))
                 .bg(ui.rgb(BG)),
             )
     }
@@ -319,7 +289,7 @@ impl Ui {
         div()
             .p_4()
             .mb_2()
-            .rounded_lg()
+            .rounded(px(4.))
             .bg(ui.rgb(SURFACE))
             .flex()
             .items_center()

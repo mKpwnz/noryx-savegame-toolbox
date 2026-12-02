@@ -74,6 +74,7 @@ impl Manager {
         operation: Operation,
         cx: &mut Context<Self>,
     ) -> async_channel::Sender<String> {
+        self.select.open = None;
         self.operation = Some(operation);
         self.activity_id = self.activity_id.wrapping_add(1);
         self.activity = crate::progress::Checklist::new(operation.steps());
@@ -123,7 +124,7 @@ impl Manager {
 
     fn planned_changes(&self) -> Div {
         let ui = self.ui;
-        let mut changes = div().bg(ui.rgb(SURFACE)).rounded_lg();
+        let mut changes = div().bg(ui.rgb(SURFACE)).rounded(px(4.));
         for id in self.additions.iter().take(5) {
             changes = changes.child(
                 ui.label(format!("+ {}", pretty_id(id)), 0x5BEBA3, 11.)
@@ -233,7 +234,7 @@ impl Manager {
         div()
             .id("loading-overlay")
             .absolute()
-            .top(px(56.))
+            .top(px(HEADER_HEIGHT))
             .left_0()
             .right_0()
             .bottom_0()
@@ -250,7 +251,7 @@ impl Manager {
                     .h(px(360.))
                     .max_h(relative(0.9))
                     .p_4()
-                    .rounded_xl()
+                    .rounded(px(8.))
                     .bg(ui.rgb(if ui.dark { 0x242429 } else { BG }))
                     .border_1()
                     .border_color(ui.rgb(BORDER))
@@ -284,13 +285,13 @@ impl Manager {
                                     .flex()
                                     .child(
                                         self.scroller(scrollbars::Area::Summary, summary, cx)
-                                            .rounded_lg()
+                                            .rounded(px(4.))
                                             .bg(ui.rgb(SURFACE)),
                                     ),
                             )
                             .child(
                                 self.scroller(scrollbars::Area::Tasks, tasks, cx)
-                                    .rounded_lg()
+                                    .rounded(px(4.))
                                     .bg(ui.rgb(SURFACE)),
                             ),
                     )
@@ -330,7 +331,7 @@ impl Ui {
                     .items_center()
                     .px_2()
                     .py_1()
-                    .rounded_md()
+                    .rounded(px(4.))
                     .bg(ui.rgb(if current { ACCENT_BG } else { SURFACE }))
                     .child(
                         ui.label(
@@ -363,7 +364,7 @@ impl Ui {
             div()
                 .mt_2()
                 .p_2()
-                .rounded_lg()
+                .rounded(px(4.))
                 .bg(ui.rgb(BG))
                 .child(ui.label("CURRENT ACTIVITY", MUTED, 10.))
                 .child(ui.label(plan.detail.clone(), TEXT, 12.).mt_1()),

@@ -1,4 +1,4 @@
-//! GPUI draws the integrated titlebar; its native hit-test areas retain Windows window actions.
+//! GPUI draws the header; explicit asynchronous Windows commands operate this window.
 use anyhow::{Result, ensure};
 use gpui::Window;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -84,7 +84,7 @@ pub fn asset_report() -> Result<serde_json::Value> {
     Ok(
         serde_json::json!({"product":"NORYX | Uptime Tools", "version":env!("CARGO_PKG_VERSION"),
         "icon_frames":u16::from_le_bytes([bytes[4], bytes[5]]), "exe_icon_resource":true,
-        "caption":"gpui_integrated_native_hit_test", "style_contract":true}),
+        "caption":"gpui_integrated_explicit_windows_commands", "style_contract":true}),
     )
 }
 
@@ -118,9 +118,84 @@ pub fn appearance(window: &Window, dark: bool, background: u32, foreground: u32)
     Ok(())
 }
 
+pub fn request_move(window: &Window) -> Result<()> {
+    let RawWindowHandle::Win32(handle) = HasWindowHandle::window_handle(window)
+        .map_err(|error| anyhow::anyhow!("Cannot access native window: {error:?}"))?
+        .as_raw()
+    else {
+        anyhow::bail!("Windows window required");
+    };
+    // SAFETY: this is our GPUI window. Post rather than send to avoid reentering its borrowed event state.
+    unsafe {
+        let mut cursor = POINT::default();
+        ensure!(GetCursorPos(&mut cursor) != 0, "Cannot read drag position");
+        let position = (cursor.x as u16 as u32) | ((cursor.y as u16 as u32) << 16);
+        let _ = windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture();
+        ensure!(
+            PostMessageW(
+                handle.hwnd.get() as HWND,
+                WM_SYSCOMMAND,
+                (SC_MOVE | HTCAPTION) as usize,
+                position as isize
+            ) != 0,
+            "Cannot begin native window move"
+        );
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Minimize,
+    ToggleMaximize,
+    Close,
+}
+
+fn action_command(action: Action, maximized: bool) -> u32 {
+    match action {
+        Action::Minimize => SC_MINIMIZE,
+        Action::ToggleMaximize => {
+            if maximized {
+                SC_RESTORE
+            } else {
+                SC_MAXIMIZE
+            }
+        }
+        Action::Close => SC_CLOSE,
+    }
+}
+
+pub fn request_action(window: &Window, action: Action) -> Result<()> {
+    let RawWindowHandle::Win32(handle) = HasWindowHandle::window_handle(window)
+        .map_err(|error| anyhow::anyhow!("Cannot access native window: {error:?}"))?
+        .as_raw()
+    else {
+        anyhow::bail!("Windows window required");
+    };
+    let hwnd = handle.hwnd.get() as HWND;
+    // SAFETY: this HWND belongs to the calling GPUI window. Post avoids synchronous event reentry.
+    unsafe {
+        let command = action_command(action, IsZoomed(hwnd) != 0);
+        ensure!(
+            PostMessageW(hwnd, WM_SYSCOMMAND, command as usize, 0) != 0,
+            "Cannot post native window action: {}",
+            std::io::Error::last_os_error()
+        );
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explicit_actions_map_to_native_commands_and_restore_maximized_windows() {
+        assert_eq!(action_command(Action::Minimize, false), SC_MINIMIZE);
+        assert_eq!(action_command(Action::ToggleMaximize, false), SC_MAXIMIZE);
+        assert_eq!(action_command(Action::ToggleMaximize, true), SC_RESTORE);
+        assert_eq!(action_command(Action::Close, false), SC_CLOSE);
+    }
 
     #[test]
     fn integrated_caption_retains_native_controls_without_a_second_titlebar() {

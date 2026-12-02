@@ -48,7 +48,7 @@ impl Manager {
             img(path.clone())
                 .size(px(44.))
                 .object_fit(ObjectFit::Cover)
-                .rounded_md()
+                .rounded(px(4.))
                 .with_fallback(move || ui.fallback().into_any_element())
                 .into_any_element()
         } else {
@@ -56,7 +56,7 @@ impl Manager {
         };
         div()
             .p_3()
-            .rounded_lg()
+            .rounded(px(4.))
             .bg(ui.rgb(match tone {
                 Tone::Success => 0x042113,
                 Tone::Removal => 0x290404,
@@ -106,7 +106,7 @@ impl Manager {
                             div()
                                 .px_2()
                                 .py_1()
-                                .rounded_md()
+                                .rounded(px(4.))
                                 .bg(ui.rgb(background))
                                 .child(ui.label(state, text, 12.).font_weight(FontWeight::MEDIUM)),
                         )
@@ -287,9 +287,9 @@ impl Ui {
         let (background, foreground) = tone.colors();
         div()
             .id(SharedString::from(id))
-            .h(px(32.))
+            .h(px(CONTROL_HEIGHT))
             .px_3()
-            .rounded_md()
+            .rounded(px(4.))
             .flex()
             .items_center()
             .justify_center()
@@ -310,7 +310,7 @@ impl Ui {
         let ui = *self;
         div()
             .size(px(44.))
-            .rounded_md()
+            .rounded(px(4.))
             .bg(ui.rgb(0x2C2C32))
             .flex()
             .items_center()

@@ -13,6 +13,10 @@ use std::{
 use theme::Ui;
 
 // Tokens from the user's Immortal color map. Muted text is the font token at 65% opacity.
+const HEADER_HEIGHT: f32 = 64.;
+const CONTROL_HEIGHT: f32 = 36.;
+const CONTROL_RADIUS: f32 = 4.;
+
 const BG: u32 = 0x0D0D10;
 const SIDEBAR: u32 = 0x17171C;
 const SURFACE: u32 = 0x1E1F25;
@@ -38,6 +42,7 @@ impl AssetSource for Assets {
             "close.svg" => include_bytes!("../assets/close.svg"),
             "shield.svg" => include_bytes!("../assets/shield.svg"),
             "info.svg" => include_bytes!("../assets/info.svg"),
+            "chevron-down.svg" => include_bytes!("../assets/chevron-down.svg"),
             "mods.svg" => include_bytes!("../assets/mods.svg"),
             "settings.svg" => include_bytes!("../assets/settings.svg"),
             "spinner.svg" => include_bytes!("../assets/spinner.svg"),
@@ -58,6 +63,7 @@ impl AssetSource for Assets {
             "close.svg",
             "shield.svg",
             "info.svg",
+            "chevron-down.svg",
             "mods.svg",
             "settings.svg",
             "spinner.svg",
@@ -76,6 +82,7 @@ enum Page {
     Sandbox,
     Settings,
     Components,
+    Diagnostics,
 }
 
 struct Manager {
@@ -110,8 +117,12 @@ struct Manager {
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 10],
+    scrolls: [scrollbars::ScrollState; 11],
+    diagnostics: diagnostics_ui::State,
     scroll_drag: Option<scrollbars::Drag>,
+    select: select::State,
+    header_press: Option<Point<Pixels>>,
+    header_dragged: bool,
 }
 
 fn money(value: Option<f64>) -> String {
@@ -210,7 +221,13 @@ impl Manager {
             mod_status_generation: 0,
             scrolls: std::array::from_fn(|_| scrollbars::ScrollState::new()),
             scroll_drag: None,
+            select: select::State::new(cx),
+            header_press: None,
+            header_dragged: false,
+            diagnostics: diagnostics_ui::State::new(cx),
         };
+        manager.watch_diagnostics_inputs(cx);
+        manager.diagnostics_timer(cx);
         manager.refresh(cx);
         manager
     }
@@ -542,12 +559,14 @@ impl Manager {
 
 mod components;
 mod creator;
+mod diagnostics_ui;
 mod input;
 mod layout;
 mod library_view;
 mod loading;
 mod mod_cards;
 mod scrollbars;
+mod select;
 mod settings;
 mod theme;
 mod views;
@@ -562,17 +581,18 @@ impl Render for Manager {
             .size_full()
             .flex()
             .flex_col()
-            .p_2()
-            .gap_2()
+            .gap_0()
             .bg(ui.rgb(SIDEBAR))
             .text_color(ui.rgb(TEXT))
             .font_family("Segoe UI")
             .track_focus(&self.focus)
             .on_mouse_move(cx.listener(Self::move_divider))
             .on_mouse_move(cx.listener(Self::move_scrollbar))
+            .on_mouse_move(cx.listener(Self::move_header))
             .on_mouse_up(
                 MouseButton::Left,
                 cx.listener(|this, _, _, cx| {
+                    this.header_press = None;
                     this.finish_resize(cx);
                     this.finish_scrollbar(cx);
                 }),
@@ -580,6 +600,7 @@ impl Render for Manager {
             .on_mouse_up_out(
                 MouseButton::Left,
                 cx.listener(|this, _, _, cx| {
+                    this.header_press = None;
                     this.finish_resize(cx);
                     this.finish_scrollbar(cx);
                 }),
@@ -599,6 +620,8 @@ impl Render for Manager {
             .child(
                 div()
                     .flex_1()
+                    .px_2()
+                    .pb_2()
                     .min_h_0()
                     .min_w_0()
                     .overflow_hidden()
@@ -608,8 +631,10 @@ impl Render for Manager {
                         Page::Settings => self.settings_page(cx),
                         Page::Components => self.components_page(cx),
                         Page::Sandbox => self.creator_page(cx),
+                        Page::Diagnostics => self.diagnostics_page(cx),
                     }),
             )
+            .children(self.select_popup(cx))
             .children(
                 self.operation
                     .map(|operation| self.loading_overlay(operation, cx)),

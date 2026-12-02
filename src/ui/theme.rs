@@ -89,7 +89,7 @@ impl Preferences {
         let second = clean(self.snapshots_width);
         let budget = (viewport - 552.).max(440.);
         let excess = (first + second - budget).max(0.);
-        let first = (first - excess * 0.5).max(220.);
+        let first = (first - excess * 0.5).clamp(220., budget - 220.);
         let second = second.min((budget - first).max(220.));
         (first, second)
     }
@@ -198,8 +198,8 @@ impl Ui {
             .items_center()
             .justify_center()
             .px_4()
-            .h(px(36.))
-            .rounded_lg()
+            .h(px(CONTROL_HEIGHT))
+            .rounded(px(4.))
             .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
             .bg(ui.rgb(if primary && enabled { ACCENT } else { SURFACE }))
@@ -231,7 +231,7 @@ impl Ui {
         div()
             .px_2()
             .py_1()
-            .rounded_sm()
+            .rounded(px(4.))
             .text_size(px(11.))
             .font_weight(FontWeight::SEMIBOLD)
             .bg(ui.rgb(if accent { ACCENT_BG } else { 0x2C2C32 }))

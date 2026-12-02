@@ -14,6 +14,7 @@ pub(super) enum Area {
     Summary,
     Tasks,
     Edds,
+    Diagnostics,
 }
 
 impl Area {
@@ -32,6 +33,7 @@ impl Area {
             Self::Summary => "summary",
             Self::Tasks => "tasks",
             Self::Edds => "edds",
+            Self::Diagnostics => "diagnostics",
         }
     }
 }
@@ -270,6 +272,19 @@ impl Manager {
         if self.scroll_drag.take().is_some() {
             cx.notify();
         }
+    }
+}
+
+impl Manager {
+    pub(super) fn scroll_to_end(&self, area: Area) {
+        let state = &self.scrolls[area as usize];
+        let maximum = state.handle.max_offset();
+        state.handle.set_offset(point(px(0.), -maximum.height));
+    }
+    pub(super) fn scroll_to_start(&self, area: Area) {
+        self.scrolls[area as usize]
+            .handle
+            .set_offset(point(px(0.), px(0.)));
     }
 }
 
