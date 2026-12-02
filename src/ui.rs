@@ -59,45 +59,12 @@ impl AssetSource for Assets {
     }
 }
 
-fn logo() -> Div {
-    div()
-        .flex()
-        .gap_2()
-        .items_center()
-        .child(
-            div()
-                .relative()
-                .w(px(25.))
-                .h(px(27.4))
-                .child(
-                    svg()
-                        .path("noryx-symbol-accent.svg")
-                        .absolute()
-                        .size_full()
-                        .text_color(rgb(ACCENT)),
-                )
-                .child(
-                    svg()
-                        .path("noryx-symbol-light.svg")
-                        .absolute()
-                        .size_full()
-                        .text_color(rgb(TEXT)),
-                ),
-        )
-        .child(
-            svg()
-                .path("noryx-wordmark.svg")
-                .w(px(86.))
-                .h(px(30.6))
-                .text_color(rgb(TEXT)),
-        )
-}
-
 actions!(manager, [Refresh, Preview, SaveVariant]);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
     ModManager,
+    Sandbox,
     Settings,
 }
 
@@ -112,12 +79,17 @@ struct Manager {
     selected_run: Option<String>,
     plan: Option<plan::Plan>,
     operation: Option<loading::Operation>,
-    collapsed_runs: BTreeSet<String>,
+    activity_id: u64,
+    activity_log: std::collections::VecDeque<String>,
+    avatars: BTreeMap<String, PathBuf>,
+    avatars_enabled: bool,
+    settings_section: settings::Section,
     status: String,
     error: bool,
     page: Page,
     after_load_notice: Option<String>,
     focus: FocusHandle,
+    creator: creator::Creator,
 }
 
 fn label(text: impl Into<SharedString>, color: u32, size: f32) -> Div {
@@ -240,12 +212,17 @@ impl Manager {
             selected_run: None,
             plan: None,
             operation: None,
-            collapsed_runs: BTreeSet::new(),
+            activity_id: 0,
+            activity_log: std::collections::VecDeque::new(),
+            avatars: BTreeMap::new(),
+            avatars_enabled: true,
+            settings_section: settings::Section::General,
             status: "Finding Uptime and your save library…".into(),
             error: false,
             page: Page::ModManager,
             after_load_notice: None,
             focus: cx.focus_handle(),
+            creator: creator::Creator::new(cx),
         };
         manager.refresh(cx);
         manager
@@ -255,11 +232,20 @@ impl Manager {
         if self.is_busy() {
             return;
         }
-        self.operation = Some(loading::Operation::Discover);
+        let progress = self.begin_activity(loading::Operation::Discover, cx);
         self.status = "Refreshing your save library…".into();
         self.error = false;
         self.plan = None;
-        let task = cx.background_spawn(async { discovery::detect() });
+        let task = cx.background_spawn(async move {
+            drop(progress.try_send("Detecting Steam libraries, Uptime and saved snapshots".into()));
+            let result = discovery::detect();
+            drop(progress.try_send(format!(
+                "Found {} snapshots and {} mod locations",
+                result.saves.len(),
+                result.mods.len()
+            )));
+            result
+        });
         cx.spawn(async move |this, cx| {
             let detected = task.await;
             let _ = this.update(cx, |this, cx| {
@@ -276,8 +262,6 @@ impl Manager {
                 if this.discovery.game.is_none() {
                     this.status =
                         "Uptime was not found. Open Settings to choose its folder.".into();
-                } else if let Some(entry) = this.discovery.saves.first() {
-                    this.select(entry.path.clone(), cx);
                 }
                 cx.notify();
             });
@@ -296,9 +280,6 @@ impl Manager {
             .iter()
             .find(|e| e.path == path)
             .map(|e| e.thread_id.clone());
-        if let Some(id) = &self.selected_run {
-            self.collapsed_runs.remove(id);
-        }
         self.selected_save = Some(path.clone());
         self.loaded = None;
         self.additions.clear();
@@ -306,17 +287,21 @@ impl Manager {
         self.removal_blocks.clear();
         self.plan = None;
         self.installed.clear();
-        self.operation = Some(loading::Operation::Read);
+        let progress = self.begin_activity(loading::Operation::Read, cx);
         self.error = false;
         self.status = "Reading the save and installed mods…".into();
         let completion_notice = self.after_load_notice.take();
         let roots = self.discovery.mods.clone();
         let task = cx.background_spawn(async move {
+            drop(progress.try_send("Reading saved mod registrations and world summary".into()));
             let save = save::read(&path)?;
-            let installed = packs::scan_roots(&roots);
+            let installed = packs::scan_roots_with_progress(&roots, &|message| {
+                drop(progress.try_send(message.to_owned()));
+            });
             let mut blocks = BTreeMap::new();
             if let Ok(packs) = &installed {
                 for active in &save.active {
+                    drop(progress.try_send(format!("Checking saved references: {}", active.id)));
                     let result = packs
                         .iter()
                         .find(|p| p.manifest.id == active.id)
@@ -340,7 +325,7 @@ impl Manager {
                         this.loaded = Some(save);
                         this.removal_blocks = blocks;
                         match installed {
-                            Ok(packs) => { this.installed = packs; this.status = completion_notice.unwrap_or_else(|| "Choose additions or remove unused hardware mods. Preview before saving a new variant.".into()); }
+                            Ok(packs) => { this.installed = packs; this.status = completion_notice.unwrap_or_else(|| "Choose additions or remove unused hardware mods. Preview before saving a new variant.".into()); this.load_avatars(cx); }
                             Err(error) => this.fail(error),
                         }
                     }
@@ -409,11 +394,20 @@ impl Manager {
         let installed = self.installed.clone();
         let ids: Vec<_> = self.additions.iter().cloned().collect();
         let removals: Vec<_> = self.removals.iter().cloned().collect();
-        self.operation = Some(loading::Operation::Review);
+        let progress = self.begin_activity(loading::Operation::Review, cx);
         self.error = false;
         self.status = "Validating packages, versions and dependencies…".into();
         let task = cx.background_spawn(async move {
-            plan::prepare_changes(&source, &sdk, &installed, &ids, &removals)
+            plan::prepare_changes_with_progress(
+                &source,
+                &sdk,
+                &installed,
+                &ids,
+                &removals,
+                &|message| {
+                    drop(progress.try_send(message.to_owned()));
+                },
+            )
         });
         cx.spawn(async move |this, cx| {
             let result = task.await;
@@ -455,10 +449,13 @@ impl Manager {
         let Some(plan) = self.plan.take() else {
             return;
         };
-        self.operation = Some(loading::Operation::Save);
+        let progress = self.begin_activity(loading::Operation::Save, cx);
         self.status = "Creating your new variant and original backup…".into();
         let task = cx.background_spawn(async move {
-            plan::commit_with_title(&plan, &output, Some(&title)).map(|_| output)
+            plan::commit_with_progress(&plan, &output, Some(&title), &|message| {
+                drop(progress.try_send(message.to_owned()));
+            })
+            .map(|_| output)
         });
         cx.spawn(async move |this, cx| {
             let result = task.await;
@@ -503,6 +500,7 @@ impl Manager {
                     if game {
                         let sdk = path.join("ModSDK/bin/uptime-mod.exe");
                         if sdk.is_file() {
+                            this.creator.invalidate();
                             this.discovery.game = Some(path);
                             this.discovery.sdk = Some(sdk);
                         } else {
@@ -525,9 +523,12 @@ impl Manager {
     }
 }
 
+mod creator;
+mod input;
 mod library_view;
 mod loading;
 mod mod_cards;
+mod settings;
 mod views;
 impl Render for Manager {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -536,18 +537,28 @@ impl Render for Manager {
             .relative()
             .size_full()
             .flex()
+            .flex_col()
             .bg(rgb(BG))
             .text_color(rgb(TEXT))
             .font_family("Segoe UI")
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
-            .on_action(cx.listener(|this, _: &Preview, _, cx| this.preview(cx)))
-            .on_action(cx.listener(|this, _: &SaveVariant, _, cx| this.save_variant(cx)))
-            .child(self.navigation(cx))
-            .child(match self.page {
+            .on_action(cx.listener(|this, _: &Preview, _, cx| {
+                if this.page == Page::ModManager {
+                    this.preview(cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &SaveVariant, _, cx| {
+                if this.page == Page::ModManager {
+                    this.save_variant(cx);
+                }
+            }))
+            .child(self.top_menu(cx))
+            .child(div().flex_1().min_h_0().flex().child(match self.page {
                 Page::ModManager => self.mod_manager_page(cx),
                 Page::Settings => self.settings_page(cx),
-            })
+                Page::Sandbox => self.creator_page(cx),
+            }))
             .children(
                 self.operation
                     .map(|operation| self.loading_overlay(operation)),
@@ -561,6 +572,7 @@ pub fn run() -> Result<()> {
     Application::new()
         .with_assets(Assets)
         .run(move |cx: &mut App| {
+            input::bind(cx);
             cx.bind_keys([
                 KeyBinding::new("ctrl-r", Refresh, None),
                 KeyBinding::new("ctrl-enter", Preview, None),

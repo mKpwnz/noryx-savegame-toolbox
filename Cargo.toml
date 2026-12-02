@@ -1,6 +1,6 @@
 [package]
 name = "noryx-savegame-toolbox"
-version = "0.2.1"
+version = "0.4.0"
 edition = "2024"
 license = "MIT"
 description = "A NORYX-branded GPUI toolbox for safe Uptime savegame variants."
@@ -18,6 +18,9 @@ serde_json = "1.0.154"
 sha2 = "0.10.9"
 semver = "1.0.28"
 raw-window-handle = "0.6.2"
+async-channel = "2.5.0"
+uuid = { version = "1.29.3", features = ["v4"] }
+http = { package = "zed-reqwest", version = "=0.12.15-zed", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
 gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
 
 [target.'cfg(windows)'.dependencies]

@@ -1,10 +1,11 @@
-# NORYX Savegame Toolbox 0.2.1
+# NORYX Savegame Toolbox 0.4.0
 
-- Reunites run groups and save snapshots in one library, with individual rounded save pills and collapsible thread headings.
-- Restores colored mod cards and clear Add / In save / Unavailable / Protected / Undo states. Pending additions are green; removals are red.
-- Adds animated activity dialogs while discovering saves, reading snapshots, reviewing changes and writing variants. Dialogs block duplicate input, use an indeterminate spinner and close automatically on success or failure. Work remains on background tasks.
-- Retains the dedicated Settings page, native Windows caption, embedded NORYX icons and all existing migration protections.
+The new sandbox creator reads maps, EDD profiles and line choices from the installed game. Choose map, title, starting cash and seed; selecting an EDD fills its start line and compatible upgrades automatically. New empty worlds are natively reloaded before publication, retain fixed map infrastructure, have their own run names and remain marked modded. Existing save files are untouched.
 
-For local testing, always start `target/release/noryx-savegame-toolbox.exe`; no ZIP extraction is needed.
+The workspace now uses a compact top menu and integrated Groups → Snapshots → Mods selection. Mod surfaces and action fills have no colored outlines. Real Steam Workshop previews load asynchronously with a bounded local cache and a neutral fallback. Settings has Windows-style categories.
 
-Validation: full optimized build, strict Clippy and the existing 13 Rust tests, plus EXE resource/version checks. The migration core is unchanged from the natively tested 0.2.0 build. The latest visual and interaction checks remain pending manual review; no GUI was opened automatically. The sandbox creator remains deferred.
+Loading dialogs show planned changes and real activity events from scanning, validation, backup, writes and verification. The native Windows caption and embedded NORYX icons remain.
+
+Validation: full optimized build, strict Clippy and 18 Rust tests. A 16-case native sandbox matrix verifies all discovered map/EDD combinations, second load, empty world, cash, power routing and preserved existing run entries. Native upgrades accept 100/200 Gb/s and reject 400 Gb/s on the Metro EDD. Four real Workshop previews were fetched and cached. The latest visual/window/input interaction review remains pending manual testing; no GUI was opened automatically.
+
+Fixed local test EXE: `target/release/noryx-savegame-toolbox.exe`.

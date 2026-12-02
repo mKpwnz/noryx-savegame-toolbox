@@ -1,16 +1,13 @@
 # NORYX Savegame Toolbox roadmap
 
-## Step 1 — savegame mod manager
+## Implemented — savegame mod manager
 
-Current scope: automatically discover and group Uptime saves, add validated hardware packs, remove unused hardware packs, and create separate named variants beside the original with backups and receipts. No player-world gameplay values are edited.
+Automatic discovery, integrated group/snapshot selection, validated hardware additions, unused hardware removals, separate named variants and verified backups. Existing-world gameplay data remains untouched.
 
-## Step 2 — custom sandbox creator
+## Implemented — native sandbox creator
 
-Requested next step, **not implemented in the current release**:
+Dynamic native maps and EDD profiles, title, starting cash and seed. EDD selection automatically determines the start line and compatible upgrades. Creates a fresh native sandbox with no customers, hosts, switches or workloads, retaining fixed map infrastructure. Native reload verifies the result before new files and a new run-index entry are published.
 
-- Create a new standalone sandbox instead of modifying a campaign.
-- Choose its map/site and starting EDD.
-- Choose starting cash.
-- Consider additional initial options such as a seed, starting reputation, uplink and optional initial equipment.
+## Possible extensions
 
-The creator should use Uptime's native scenario/world creation path, resolve selected hardware and dependencies through the installed SDK, and validate the resulting world by loading and saving it natively. It must not rewrite an existing player's world or silently turn a campaign into a sandbox.
+Additional initial sandbox settings such as starting reputation, optional equipment or further difficulty controls are not currently exposed. They require native compatibility checks before implementation. Existing player worlds will remain outside the creator's scope.

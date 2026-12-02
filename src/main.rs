@@ -1,11 +1,16 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod avatars;
 mod discovery;
 mod library;
+mod native;
 #[cfg(windows)]
 mod native_window;
 mod packs;
 mod plan;
+mod progress;
+mod sandbox;
 mod save;
 #[cfg(windows)]
 mod ui;
@@ -20,6 +25,38 @@ fn cli(args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(&native_window::asset_report()?)?
+            );
+        }
+        #[cfg(windows)]
+        Some("--verify-workshop") if args.len() == 3 => {
+            let roots = vec![std::path::PathBuf::from(&args[1])];
+            let installed = packs::scan_roots(&roots)?;
+            let previews = avatars::resolve(&installed, Path::new(&args[2]))?;
+            println!("{}", serde_json::to_string_pretty(&previews)?);
+        }
+        Some("--sandbox-options") if args.len() == 3 => {
+            let options = sandbox::options(Path::new(&args[1]), Path::new(&args[2]), &|_| {})?;
+            println!("{}", serde_json::to_string_pretty(&options)?);
+        }
+        Some("--create-sandbox") if args.len() == 5 => {
+            let request: sandbox::Request =
+                serde_json::from_slice(&save::bounded_read(Path::new(&args[4]), 65536)?)?;
+            let activity = std::cell::RefCell::new(Vec::new());
+            let report = |message: &str| activity.borrow_mut().push(message.to_owned());
+            let options = sandbox::options(Path::new(&args[1]), Path::new(&args[2]), &report)?;
+            let output = sandbox::create(
+                Path::new(&args[1]),
+                Path::new(&args[2]),
+                Path::new(&args[3]),
+                &options,
+                &request,
+                &report,
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &serde_json::json!({"output":output,"activity":activity.into_inner()})
+                )?
             );
         }
         Some("--discover") if args.len() == 1 => {

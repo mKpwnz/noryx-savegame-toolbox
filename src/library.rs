@@ -1,6 +1,6 @@
 //! Stable two-level navigation derived only from Uptime's saved thread metadata.
 use crate::discovery::SaveEntry;
-use std::{collections::BTreeMap, path::PathBuf};
+use std::collections::BTreeMap;
 
 pub struct RunGroup {
     pub id: String,
@@ -9,7 +9,6 @@ pub struct RunGroup {
     pub site: String,
     pub cash: Option<f64>,
     pub count: usize,
-    pub latest: PathBuf,
 }
 
 pub fn groups(saves: &[SaveEntry]) -> Vec<RunGroup> {
@@ -28,7 +27,6 @@ pub fn groups(saves: &[SaveEntry]) -> Vec<RunGroup> {
                 site: entry.site.clone(),
                 cash: entry.cash,
                 count: 1,
-                latest: entry.path.clone(),
             });
         }
     }
@@ -49,6 +47,7 @@ pub fn snapshot_kind(entry: &SaveEntry) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     fn save(run: &str, name: &str, cash: f64) -> SaveEntry {
         SaveEntry {
@@ -75,7 +74,6 @@ mod tests {
         let result = groups(&saves);
         assert_eq!(result.len(), 2);
         assert_eq!(result[0].count, 2);
-        assert_eq!(result[0].latest, PathBuf::from("newest.save"));
         assert_eq!(result[0].cash, Some(20.));
         assert_eq!(result[1].id, "b");
     }

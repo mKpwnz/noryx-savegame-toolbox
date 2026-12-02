@@ -119,6 +119,17 @@ pub fn prepare_changes(
     selected_ids: &[String],
     removal_ids: &[String],
 ) -> Result<Plan> {
+    prepare_changes_with_progress(source, sdk, installed, selected_ids, removal_ids, &|_| {})
+}
+
+pub fn prepare_changes_with_progress(
+    source: &Path,
+    sdk: &Path,
+    installed: &[Pack],
+    selected_ids: &[String],
+    removal_ids: &[String],
+    progress: crate::progress::Reporter<'_>,
+) -> Result<Plan> {
     ensure!(
         !selected_ids.is_empty() || !removal_ids.is_empty(),
         "Select at least one mod change"
@@ -127,6 +138,7 @@ pub fn prepare_changes(
         selected_ids.len() <= 128 && removal_ids.len() <= 128,
         "Too many mod changes"
     );
+    progress("Reading the source save and its metadata");
     let save = save::read(source)?;
     let source_metadata = metadata_bytes(source)?;
     let ids: BTreeSet<_> = selected_ids.iter().collect();
@@ -143,6 +155,7 @@ pub fn prepare_changes(
         "Duplicate removal selection"
     );
     for id in removal_ids {
+        progress(&format!("Checking removal: {id}"));
         ensure!(
             old_ids.contains(id.as_str()) && !ids.contains(id),
             "Invalid or conflicting removal: {id}"
@@ -169,6 +182,7 @@ pub fn prepare_changes(
         if removed.contains(&old.id) {
             continue;
         }
+        progress(&format!("Validating existing mod: {}", old.id));
         let pack = index
             .get(old.id.as_str())
             .with_context(|| format!("Existing save mod {} is missing from this folder", old.id))?;
@@ -184,6 +198,10 @@ pub fn prepare_changes(
     }
     let mut additions: Vec<ActivePack> = Vec::new();
     for pack in &selected {
+        progress(&format!(
+            "Validating addition: {} v{}",
+            pack.manifest.id, pack.manifest.version
+        ));
         let validation = packs::validate(sdk, pack)?;
         versions.insert(
             pack.manifest.id.clone(),
@@ -191,6 +209,7 @@ pub fn prepare_changes(
         );
         additions.push(packs::active(pack, &validation)?);
     }
+    progress("Checking dependency versions and cycles");
     for id in versions.keys() {
         let pack = index.get(id.as_str()).context("Lost pack index")?;
         ensure!(
@@ -208,6 +227,7 @@ pub fn prepare_changes(
         }
     }
     check_cycles(&versions, &index)?;
+    progress("Building mod registrations and preserving all unrelated save bytes");
     let output_bytes = if removal_ids.is_empty() {
         save::add(&save, &additions)?
     } else {
@@ -222,6 +242,7 @@ pub fn prepare_changes(
         "scope": "additive_hardware_and_unused_hardware_removal", "modded_achievements_marker": true,
         "next_step": "Enable every listed pack in Uptime, then load the new variant. Multiplayer peers need matching art/locale package hashes."
     });
+    progress("Review complete: the selected changes passed validation");
     Ok(Plan {
         source: source.to_owned(),
         sdk: sdk.to_owned(),
@@ -315,6 +336,16 @@ pub fn commit_with_title(
     output: &Path,
     title: Option<&str>,
 ) -> Result<serde_json::Value> {
+    commit_with_progress(plan, output, title, &|_| {})
+}
+
+pub fn commit_with_progress(
+    plan: &Plan,
+    output: &Path,
+    title: Option<&str>,
+    progress: crate::progress::Reporter<'_>,
+) -> Result<serde_json::Value> {
+    progress("Checking output location and source integrity");
     if let Some(title) = title {
         ensure!(
             !title.is_empty()
@@ -351,12 +382,14 @@ pub fn commit_with_title(
         .iter()
         .map(|p| p.manifest.id.clone())
         .collect();
-    let fresh = prepare_changes(
+    progress("Revalidating packages before writing");
+    let fresh = prepare_changes_with_progress(
         &plan.source,
         &plan.sdk,
         &plan.installed,
         &ids,
         &plan.removals,
+        progress,
     )?;
     ensure!(
         fresh.output_bytes == plan.output_bytes,
@@ -405,15 +438,22 @@ pub fn commit_with_title(
             .into_owned()
     }));
     // Reserve all names exclusively. A failed operation may leave these new files for recovery.
+    progress("Writing and verifying the original-save backup");
     write_new(&backup, &plan.source_bytes)?;
     if let Some(raw) = &plan.source_metadata {
         write_new(&backup_metadata, raw)?;
     }
+    progress(&format!(
+        "Writing variant: {}",
+        output.file_name().unwrap_or_default().to_string_lossy()
+    ));
     write_new(output, &plan.output_bytes)?;
     if let Some(metadata) = metadata {
         write_new(&metadata_path, &metadata)?;
     }
+    progress("Writing snapshot title, thread metadata and migration receipt");
     write_new(&report_path, &serde_json::to_vec_pretty(&report)?)?;
+    progress("Verifying the source save remains unchanged");
     ensure!(
         save::bounded_read(&plan.source, save::MAX_SAVE)? == plan.source_bytes,
         "Source changed during staging; do not use the variant"
@@ -422,6 +462,7 @@ pub fn commit_with_title(
         metadata_bytes(&plan.source)? == plan.source_metadata,
         "Source metadata changed during staging; repeat from a fresh preview"
     );
+    progress("Variant and backup verified successfully");
     Ok(report)
 }
 
@@ -429,6 +470,29 @@ pub fn commit_with_title(
 mod tests {
     use super::*;
 
+    #[test]
+    fn failed_review_never_reports_success() {
+        let messages = std::cell::RefCell::new(Vec::new());
+        let result = prepare_changes_with_progress(
+            Path::new(""),
+            Path::new(""),
+            &[],
+            &["com.test.hardware".into()],
+            &[],
+            &|message| messages.borrow_mut().push(message.to_owned()),
+        );
+        assert!(result.is_err());
+        assert_eq!(
+            messages.borrow().first().map(String::as_str),
+            Some("Reading the source save and its metadata")
+        );
+        assert!(
+            !messages
+                .borrow()
+                .iter()
+                .any(|message| message.contains("complete"))
+        );
+    }
     #[test]
     fn sdk_whitespace_ranges_and_caret_ranges_are_checked() {
         let range = dependency_range(">=0.1.6 <0.2.0").unwrap();

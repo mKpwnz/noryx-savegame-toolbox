@@ -79,13 +79,25 @@ pub fn scan(directory: &Path) -> Result<Vec<Pack>> {
 }
 
 pub fn scan_roots(directories: &[PathBuf]) -> Result<Vec<Pack>> {
+    scan_roots_with_progress(directories, &|_| {})
+}
+
+pub fn scan_roots_with_progress(
+    directories: &[PathBuf],
+    progress: crate::progress::Reporter<'_>,
+) -> Result<Vec<Pack>> {
     ensure!(
         !directories.is_empty() && directories.len() <= 16,
         "Choose 1–16 mod folders"
     );
     let mut result: Vec<Pack> = Vec::new();
     for directory in directories {
+        progress(&format!("Scanning mod location: {}", directory.display()));
         for pack in scan(directory)? {
+            progress(&format!(
+                "Found mod: {} v{}",
+                pack.manifest.id, pack.manifest.version
+            ));
             if let Some(old) = result
                 .iter_mut()
                 .find(|p| p.manifest.id == pack.manifest.id)

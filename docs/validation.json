@@ -1,10 +1,10 @@
 {
   "tool": "NORYX Savegame Toolbox",
-  "version": "0.2.1",
+  "version": "0.4.0",
   "game_version": "0.1.87",
   "protocol_version": 83,
   "save_version": 67,
-  "unit_tests_passed": 13,
+  "unit_tests_passed": 18,
   "native_end_to_end": "passed",
   "automatic_storage_beside_original": true,
   "automatic_numbering": true,
@@ -18,8 +18,15 @@
   "windows_product_version_metadata": "passed",
   "caption_style_contract": "passed_unit_test",
   "multiplayer_evidence_tool_version": "0.1.0; migration core unchanged",
-  "native_end_to_end_binary_sha256": "d02c814c120a4f2b73f23c150ee60ab78b23f9938fe091ef3f3378610e22f3fa",
-  "native_end_to_end_evidence_tool_version": "0.2.0; migration core unchanged",
-  "release_binary_sha256": "42af70560233b8af63c72bcdd0105cc6eb0df5c3b6518eb0c55ac86732b8061b",
-  "activity_dialog_interaction_review": "pending_manual_review"
+  "native_end_to_end_binary_sha256": "4ef62d887577b2f4bc7b9360a53b0bed216cad76a913de78b018ac59b7bc5ddb",
+  "native_end_to_end_evidence_tool_version": "0.4.0",
+  "release_binary_sha256": "4ef62d887577b2f4bc7b9360a53b0bed216cad76a913de78b018ac59b7bc5ddb",
+  "activity_dialog_interaction_review": "pending_manual_review",
+  "native_sandbox_matrix_cases": 16,
+  "native_sandbox_second_load": "passed",
+  "sandbox_edd_auto_start_line_and_upgrades": "passed",
+  "sandbox_upgrade_persistence": "passed",
+  "sandbox_power_routing": "passed",
+  "sandbox_existing_index_entries_and_backups": "passed",
+  "steam_workshop_previews_cached": 4
 }
