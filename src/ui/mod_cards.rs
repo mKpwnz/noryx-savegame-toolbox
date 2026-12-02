@@ -10,7 +10,7 @@ pub(super) enum Tone {
 }
 
 impl Tone {
-    fn colors(self) -> (u32, u32) {
+    pub(super) fn colors(self) -> (u32, u32) {
         match self {
             Self::Neutral => (0x2C2C32, MUTED),
             Self::Primary => (ACCENT, 0xFFFFFF),
@@ -33,7 +33,7 @@ fn list(id: &'static str) -> Stateful<Div> {
 }
 
 impl Manager {
-    fn mod_card(
+    pub(super) fn mod_card(
         &self,
         id: &str,
         version: &str,

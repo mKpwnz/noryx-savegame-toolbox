@@ -44,10 +44,95 @@ pub fn snapshot_kind(entry: &SaveEntry) -> &'static str {
     }
 }
 
+/// Read the durable gameplay-modded marker, never infer it from titles or installed mods.
+pub fn modded_marker(save: &crate::save::Save) -> Option<bool> {
+    crate::save::field(&save.mods, "gameplay_modded_ever")
+        .ok()?
+        .as_bool()
+}
+
+pub fn saved_modded(path: &std::path::Path) -> Option<bool> {
+    crate::save::read(path)
+        .ok()
+        .as_ref()
+        .and_then(modded_marker)
+}
+
+pub fn snapshot_status(kind: &str, modded: Option<bool>, pending: bool) -> String {
+    let status = match modded {
+        Some(true) => "MODDED",
+        Some(false) => "UNMODDED",
+        None if pending => "CHECKING",
+        None => "STATUS UNKNOWN",
+    };
+    format!("{kind} · {status}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    fn marker_fixture(modded: bool) -> crate::save::Save {
+        let mut map = serde_json::Map::new();
+        for index in 0..100 {
+            map.insert(format!("unknown-{index}"), serde_json::Value::Null);
+        }
+        for name in [
+            "config",
+            "base_config",
+            "scenario_id",
+            "cash",
+            "pool",
+            "customers",
+        ] {
+            map.insert(name.into(), serde_json::Value::Null);
+        }
+        map.insert(
+            "mods".into(),
+            serde_json::json!({"gameplay_modded_ever":modded,"active":[]}),
+        );
+        let mut bytes = b"CSIMC".to_vec();
+        rmpv::encode::write_value(&mut bytes, &rmpv::ext::to_value(map).unwrap()).unwrap();
+        crate::save::decode(bytes).unwrap()
+    }
+
+    #[test]
+    fn historical_modded_marker_remains_true_with_no_active_mods() {
+        let value = marker_fixture(true);
+        assert!(value.active.is_empty());
+        assert_eq!(modded_marker(&value), Some(true));
+        assert_eq!(modded_marker(&marker_fixture(false)), Some(false));
+    }
+
+    #[test]
+    fn missing_status_is_distinct_from_an_unmodded_world_and_filename_kind() {
+        assert_eq!(snapshot_status("AUTO", Some(true), false), "AUTO · MODDED");
+        assert_eq!(
+            snapshot_status("VARIANT", Some(false), false),
+            "VARIANT · UNMODDED"
+        );
+        assert_eq!(snapshot_status("MANUAL", None, true), "MANUAL · CHECKING");
+        assert_eq!(
+            snapshot_status("MANUAL", None, false),
+            "MANUAL · STATUS UNKNOWN"
+        );
+    }
+
+    #[test]
+    fn unsupported_save_bytes_never_become_an_unmodded_badge() {
+        let folder = std::env::temp_dir().join(format!("noryx-status-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&folder).unwrap();
+        let path = folder.join("original.save");
+        std::fs::write(&path, b"Unsupported synthetic fixture").unwrap();
+        assert_eq!(saved_modded(&path), None);
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            b"Unsupported synthetic fixture"
+        );
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(folder).unwrap();
+    }
 
     fn save(run: &str, name: &str, cash: f64) -> SaveEntry {
         SaveEntry {
@@ -61,6 +146,7 @@ mod tests {
             site: "Campus".into(),
             cash: Some(cash),
             day: Some(1),
+            modded: Some(false),
         }
     }
 

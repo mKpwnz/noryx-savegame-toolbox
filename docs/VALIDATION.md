@@ -50,3 +50,14 @@ Workshop preview lookup was verified for the four installed NORYX Workshop items
 Carrier and MMR equipment templates are produced through temporary private SDK scenarios. Known built-in SKU identifiers are used to ask the installed engine to instantiate equipment; port counts, media, chassis dimensions, power, start line and compatible upgrades are read from the resulting native saves/catalog. No proprietary template is distributed. The final sandbox copies only native equipment state and its progression binding, and has no temporary discovery-pack registration.
 
 MMR is verified as 16 × 400G QSFP-DD, 2U, placed at U41–42 in full-depth Data Center/Campus racks. Native upgrades to 100, 200 and 400 Gb/s succeed and the 400G line survives another native save/load. Power ports, cables, rack routing, exact starting cash, empty customers/hosts/switches/workloads, run-index backups and preserved existing entries are checked. Metro EDD's 400G refusal remains independently checked.
+
+
+## Version 0.5.1 workspace and modded status
+
+The full build runs strict Clippy, 26 Rust tests, optimized compilation and embedded EXE asset/version checks. The new tests distinguish saved true/false markers, a historically modded save with no active packages, pending/unknown states and unsupported bytes. An unsupported synthetic file remains byte-identical after inspection. Both appearance contrast tests remain passing after darkening the palette.
+
+Status lookup is asynchronous and scoped to the selected library group. A refresh advances its generation, so a response from an earlier library generation cannot update the refreshed list. Status is derived through the existing bounded CSIMC reader. Neither filenames, titles nor installed packages are used to infer the flag. New variants and creator outputs are already known to be gameplay-modded; no synchronous world parse is added to their UI completion callbacks.
+
+The Components page reuses the actual visual factories and live text-input entity, not a second visual implementation. It does not write saves or change real sandbox inputs. No Computer Use was performed. Floating margins, layout alignment, image appearance, input focus and mouse behavior still require manual review.
+
+The SDK transport, native sandbox creation, package validation and surgical migration modules are unchanged from 0.5.0. Their prior hash-bound native evidence remains identified separately in validation.json. New release metadata does not relabel old native test runs as a new binary test.

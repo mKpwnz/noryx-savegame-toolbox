@@ -148,63 +148,8 @@ impl Manager {
 
     pub(super) fn loading_overlay(&self, operation: Operation) -> Stateful<Div> {
         let ui = self.ui;
-        let spinner = svg()
-            .path("spinner.svg")
-            .size(px(24.))
-            .text_color(ui.rgb(ACCENT))
-            .with_animation(
-                "loading-spinner",
-                Animation::new(Duration::from_secs(1)).repeat(),
-                |icon, phase| icon.with_transformation(Transformation::rotate(percentage(phase))),
-            );
-        let mut activity = div().mt_4().flex().flex_col().gap_2();
-        for (index, (_, title)) in self.activity.steps.iter().enumerate().take(12) {
-            let current = index == self.activity.current;
-            let done = index < self.activity.current;
-            activity = activity.child(
-                div()
-                    .flex()
-                    .gap_3()
-                    .items_center()
-                    .p_2()
-                    .rounded_md()
-                    .bg(ui.rgb(if current { ACCENT_BG } else { SIDEBAR }))
-                    .child(
-                        ui.label(
-                            if done {
-                                "✓"
-                            } else if current {
-                                "›"
-                            } else {
-                                "○"
-                            },
-                            if done {
-                                0x5BEBA3
-                            } else if current {
-                                ACCENT_TEXT
-                            } else {
-                                MUTED
-                            },
-                            14.,
-                        )
-                        .w(px(16.)),
-                    )
-                    .child(
-                        ui.label(*title, if current { TEXT } else { MUTED }, 13.)
-                            .flex_1()
-                            .min_w_0(),
-                    ),
-            );
-        }
-        activity = activity.child(
-            div()
-                .mt_2()
-                .p_3()
-                .rounded_lg()
-                .bg(ui.rgb(BG))
-                .child(ui.label("CURRENT ACTIVITY", MUTED, 10.))
-                .child(ui.label(self.activity.detail.clone(), TEXT, 12.).mt_2()),
-        );
+        let spinner = ui.spinner();
+        let activity = ui.checklist(&self.activity);
         div()
             .id("loading-overlay")
             .absolute()
@@ -252,5 +197,73 @@ impl Manager {
                             .text_size(px(10.)),
                     ),
             )
+    }
+}
+
+impl Ui {
+    pub(super) fn spinner(&self) -> Div {
+        let ui = *self;
+        let spinner = svg()
+            .path("spinner.svg")
+            .size(px(24.))
+            .text_color(ui.rgb(ACCENT))
+            .with_animation(
+                "loading-spinner",
+                Animation::new(Duration::from_secs(1)).repeat(),
+                |icon, phase| icon.with_transformation(Transformation::rotate(percentage(phase))),
+            );
+        div().size(px(24.)).child(spinner)
+    }
+    pub(super) fn checklist(&self, plan: &crate::progress::Checklist) -> Div {
+        let ui = *self;
+        let mut activity = div().mt_4().flex().flex_col().gap_2();
+        for (index, (_, title)) in plan.steps.iter().enumerate().take(12) {
+            let current = index == plan.current;
+            let done = index < plan.current;
+            activity = activity.child(
+                div()
+                    .flex()
+                    .gap_3()
+                    .items_center()
+                    .p_2()
+                    .rounded_md()
+                    .bg(ui.rgb(if current { ACCENT_BG } else { SIDEBAR }))
+                    .child(
+                        ui.label(
+                            if done {
+                                "✓"
+                            } else if current {
+                                "›"
+                            } else {
+                                "○"
+                            },
+                            if done {
+                                0x5BEBA3
+                            } else if current {
+                                ACCENT_TEXT
+                            } else {
+                                MUTED
+                            },
+                            14.,
+                        )
+                        .w(px(16.)),
+                    )
+                    .child(
+                        ui.label(*title, if current { TEXT } else { MUTED }, 13.)
+                            .flex_1()
+                            .min_w_0(),
+                    ),
+            );
+        }
+        activity = activity.child(
+            div()
+                .mt_2()
+                .p_3()
+                .rounded_lg()
+                .bg(ui.rgb(BG))
+                .child(ui.label("CURRENT ACTIVITY", MUTED, 10.))
+                .child(ui.label(plan.detail.clone(), TEXT, 12.).mt_2()),
+        );
+        activity
     }
 }

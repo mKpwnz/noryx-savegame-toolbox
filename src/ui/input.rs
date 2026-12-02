@@ -564,7 +564,7 @@ impl Render for TextInput {
         let ui = super::Ui::get(cx);
         div()
             .id("text-field")
-            .border_1()
+            .border_2()
             .border_color(ui.rgb(if self.focus_handle.is_focused(window) {
                 super::ACCENT
             } else {
@@ -594,7 +594,7 @@ impl Render for TextInput {
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .bg(ui.rgb(ui.input()))
             .text_color(ui.rgb(0xEFEFF1))
-            .rounded_md()
+            .rounded_lg()
             .overflow_hidden()
             .line_height(px(24.))
             .text_size(px(14.))

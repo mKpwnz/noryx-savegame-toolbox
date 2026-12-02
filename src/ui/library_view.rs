@@ -16,7 +16,59 @@ impl Manager {
         self.plan = None;
         self.status = "Choose a snapshot from this savegame.".into();
         self.error = false;
+        self.inspect_snapshot_status(cx);
         cx.notify();
+    }
+
+    fn inspect_snapshot_status(&mut self, cx: &mut Context<Self>) {
+        let paths: Vec<_> = self
+            .discovery
+            .saves
+            .iter()
+            .take(4096)
+            .filter(|entry| {
+                Some(&entry.thread_id) == self.selected_run.as_ref()
+                    && entry.modded.is_none()
+                    && !self.mod_status_pending.contains(&entry.path)
+            })
+            .map(|entry| (entry.path.clone(), entry.modified_secs))
+            .collect();
+        if paths.is_empty() {
+            return;
+        }
+        self.mod_status_pending
+            .extend(paths.iter().map(|(path, _)| path.clone()));
+        let generation = self.mod_status_generation;
+        let task = cx.background_spawn(async move {
+            paths
+                .into_iter()
+                .map(|(path, modified)| {
+                    let status = library::saved_modded(&path);
+                    (path, modified, status)
+                })
+                .collect::<Vec<_>>()
+        });
+        cx.spawn(async move |this, cx| {
+            let results = task.await;
+            drop(this.update(cx, |this, cx| {
+                if this.mod_status_generation != generation {
+                    return;
+                }
+                for (path, modified, status) in results.into_iter().take(4096) {
+                    this.mod_status_pending.remove(&path);
+                    if let Some(entry) = this
+                        .discovery
+                        .saves
+                        .iter_mut()
+                        .find(|entry| entry.path == path && entry.modified_secs == modified)
+                    {
+                        entry.modded = status;
+                    }
+                }
+                cx.notify();
+            }));
+        })
+        .detach();
     }
 
     pub(super) fn groups_panel(&self, cx: &Context<Self>) -> Stateful<Div> {
@@ -32,14 +84,9 @@ impl Manager {
             let id = group.id.clone();
             let selected = self.selected_run.as_ref() == Some(&id);
             list = list.child(
-                div()
-                    .id(SharedString::from(format!("group-{id}")))
+                ui.selection(SharedString::from(format!("group-{id}")), selected)
                     .p_3()
-                    .mb_1()
-                    .rounded_md()
-                    .cursor_pointer()
-                    .bg(ui.rgb(if selected { ACCENT_BG } else { BG }))
-                    .hover(|style| style.bg(ui.rgb(SURFACE)))
+                    .mb_2()
                     .child(
                         div()
                             .flex()
@@ -55,32 +102,25 @@ impl Manager {
                                 .flex_1()
                                 .min_w_0(),
                             )
-                            .child(ui.meta(group.count.to_string())),
+                            .child(ui.badge(group.count.to_string(), false)),
                     )
                     .child(
                         ui.meta(format!("{} · {}", group.scenario, group.site))
-                            .mt_2()
-                            .text_size(px(12.)),
+                            .mt_2(),
                     )
-                    .child(ui.meta(money(group.cash)).mt_1().text_size(px(12.)))
+                    .child(ui.meta(money(group.cash)).mt_1())
                     .on_click(cx.listener(move |this, _, _, cx| this.select_group(id.clone(), cx))),
             );
         }
         if groups.is_empty() {
             list = list.child(ui.meta("No savegames found.").p_3());
         }
+        let refresh = ui
+            .refresh_button("refresh-library", !self.is_busy())
+            .on_click(cx.listener(|this, _, _, cx| this.refresh(cx)));
         ui.column(self.savegames_width, "groups-panel")
-            .bg(ui.rgb(BG))
-            .child(ui.section_title("Savegames", groups.len()))
+            .child(ui.section_title("Savegames", groups.len(), Some(refresh)))
             .child(list)
-            .child(
-                div().p_3().border_t_1().border_color(ui.rgb(BORDER)).child(
-                    ui.button("refresh-library", "Refresh", false, !self.is_busy())
-                        .w_full()
-                        .h(px(30.))
-                        .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
-                ),
-            )
     }
 
     pub(super) fn snapshots_panel(&self, cx: &Context<Self>) -> Stateful<Div> {
@@ -103,14 +143,9 @@ impl Manager {
             let selected = self.selected_save.as_ref() == Some(&entry.path);
             let path = entry.path.clone();
             list = list.child(
-                div()
-                    .id(SharedString::from(format!("snapshot-{index}")))
+                ui.selection(SharedString::from(format!("snapshot-{index}")), selected)
                     .p_3()
                     .mb_2()
-                    .rounded_lg()
-                    .cursor_pointer()
-                    .bg(ui.rgb(if selected { ACCENT_BG } else { SURFACE }))
-                    .hover(|style| style.bg(ui.rgb(if selected { ACCENT_BG } else { 0x26272F })))
                     .child(
                         div()
                             .flex()
@@ -126,29 +161,23 @@ impl Manager {
                                 .flex_1()
                                 .min_w_0(),
                             )
-                            .child(
-                                ui.badge(library::snapshot_kind(entry), selected)
-                                    .text_size(px(10.)),
-                            ),
+                            .child(ui.snapshot_badge(
+                                library::snapshot_kind(entry),
+                                entry.modded,
+                                self.mod_status_pending.contains(&entry.path),
+                            )),
                     )
-                    .child(ui.meta(entry.scenario.clone()).mt_2().text_size(px(12.)))
+                    .child(ui.meta(entry.scenario.clone()).mt_2())
                     .child(
                         ui.meta(format!("{} · Day {}", entry.site, entry.day.unwrap_or(1)))
-                            .mt_1()
-                            .text_size(px(12.)),
+                            .mt_1(),
                     )
                     .child(ui.label(money(entry.cash), TEXT, 12.).mt_2())
                     .on_click(cx.listener(move |this, _, _, cx| this.select(path.clone(), cx))),
             );
         }
         ui.column(self.snapshots_width, "snapshots-panel")
-            .bg(ui.rgb(BG))
-            .child(ui.section_title("Snapshots", entries.len()))
+            .child(ui.section_title("Snapshots", entries.len(), None))
             .child(list)
-            .child(
-                ui.meta("Select a snapshot to manage its mods")
-                    .p_3()
-                    .text_size(px(12.)),
-            )
     }
 }

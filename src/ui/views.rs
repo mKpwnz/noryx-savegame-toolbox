@@ -8,12 +8,7 @@ impl Manager {
             .selected_save
             .as_ref()
             .and_then(|path| self.discovery.saves.iter().find(|e| &e.path == path));
-        let mut header = div()
-            .px_5()
-            .py_4()
-            .flex_shrink_0()
-            .border_b_1()
-            .border_color(ui.rgb(BORDER));
+        let mut header = ui.island().px_5().py_4().flex_shrink_0();
         if let Some(entry) = entry {
             let cash = self
                 .loaded
@@ -38,7 +33,16 @@ impl Manager {
                             ui.label(save_name(entry), TEXT, 20.)
                                 .font_weight(FontWeight::SEMIBOLD),
                         )
-                        .child(ui.badge(library::snapshot_kind(entry), false)),
+                        .child(
+                            ui.snapshot_badge(
+                                library::snapshot_kind(entry),
+                                self.loaded
+                                    .as_ref()
+                                    .and_then(library::modded_marker)
+                                    .or(entry.modded),
+                                self.mod_status_pending.contains(&entry.path),
+                            ),
+                        ),
                 )
                 .child(
                     div()
@@ -63,13 +67,10 @@ impl Manager {
     fn changes_footer(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let changed = !self.additions.is_empty() || !self.removals.is_empty();
-        div()
+        ui.island()
             .px_5()
             .py_3()
             .flex_shrink_0()
-            .border_t_1()
-            .border_color(ui.rgb(BORDER))
-            .bg(ui.rgb(BG))
             .child(
                 ui.label(
                     self.status.clone(),
@@ -141,27 +142,31 @@ impl Manager {
 impl Manager {
     pub(super) fn top_menu(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut menu = div()
-            .h(px(48.))
-            .w_full()
-            .flex_shrink_0()
-            .px_4()
+        let mut navigation = div()
+            .flex_1()
+            .min_w_0()
             .flex()
+            .flex_wrap()
             .items_center()
-            .gap_1()
-            .bg(ui.rgb(SIDEBAR));
+            .gap_1();
         for (page, id, name, icon) in [
             (Page::ModManager, "menu-mods", "Mod manager", "mods.svg"),
             (Page::Settings, "menu-settings", "Settings", "settings.svg"),
             (Page::Sandbox, "menu-sandbox", "New sandbox", "mods.svg"),
+            (
+                Page::Components,
+                "menu-components",
+                "Components",
+                "mods.svg",
+            ),
         ] {
             let selected = self.page == page;
-            menu = menu.child(
+            navigation = navigation.child(
                 div()
                     .id(id)
-                    .h(px(32.))
+                    .h(px(34.))
                     .px_3()
-                    .rounded_md()
+                    .rounded_lg()
                     .flex()
                     .items_center()
                     .gap_2()
@@ -179,23 +184,29 @@ impl Manager {
                             .font_weight(FontWeight::MEDIUM),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        if !this.is_busy() {
-                            this.page = page;
-                            if page == Page::Sandbox && !this.creator.is_loaded() {
-                                this.load_sandbox_options(cx);
-                            }
-                            cx.notify();
+                        if this.is_busy() {
+                            return;
                         }
+                        this.page = page;
+                        if page == Page::Sandbox && !this.creator.is_loaded() {
+                            this.load_sandbox_options(cx);
+                        }
+                        cx.notify();
                     })),
             );
         }
-        menu.child(div().flex_1()).child(
-            ui.meta(format!(
-                "Local workspace  ·  v{}",
-                env!("CARGO_PKG_VERSION")
-            ))
-            .text_size(px(10.)),
-        )
+        div()
+            .h(px(64.))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child(ui.brand(self.savegames_width))
+            .when(
+                self.page == Page::ModManager && self.selected_run.is_some(),
+                |bar| bar.child(div().w(px(self.snapshots_width)).flex_shrink_0()),
+            )
+            .child(navigation)
     }
 
     fn selection_placeholder(&self) -> Div {
@@ -237,7 +248,6 @@ impl Manager {
     pub(super) fn mod_manager_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let mut workspace = div()
-            .p_2()
             .flex()
             .flex_1()
             .min_w_0()
@@ -254,20 +264,18 @@ impl Manager {
         }
         workspace.child(
             div()
-                .rounded_xl()
-                .bg(ui.rgb(BG))
-                .overflow_hidden()
                 .flex_1()
                 .min_w_0()
+                .min_h_0()
                 .flex()
                 .flex_col()
-                .h_full()
+                .gap_2()
                 .child(self.snapshot_header())
                 .child(
-                    div()
-                        .p_5()
+                    ui.island()
+                        .p_4()
                         .flex()
-                        .gap_5()
+                        .gap_4()
                         .flex_1()
                         .min_h_0()
                         .child(self.installed_cards(cx))
@@ -292,7 +300,12 @@ impl Ui {
             .child(ui.label(title, TEXT, 20.).font_weight(FontWeight::SEMIBOLD))
             .child(ui.label(subtitle, MUTED, 12.))
     }
-    pub(super) fn section_title(&self, title: &str, count: usize) -> Div {
+    pub(super) fn section_title(
+        &self,
+        title: &str,
+        count: usize,
+        action: Option<Stateful<Div>>,
+    ) -> Div {
         let ui = *self;
         div()
             .h(px(48.))
@@ -307,7 +320,14 @@ impl Ui {
                 ui.label(SharedString::from(title.to_owned()), TEXT, 13.)
                     .font_weight(FontWeight::SEMIBOLD),
             )
-            .child(ui.label(count.to_string(), MUTED, 11.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(ui.label(count.to_string(), MUTED, 11.))
+                    .children(action),
+            )
     }
     pub(super) fn meta(&self, text: impl Into<SharedString>) -> Div {
         let ui = *self;

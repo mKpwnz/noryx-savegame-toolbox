@@ -190,7 +190,7 @@ impl Manager {
     pub(super) fn settings_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let mut categories = div()
-            .w(px(240.))
+            .w(px(self.savegames_width))
             .h_full()
             .flex_shrink_0()
             .p_4()
@@ -245,7 +245,6 @@ impl Manager {
             .min_w_0()
             .h_full()
             .flex()
-            .p_2()
             .gap_2()
             .child(categories)
             .child(
@@ -325,7 +324,7 @@ impl Ui {
             .child(self.label(value, TEXT, 13.))
             .child(self.label("Read only", MUTED, 11.))
     }
-    fn info_row(
+    pub(super) fn info_row(
         &self,
         title: &str,
         description: impl Into<SharedString>,

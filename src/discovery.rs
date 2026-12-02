@@ -30,6 +30,7 @@ pub struct SaveEntry {
     pub site: String,
     pub cash: Option<f64>,
     pub day: Option<u64>,
+    pub modded: Option<bool>,
 }
 
 fn vdf_field(text: &str, field: &str) -> Vec<String> {
@@ -280,6 +281,7 @@ pub fn describe(
         site: string(&metadata, "site").unwrap_or_else(|| "Unknown location".into()),
         cash: metadata["cash"].as_f64(),
         day: metadata["day"].as_u64(),
+        modded: None,
     }
 }
 

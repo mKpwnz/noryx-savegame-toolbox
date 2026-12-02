@@ -226,15 +226,15 @@
     "appearance": {
         "default": "system",
         "dark": {
-            "canvas": "#18191d",
-            "panel": "#22242a",
-            "surface": "#2c2f36",
-            "border": "#3d414b",
+            "canvas": "#09090b",
+            "panel": "#121215",
+            "surface": "#1c1c21",
+            "border": "#303038",
             "text": "#e7e9ef",
             "muted": "#a6acb9",
-            "selection": "#16394f",
-            "addition": "#183e2d",
-            "removal": "#4b272e"
+            "selection": "#08283f",
+            "addition": "#0f3021",
+            "removal": "#371d24"
         },
         "light": {
             "canvas": "#eceef3",

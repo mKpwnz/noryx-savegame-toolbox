@@ -30,6 +30,8 @@ impl AssetSource for Assets {
             "noryx-symbol-accent.svg" => include_bytes!("../assets/noryx-symbol-accent.svg"),
             "noryx-symbol-light.svg" => include_bytes!("../assets/noryx-symbol-light.svg"),
             "noryx-wordmark.svg" => include_bytes!("../assets/noryx-wordmark.svg"),
+            "refresh.svg" => include_bytes!("../assets/refresh.svg"),
+            "noryx-lettering.svg" => include_bytes!("../assets/noryx-lettering.svg"),
             "mods.svg" => include_bytes!("../assets/mods.svg"),
             "settings.svg" => include_bytes!("../assets/settings.svg"),
             "spinner.svg" => include_bytes!("../assets/spinner.svg"),
@@ -42,6 +44,8 @@ impl AssetSource for Assets {
             "noryx-symbol-accent.svg",
             "noryx-symbol-light.svg",
             "noryx-wordmark.svg",
+            "refresh.svg",
+            "noryx-lettering.svg",
             "mods.svg",
             "settings.svg",
             "spinner.svg",
@@ -59,6 +63,7 @@ enum Page {
     ModManager,
     Sandbox,
     Settings,
+    Components,
 }
 
 struct Manager {
@@ -89,6 +94,10 @@ struct Manager {
     savegames_width: f32,
     snapshots_width: f32,
     resizing: Option<layout::Resize>,
+    component_input: Entity<input::TextInput>,
+    component_choice: bool,
+    mod_status_pending: BTreeSet<PathBuf>,
+    mod_status_generation: u64,
 }
 
 fn money(value: Option<f64>) -> String {
@@ -181,6 +190,10 @@ impl Manager {
             savegames_width: 300.,
             snapshots_width: 300.,
             resizing: None,
+            component_input: cx.new(|cx| input::TextInput::new(cx, "My Sandbox")),
+            component_choice: false,
+            mod_status_pending: BTreeSet::new(),
+            mod_status_generation: 0,
         };
         manager.refresh(cx);
         manager
@@ -190,6 +203,8 @@ impl Manager {
         if self.is_busy() {
             return;
         }
+        self.mod_status_generation = self.mod_status_generation.wrapping_add(1);
+        self.mod_status_pending.clear();
         let progress = self.begin_activity(loading::Operation::Discover, cx);
         self.status = "Refreshing your save library…".into();
         self.error = false;
@@ -303,6 +318,9 @@ impl Manager {
                 this.operation = None;
                 match result {
                     Ok((save, installed, blocks)) => {
+                        if let Some(entry) = this.discovery.saves.iter_mut().find(|entry| Some(&entry.path) == this.selected_save.as_ref()) {
+                            entry.modded = crate::library::modded_marker(&save);
+                        }
                         this.loaded = Some(save);
                         this.removal_blocks = blocks;
                         match installed {
@@ -447,7 +465,9 @@ impl Manager {
                         this.after_load_notice = Some("New variant saved beside the original. Enable additions in Uptime before loading it. Original untouched.".into());
                         this.additions.clear();
                         this.removals.clear();
-                        this.discovery.saves.insert(0, discovery::external_save(path.clone()));
+                        let mut entry = discovery::external_save(path.clone());
+                        entry.modded = Some(true);
+                        this.discovery.saves.insert(0, entry);
                         this.select(path, cx);
                     }
                     Err(error) => this.fail(error),
@@ -504,6 +524,7 @@ impl Manager {
     }
 }
 
+mod components;
 mod creator;
 mod input;
 mod layout;
@@ -513,6 +534,7 @@ mod mod_cards;
 mod settings;
 mod theme;
 mod views;
+mod widgets;
 impl Render for Manager {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_theme(window, cx);
@@ -523,6 +545,8 @@ impl Render for Manager {
             .size_full()
             .flex()
             .flex_col()
+            .p_2()
+            .gap_2()
             .bg(ui.rgb(SIDEBAR))
             .text_color(ui.rgb(TEXT))
             .font_family("Segoe UI")
@@ -548,11 +572,20 @@ impl Render for Manager {
                 }
             }))
             .child(self.top_menu(cx))
-            .child(div().flex_1().min_h_0().flex().child(match self.page {
-                Page::ModManager => self.mod_manager_page(cx),
-                Page::Settings => self.settings_page(cx),
-                Page::Sandbox => self.creator_page(cx),
-            }))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .flex()
+                    .child(match self.page {
+                        Page::ModManager => self.mod_manager_page(cx),
+                        Page::Settings => self.settings_page(cx),
+                        Page::Components => self.components_page(cx),
+                        Page::Sandbox => self.creator_page(cx),
+                    }),
+            )
             .children(
                 self.operation
                     .map(|operation| self.loading_overlay(operation)),

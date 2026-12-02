@@ -108,29 +108,29 @@ impl Ui {
             .unwrap_or(Self { dark: true })
     }
     pub fn canvas(self) -> u32 {
-        if self.dark { 0x18191D } else { 0xECEEF3 }
+        if self.dark { 0x09090B } else { 0xECEEF3 }
     }
     pub fn foreground(self) -> u32 {
         if self.dark { 0xE7E9EF } else { 0x20242C }
     }
     pub fn input(self) -> u32 {
-        if self.dark { 0x191B20 } else { 0xFFFFFF }
+        if self.dark { 0x1C1C21 } else { 0xFFFFFF }
     }
     pub fn resolve(self, token: u32) -> u32 {
         if self.dark {
             match token {
-                BG => 0x22242A,
+                BG => 0x121215,
                 SIDEBAR => self.canvas(),
-                SURFACE => 0x2C2F36,
-                BORDER => 0x3D414B,
+                SURFACE => 0x1C1C21,
+                BORDER => 0x303038,
                 TEXT => self.foreground(),
                 MUTED => 0xA6ACB9,
-                0x2C2C32 => 0x363A43,
-                0x26272F | 0x30313B => 0x393D47,
+                0x2C2C32 => 0x27272E,
+                0x26272F | 0x30313B => 0x28282F,
                 0x535566 => 0x777F90,
-                ACCENT_BG => 0x16394F,
-                0x06351D | 0x042113 => 0x183E2D,
-                0x400706 | 0x290404 => 0x4B272E,
+                ACCENT_BG => 0x08283F,
+                0x06351D | 0x042113 => 0x0F3021,
+                0x400706 | 0x290404 => 0x371D24,
                 0x352700 => 0x493D24,
                 0x5BEBA3 => 0x8DE4B3,
                 0xF59290 => 0xFFB4BA,
@@ -199,7 +199,7 @@ impl Ui {
             .justify_center()
             .px_4()
             .h(px(36.))
-            .rounded_md()
+            .rounded_lg()
             .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
             .bg(ui.rgb(if primary && enabled { ACCENT } else { SURFACE }))

@@ -67,7 +67,7 @@ fn cli(args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(
-                    &serde_json::json!({"summary": save.summary, "mods": save.active, "sha256": save::hash(&save.raw)})
+                    &serde_json::json!({"summary": save.summary, "mods": save.active, "gameplay_modded_ever": library::modded_marker(&save), "sha256": save::hash(&save.raw)})
                 )?
             );
         }

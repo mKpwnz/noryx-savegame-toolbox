@@ -158,9 +158,9 @@ impl Manager {
                 this.operation = None;
                 match result {
                     Ok(path) => {
-                        this.discovery
-                            .saves
-                            .insert(0, discovery::external_save(path.clone()));
+                        let mut entry = discovery::external_save(path.clone());
+                        entry.modded = Some(true);
+                        this.discovery.saves.insert(0, entry);
                         this.creator.created = Some(path.clone());
                         this.status =
                             format!("Sandbox created and natively verified: {}", path.display());
@@ -274,8 +274,7 @@ impl Manager {
 
     pub(super) fn creator_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut content = div().w_full().max_w(px(1120.)).px_8().py_6()
-            .child(ui.heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.").mb_6());
+        let mut content = div().w_full().max_w(px(1120.)).p_6();
         if let Some(options) = &self.creator.options {
             content = content.child(self.creator_options(options, cx));
         } else {
@@ -302,30 +301,24 @@ impl Manager {
         div()
             .flex_1()
             .min_w_0()
-            .h_full()
-            .m_2()
-            .rounded_xl()
-            .overflow_hidden()
-            .bg(ui.rgb(BG))
-            .flex()
-            .flex_col()
+            .min_h_0().flex().flex_col().gap_2()
+            .child(ui.island().p_5().flex_shrink_0().child(ui.heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.")))
             .child(
                 div()
-                    .id("creator-scroll")
+                    .id("creator-scroll").rounded_xl().bg(ui.rgb(BG))
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
                     .child(content),
             )
             .child(
-                div()
-                    .px_8()
+                ui.island().flex_shrink_0()
+                    .px_5()
                     .py_4()
                     .flex()
                     .items_center()
                     .gap_4()
-                    .border_t_1()
-                    .border_color(ui.rgb(BORDER))
+
                     .child(
                         ui.label(
                             self.status.clone(),
@@ -376,14 +369,9 @@ impl Ui {
         selected: bool,
     ) -> Stateful<Div> {
         let ui = *self;
-        div()
-            .id(SharedString::from(id))
+        ui.selection(SharedString::from(id), selected)
             .p_4()
-            .rounded_lg()
             .w(px(210.))
-            .cursor_pointer()
-            .bg(ui.rgb(if selected { ACCENT_BG } else { SURFACE }))
-            .hover(|style| style.opacity(0.85))
             .child(
                 ui.label(title, if selected { ACCENT_TEXT } else { TEXT }, 13.)
                     .font_weight(FontWeight::SEMIBOLD),

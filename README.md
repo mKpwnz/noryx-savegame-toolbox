@@ -101,3 +101,12 @@ This is an independent community utility, not an official Uptime product.
 The previous fixed path `target/release/noryx-savegame-toolbox.exe` remains a byte-identical compatibility alias, refreshed by the build. The local project directory remains stable.
 
 Native EDD discovery includes Carrier EDD and **MMR EDD (16×400G QSFP-DD, 2U)**. MMR requires a full-depth map rack (Data Center or Campus in Uptime 0.1.87). Choosing it automatically uses its native Metro Ethernet start line and compatible 100/200/400G upgrades. All device/port specifications are read from native SDK-generated templates; discovery packages stay in a private cache and are never installed or added as final sandbox dependencies.
+
+
+## Shared components and layout
+
+Open **Components** in the top navigation to inspect the actual shared widgets: buttons, status actions, icon buttons, inputs, selection tiles, snapshot badges, mod-card states, settings rows and activity indicators. The input and selection previews can be exercised without changing savegames. This page follows the current System/Light/Dark appearance.
+
+The app reserves an 8 px margin on every edge of the workspace. Headers, main content and footers are independent islands separated by the same gap. The large NORYX Uptime Tools lockup and version sit above the library; navigation aligns with the active content. Savegame selection tiles use the same inset surface and rounding as snapshot and sandbox choices. Inputs use 2 px borders and shared surface colors.
+
+Snapshot badges display the save type and the durable gameplay-modded marker. Status inspection runs in the background only for the selected savegame group. Unknown or unsupported save data remains **Status unknown**; an empty current mod list does not clear a historical modded marker. `--inspect` includes `gameplay_modded_ever` as well.
