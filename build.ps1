@@ -17,6 +17,23 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Dependency metadata failed.' }
     $metadata = $metadataText | ConvertFrom-Json
     $package = $metadata.packages | Where-Object name -EQ 'noryx-savegame-toolbox'
+    $assetOutput = Join-Path $PSScriptRoot 'target/asset-verification.json'
+    $assetError = Join-Path $PSScriptRoot 'target/asset-verification.stderr.txt'
+    $assetProcess = Start-Process -FilePath (Join-Path $PSScriptRoot 'target/release/noryx-savegame-toolbox.exe') -ArgumentList '--verify-assets' -WindowStyle Hidden -RedirectStandardOutput $assetOutput -RedirectStandardError $assetError -PassThru
+    if (-not $assetProcess.WaitForExit(30000)) {
+        $assetProcess.Kill()
+        throw 'Embedded icon verification timed out.'
+    }
+    if ($assetProcess.ExitCode -ne 0) { throw ('Embedded icon verification failed: ' + (Get-Content -LiteralPath $assetError -Raw)) }
+    $assetText = Get-Content -LiteralPath $assetOutput -Raw
+    $assets = $assetText | ConvertFrom-Json
+    if (-not $assets.exe_icon_resource -or $assets.icon_frames -ne 7 -or $assets.version -ne $package.version) {
+        throw 'Embedded asset report does not match the release.'
+    }
+    $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $PSScriptRoot 'target/release/noryx-savegame-toolbox.exe'))
+    if ($versionInfo.CompanyName -ne 'NORYX' -or $versionInfo.ProductName -ne 'NORYX Savegame Toolbox' -or $versionInfo.ProductVersion -ne $package.version) {
+        throw 'Windows product/version metadata does not match the release.'
+    }
     $deliveryName = 'noryx-savegame-toolbox-' + $package.version + '-windows-x64'
     $destination = Join-Path $PSScriptRoot ('dist/' + $deliveryName)
     New-Item -ItemType Directory -Force $destination | Out-Null

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="357" height="391" viewBox="0 0 357 391" role="img" aria-labelledby="title description">
+  <title id="title">NORYX — Symbol</title>
+  <desc id="description">NORYX Systems. Transparent background. Cyan #0792F1, ivory #EFEFF1. All artwork and lettering are editable vector paths; no fonts or raster images are required.</desc>
+  <g transform="translate(-135.5 -175.5)">
+  <g id="symbol" aria-label="NORYX symbol">
+    <path id="symbol-upper-ivory" fill="#EFEFF1" d="M167.5 207.5 L368.5 327 L368.5 392.5 L225.5 305 L167.5 343 Z"/>
+    <path id="symbol-lower-cyan" fill="#0792F1" d="M167.5 360.5 L225.5 321.5 L238.5 328.5 L238.5 519.5 L167.5 474 Z"/>
+    <path id="symbol-upper-cyan" fill="#0792F1" d="M388.5 207.5 L460.5 253.5 L460.5 388.5 L403.5 424.5 L388.5 415 Z"/>
+    <path id="symbol-lower-ivory" fill="#EFEFF1" d="M257.5 351.5 L403.5 439.5 L460.5 405.5 L460.5 534 L257.5 414 Z"/>
+  </g>
+  </g>
+</svg>

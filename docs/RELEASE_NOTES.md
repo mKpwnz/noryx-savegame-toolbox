@@ -1,16 +1,12 @@
-# NORYX Savegame Toolbox 0.1.0
+# NORYX Savegame Toolbox 0.2.0
 
-Standalone Windows x64 release candidate, built with Rust and GPUI.
+Rebuilt the GPUI workspace around a persistent tool navigation rail, separate Runs and Save snapshots columns, and two compact mod tables. Run names, saved titles, scenario/map, day and balance remain visible. Settings is a dedicated page instead of an overlay.
 
-- Automatically discovers Uptime, Steam/Workshop mods and the save library.
-- Groups saves by their real threads and shows saved titles, scenario, location and balance.
-- Adds validated hardware packs, including the hardware in NORYX AI and Game Hosting, without changing the existing scenario.
-- Removes unused hardware registrations after checking saved references and dependencies. In-use content is blocked.
-- Saves a uniquely named variant beside the original automatically, with a separate visible title, backup, preserved thread metadata and audit receipt.
-- Compact English dark UI, original NORYX logo and the #0792f1 palette.
+- Replaced the custom caption with native Windows window controls for dragging, resizing, minimize and maximize/restore.
+- Embedded the original NORYX symbol at seven resolutions in the EXE, assigned title/taskbar icons, and added NORYX Windows product/version metadata.
+- Applied the NORYX #0792f1 palette to compact selection rows, navigation and actions.
+- Preserved automatic discovery, safe additions/removals, uniquely named variants beside the original, backups and byte-preserving migration.
 
-Full build, strict Clippy and ten Rust tests pass. Native test worlds confirm addition/removal, catalog population, purchase, rack placement, save/reload and multiplayer package hash checks. No player saves were migrated by these tests.
+Validation: full optimized build, strict Clippy and 13 Rust tests; embedded icon resources and Windows metadata checked without opening the GUI. Synthetic native migration results are recorded in VALIDATION.md. The new GUI has not been opened or clicked automatically; window interactions and visual approval remain pending manual review. This release remains a draft.
 
-Tested with Uptime 0.1.87 / CSIMC. Global customer/service/event content, script migration, in-use removals and unsupported save formats are excluded. The final UI interactions await manual review; this release remains a draft.
-
-The custom sandbox creator is planned for step 2 and is not included.
+Tested save format: Uptime 0.1.87 / CSIMC. The custom sandbox creator remains planned for step 2.

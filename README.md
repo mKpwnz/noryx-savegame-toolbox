@@ -7,13 +7,13 @@ No new run required. Add hardware packs or remove unused hardware packs in a new
 ## Use
 
 1. Run `noryx-savegame-toolbox.exe`. No Rust, Python or Godot installation is required.
-2. The app automatically reads Uptime's save library and opens the newest snapshot for inspection. Select another save in the left sidebar, grouped using Uptime's actual thread names. Each snapshot shows its saved title, scenario, location and balance.
+2. The app automatically reads Uptime's save library and opens the newest snapshot for inspection. Choose a run in **Runs**, then its snapshot in the separate **Save snapshots** column, grouped using Uptime's actual thread names. Each snapshot shows its saved title, scenario, location and balance.
 3. In **Installed mods**, select hardware packs to add. **In this save** shows current mods and pending changes. **Remove** queues an eligible unused hardware pack for removal; **Undo** cancels a queued change.
-4. Choose **Preview changes**. The app checks package versions, SDK validation, real package hashes and dependencies.
-5. Choose **Save modded variant**. The app saves directly beside the selected original, without a file dialog. The title becomes, for example, **No switch — NORYX Modded**. Numbered suffixes avoid existing filenames and earlier variants.
+4. Choose **Review changes**. The app checks package versions, SDK validation, real package hashes and dependencies.
+5. Choose **Create modded variant**. The app saves directly beside the selected original, without a file dialog. The title becomes, for example, **No switch — NORYX Modded**. Numbered suffixes avoid existing filenames and earlier variants.
 6. Enable the listed packs in Uptime before loading the new variant. Save and reload it in the game to confirm your world.
 
-The app finds Steam libraries, Uptime's bundled SDK, local mods, Workshop packages and `%APPDATA%/Uptime/saves` automatically. **Settings** provides folder selection if detection needs help. Identical local/Workshop copies are checked against each other; conflicting copies stop the operation.
+The app finds Steam libraries, Uptime's bundled SDK, local mods, Workshop packages and `%APPDATA%/Uptime/saves` automatically. The dedicated **Settings** page provides installation and mod-location overrides if detection needs help. Identical local/Workshop copies are checked against each other; conflicting copies stop the operation.
 
 Keyboard shortcuts: `Ctrl+R` refresh, `Ctrl+Enter` preview, `Ctrl+Shift+S` save variant. No manual save-file loading or output-path selection is needed in the GUI.
 
@@ -23,7 +23,7 @@ Only the selected variant's mod registration changes, and its gameplay-modded ma
 
 Removal is limited to unused additive hardware packs. Live references, scenario ownership and remaining dependencies are checked. If the save still contains the mod's equipment, sell/remove that equipment in Uptime first and save the game. The app does not delete devices, refund money, remove scenario-defining packs, strip scripts or change customer types. Removing a missing installed pack is not supported because its content type cannot be verified.
 
-The first release accepts additive hardware content packs, optionally carrying art, locale content or scenario definitions. **NORYX AI and Game Hosting are supported for their hardware**: their bundled scenarios do not replace the current save's scenario, rules or customer roster. Global customer/service/event content, scripts and hardware overrides are excluded from changes. Such packs already present in a save remain registered and are checked as existing dependencies.
+The tool accepts additive hardware content packs, optionally carrying art, locale content or scenario definitions. **NORYX AI and Game Hosting are supported for their hardware**: their bundled scenarios do not replace the current save's scenario, rules or customer roster. Global customer/service/event content, scripts and hardware overrides are excluded from changes. Such packs already present in a save remain registered and are checked as existing dependencies.
 
 ## Files created
 
@@ -49,9 +49,9 @@ For multiplayer, joining players need matching file hashes for art/locale packs.
 
 ## Interface and branding
 
-The compact English GPUI interface uses the original NORYX vector logo and a draggable dark title bar. The primary color is **#0792f1**. Neutrals, interaction shades and status colors come from the user-specified [Immortal color map](https://immo-brand-dashboard.vercel.app/colorMap); the exact tokens are stored in [assets/palette.json](assets/palette.json). Muted text uses the font token with reduced opacity.
+The English GPUI workspace has a tool navigation rail, separate **Runs** and **Save snapshots** columns, and compact **Installed mods** / **In this save** tables. Settings opens as a dedicated page. Windows owns the native caption, drag/resize behavior, minimize, maximize/restore and system menu. The original NORYX symbol is embedded as a multi-resolution EXE resource and assigned to the window's title/taskbar icons. The primary color is **#0792f1**. Neutrals, interaction shades and status colors come from the user-specified [Immortal color map](https://immo-brand-dashboard.vercel.app/colorMap); the exact tokens are stored in [assets/palette.json](assets/palette.json). Muted text uses the font token with reduced opacity.
 
-Save cards display Uptime's saved **note/title** (or `Day N`), scenario, location and balance. Groups use real thread IDs and names. New variants receive a distinct NORYX Modded title automatically; existing titles and source metadata are not overwritten.
+Save rows display Uptime's saved **note/title** (or `Day N`), scenario, location and balance. Groups use real thread IDs and names. New variants receive a distinct NORYX Modded title automatically; existing titles and source metadata are not overwritten.
 
 ## Next step
 
@@ -77,6 +77,7 @@ The same executable supports automation with redirected output:
 
 ```text
 --discover
+--verify-assets
 --inspect SAVE
 --dry-run SAVE MODS_FOLDERS SDK_EXE PACK_ID...
 --stage-auto SAVE MODS_FOLDERS SDK_EXE PACK_ID...
@@ -84,5 +85,7 @@ The same executable supports automation with redirected output:
 ```
 
 Use absolute paths. Separate multiple mod roots with `;`. Use `--remove=PACK_ID` in place of a package ID to queue removal. `--stage` has the same reference checks, backup and no-overwrite rules as the GUI.
+
+`--verify-assets` loads the executable's embedded NORYX icons without opening the GUI. The full build checks those resources and the Windows product/version metadata.
 
 This is an independent community utility, not an official Uptime product.

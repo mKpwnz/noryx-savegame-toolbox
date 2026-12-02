@@ -1,17 +1,22 @@
 {
   "tool": "NORYX Savegame Toolbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "game_version": "0.1.87",
   "protocol_version": 83,
   "save_version": 67,
-  "unit_tests_passed": 10,
+  "unit_tests_passed": 13,
   "native_end_to_end": "passed",
-  "tested_binary_sha256": "242dee03c2cf096f54c5c17eddb67369a7b8b9893e53048a8289cc2fe1c6bc97",
+  "tested_binary_sha256": "d02c814c120a4f2b73f23c150ee60ab78b23f9938fe091ef3f3378610e22f3fa",
   "automatic_storage_beside_original": true,
   "automatic_numbering": true,
   "original_and_backup_verified": true,
   "addition_and_removal_natively_verified": true,
   "in_use_removal_blocked": true,
   "multiplayer_hash_handshakes": "passed_native_loopback",
-  "latest_ui_interaction_review": "pending_manual_review"
+  "latest_ui_interaction_review": "pending_manual_review",
+  "embedded_exe_icon_frames": 7,
+  "embedded_icon_resource_load": "passed",
+  "windows_product_version_metadata": "passed",
+  "caption_style_contract": "passed_unit_test",
+  "multiplayer_evidence_tool_version": "0.1.0; migration core unchanged"
 }

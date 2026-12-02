@@ -23,12 +23,14 @@ The official SDK documents compatible version ranges, hardware reconciliation on
 
 ## Automated and UI checks
 
-The ten Rust tests cover byte preservation (including non-JSON MessagePack map keys and floats), unknown registry fields, retention/removal of selected registrations, live-reference scans, automatic collision-free output names, SDK-style version ranges, dependency cycles, hardware/scenario bundles, malformed/truncated/trailing data and Steam VDF parsing. The complete build runs formatting checks, strict Clippy, tests and an optimized build before producing portable output.
+The thirteen Rust tests cover byte preservation (including non-JSON MessagePack map keys and floats), unknown registry fields, retention/removal of selected registrations, live-reference scans, automatic collision-free output names, SDK-style version ranges, dependency cycles, hardware/scenario bundles, malformed/truncated/trailing data, Steam VDF parsing, independent run/snapshot grouping and native caption style flags. The complete build runs formatting checks, strict Clippy, tests and an optimized build before producing portable output.
 
 The built executable was also exercised end-to-end: four hardware packs added and natively loaded; unused AI/Game Hosting registrations removed and natively loaded; removal of racked NORYX hardware blocked; exact source and backup bytes checked; existing output overwrite refused; variant title and original thread ID checked.
 
 The GPUI interface is in English and uses the user's NORYX branding and dark palette. Unused hardware registrations can be queued for removal; live equipment/scenario references and remaining dependencies block unsafe removal. Real thread metadata and saved titles are read from Uptime's `threads.json` and per-save metadata. Neither is modified in place.
 
-An earlier GPUI layout was visually inspected. The final compact/branded revision is covered by compilation and core/native tests; its latest drag and click interactions still require manual review before publishing the release.
+Version 0.2.0 replaces the earlier UI with separate tool/run/snapshot navigation, compact mod tables and a dedicated Settings page. The Windows caption is OS-owned: the app explicitly enables caption, system menu, resizing and minimize/maximize styles. Unit tests check the style contract. The build renders the original NORYX vector symbol into seven icon sizes (16–256 px), embeds the icon/version resources, and verifies that the final EXE loads its small/large icon resources. Windows file metadata is checked as well.
+
+The new GUI was not opened or operated automatically, respecting the user's stopped UI-testing session. Native caption interaction, visual layout and click testing remain pending manual review. The resource/style tests do not claim to replace those checks.
 
 No copyrighted game models, SDK binaries, player saves or private test artifacts are distributed in this repository.

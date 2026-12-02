@@ -1,6 +1,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod discovery;
+mod library;
+#[cfg(windows)]
+mod native_window;
 mod packs;
 mod plan;
 mod save;
@@ -12,6 +15,13 @@ use std::path::Path;
 
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        #[cfg(windows)]
+        Some("--verify-assets") if args.len() == 1 => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&native_window::asset_report()?)?
+            );
+        }
         Some("--discover") if args.len() == 1 => {
             println!("{}", serde_json::to_string_pretty(&discovery::detect())?);
         }
