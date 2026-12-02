@@ -228,7 +228,7 @@ impl Manager {
                     this.header_press = Some(event.position);
                 }
             }))
-            .child(ui.brand(self.savegames_width + 8.))
+            .child(self.header_brand(cx))
             .child(navigation)
             .child(div().flex_1().h_full())
             .child(

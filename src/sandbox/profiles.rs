@@ -1,6 +1,8 @@
 //! Extra native EDDs are instantiated by the installed SDK, never synthesized from guessed stats.
 use super::*;
 
+const EXTRA_EDDS: &[(&str, &str)] = &[("Carrier EDD", "Consumer Fibre")];
+
 pub(super) fn additional(
     game: &Path,
     folder: &Path,
@@ -25,13 +27,7 @@ pub(super) fn additional(
         &package.join("manifest.json"),
         &serde_json::to_vec_pretty(&manifest)?,
     )?;
-    for (index, (sku, line)) in [
-        ("Carrier EDD", "Consumer Fibre"),
-        ("MMR EDD", "Metro Ethernet"),
-    ]
-    .iter()
-    .enumerate()
-    {
+    for (index, (sku, line)) in EXTRA_EDDS.iter().enumerate() {
         progress(&format!(
             "Reading native {sku}: ports, start line and compatible upgrades"
         ));

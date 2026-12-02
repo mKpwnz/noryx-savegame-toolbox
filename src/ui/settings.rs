@@ -134,7 +134,7 @@ impl Manager {
             .child(ui.row("Removal checks", "Equipment references, scenario ownership and dependencies block unsafe removal.", ui.read_only("Always on")))
     }
 
-    fn about_settings(&self) -> Div {
+    fn about_settings(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         div()
             .child(ui.row(
@@ -145,6 +145,11 @@ impl Manager {
                 ),
                 ui.read_only("Community utility"),
             ))
+            .child(self.updates_setting(cx))
+            .child(ui.row("Open-source licenses", "Complete license texts are included in this executable.", ui.button("export-licenses", "Export licenses", false, true).on_click(cx.listener(|this, _, _, cx| {
+                match crate::licensing::export() { Ok(path) => this.updater.status = format!("Licenses saved to {}", path.display()), Err(error) => this.updater.status = format!("Could not export licenses: {error:#}") }
+                cx.notify();
+            }))))
             .child(ui.row(
                 "Local test executable",
                 "The same path receives every new release build.",
@@ -227,7 +232,7 @@ impl Manager {
             Section::General => self.general_settings(cx),
             Section::Installation => self.installation_settings(cx),
             Section::Saves => self.save_settings(),
-            Section::About => self.about_settings(),
+            Section::About => self.about_settings(cx),
         };
         div()
             .flex_1()

@@ -6,6 +6,8 @@ mod avatars;
 mod diagnostics;
 mod discovery;
 mod library;
+#[cfg(windows)]
+mod licensing;
 mod native;
 #[cfg(windows)]
 mod native_window;
@@ -16,12 +18,20 @@ mod sandbox;
 mod save;
 #[cfg(windows)]
 mod ui;
+#[cfg(windows)]
+mod update;
 
 use anyhow::{Context, Result, bail};
 use std::path::Path;
 
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        #[cfg(windows)]
+        Some("--licenses") if args.len() == 1 => println!("{}", licensing::NOTICES),
+        #[cfg(windows)]
+        Some("--check-update") if args.len() == 1 => {
+            println!("{}", serde_json::to_string_pretty(&update::check()?)?)
+        }
         #[cfg(windows)]
         Some("--diagnose-save") if args.len() == 2 => {
             println!(
@@ -145,6 +155,12 @@ fn cli(args: &[String]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).take(271).collect();
     anyhow::ensure!(args.len() <= 270, "Too many arguments");
+    #[cfg(windows)]
+    if args.first().map(String::as_str) == Some("--restart-after-update") {
+        anyhow::ensure!(args.len() == 3, "Invalid update restart arguments");
+        update::wait_for_parent(args[1].parse()?, args[2].parse()?)?;
+        return ui::run();
+    }
     if args.is_empty() {
         #[cfg(windows)]
         return ui::run();

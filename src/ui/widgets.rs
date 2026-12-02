@@ -47,7 +47,7 @@ impl Ui {
         .flex_shrink_0()
     }
 
-    pub(super) fn brand(&self, width: f32) -> Div {
+    pub(super) fn brand(&self, width: f32, compact: bool) -> Div {
         div()
             .w(px(width))
             .h_full()
@@ -78,35 +78,37 @@ impl Ui {
                             .text_color(self.rgb(TEXT)),
                     ),
             )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(
-                        svg()
-                            .path("noryx-lettering.svg")
-                            .w(px(104.))
-                            .h(px(15.))
-                            .text_color(self.rgb(TEXT)),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                self.label("Uptime Tools", TEXT, 11.)
-                                    .font_weight(FontWeight::MEDIUM),
-                            )
-                            .child(
-                                self.badge(format!("v{}", env!("CARGO_PKG_VERSION")), false)
-                                    .text_size(px(9.))
-                                    .px_1()
-                                    .py(px(1.)),
-                            ),
-                    ),
-            )
+            .when(!compact, |brand| {
+                brand.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            svg()
+                                .path("noryx-lettering.svg")
+                                .w(px(104.))
+                                .h(px(15.))
+                                .text_color(self.rgb(TEXT)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    self.label("Uptime Tools", TEXT, 11.)
+                                        .font_weight(FontWeight::MEDIUM),
+                                )
+                                .child(
+                                    self.badge(format!("v{}", env!("CARGO_PKG_VERSION")), false)
+                                        .text_size(px(9.))
+                                        .px_1()
+                                        .py(px(1.)),
+                                ),
+                        ),
+                )
+            })
     }
 }
 

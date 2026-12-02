@@ -130,6 +130,7 @@ struct Manager {
     select: select::State,
     header_press: Option<Point<Pixels>>,
     header_dragged: bool,
+    updater: updater::Updater,
 }
 
 fn money(value: Option<f64>) -> String {
@@ -231,12 +232,14 @@ impl Manager {
             select: select::State::new(cx),
             header_press: None,
             header_dragged: false,
+            updater: updater::Updater::default(),
             diagnostics: diagnostics_ui::State::new(cx),
         };
         if cfg!(feature = "preview-tools") {
             manager.watch_diagnostics_inputs(cx);
             manager.diagnostics_timer(cx);
         }
+        manager.schedule_updates(cx);
         manager.refresh(cx);
         manager
     }
@@ -578,6 +581,7 @@ mod scrollbars;
 mod select;
 mod settings;
 mod theme;
+mod updater;
 mod views;
 mod widgets;
 impl Render for Manager {

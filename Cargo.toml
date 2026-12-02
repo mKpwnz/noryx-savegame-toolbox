@@ -1,6 +1,6 @@
 [package]
 name = "noryx-uptime-tools"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "A NORYX-branded GPUI toolbox for safe Uptime savegame variants."
@@ -22,6 +22,7 @@ serde_json = "1.0.154"
 sha2 = "0.10.9"
 semver = "1.0.28"
 raw-window-handle = "0.6.2"
+self-replace = "=1.5.1"
 async-channel = "2.5.0"
 uuid = { version = "1.29.3", features = ["v4"] }
 http = { package = "zed-reqwest", version = "=0.12.15-zed", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }

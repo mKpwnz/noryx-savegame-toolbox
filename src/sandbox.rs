@@ -474,6 +474,10 @@ pub fn create(
         request.cash.is_finite() && request.cash >= 0. && request.cash <= 1_000_000_000.,
         "Starting cash must be between 0 and 1 billion dollars"
     );
+    ensure!(
+        request.edd != "MMR EDD",
+        "MMR EDD (16×400G) is unavailable because of an in-game issue. Choose another EDD."
+    );
     let site = options
         .sites
         .iter()
@@ -701,5 +705,30 @@ mod tests {
             );
             assert!(result.unwrap_err().to_string().contains("Starting cash"));
         }
+    }
+    #[test]
+    fn mmr_is_refused_before_any_native_session_or_write() {
+        let options = Options {
+            sites: vec![],
+            edds: vec![],
+            game_version: "test".into(),
+        };
+        let request = Request {
+            title: "Test".into(),
+            site: "campus".into(),
+            edd: "MMR EDD".into(),
+            cash: 100000.,
+            seed: 1,
+        };
+        let error = create(
+            Path::new(""),
+            Path::new(""),
+            Path::new(""),
+            &options,
+            &request,
+            &|_| {},
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("MMR EDD"));
     }
 }
