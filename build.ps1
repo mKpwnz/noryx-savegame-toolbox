@@ -58,7 +58,7 @@ try {
     Copy-Item -LiteralPath 'docs/VALIDATION.md' -Destination (Join-Path $destination 'VALIDATION.md') -Force
     $docsDestination = Join-Path $destination 'docs'
     New-Item -ItemType Directory -Force $docsDestination | Out-Null
-    Copy-Item -LiteralPath 'docs/VALIDATION.md', 'docs/DIAGNOSTICS.md', 'docs/RELEASE_NOTES.md' -Destination $docsDestination -Force
+    Copy-Item -LiteralPath 'docs/VALIDATION.md', 'docs/DIAGNOSTICS.md', 'docs/RELEASE_NOTES.md', 'docs/PREVIEW_TOOLS.md' -Destination $docsDestination -Force
     $notices = [System.Text.StringBuilder]::new()
     [void]$notices.AppendLine('Third-party components used by NORYX | Uptime Tools')
     if ($metadata.packages.Count -gt 1024) { throw 'Dependency count exceeds build bound.' }
@@ -79,6 +79,8 @@ try {
     ($binaryHash + '  noryx-uptime-tools.exe') | Set-Content -LiteralPath (Join-Path $destination 'SHA256SUMS.txt') -Encoding ascii
     $archive = Join-Path $PSScriptRoot ('dist/' + $deliveryName + '.zip')
     Compress-Archive -Path (Join-Path $destination '*') -DestinationPath $archive -Force
+    $archiveHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+    @(($binaryHash + '  noryx-uptime-tools.exe'), ($archiveHash + '  ' + [System.IO.Path]::GetFileName($archive))) | Set-Content -LiteralPath (Join-Path $destination 'SHA256SUMS.txt') -Encoding ascii
     Preserve-LockedExecutable 'target/release/noryx-savegame-toolbox.exe'
     Copy-Item -LiteralPath 'target/release/noryx-uptime-tools.exe' -Destination 'target/release/noryx-savegame-toolbox.exe' -Force
     Write-Output ('Latest test executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))

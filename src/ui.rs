@@ -85,6 +85,13 @@ enum Page {
     Diagnostics,
 }
 
+impl Page {
+    fn visible(self) -> bool {
+        cfg!(feature = "preview-tools")
+            || matches!(self, Self::ModManager | Self::Sandbox | Self::Settings)
+    }
+}
+
 struct Manager {
     discovery: Discovery,
     selected_save: Option<PathBuf>,
@@ -226,8 +233,10 @@ impl Manager {
             header_dragged: false,
             diagnostics: diagnostics_ui::State::new(cx),
         };
-        manager.watch_diagnostics_inputs(cx);
-        manager.diagnostics_timer(cx);
+        if cfg!(feature = "preview-tools") {
+            manager.watch_diagnostics_inputs(cx);
+            manager.diagnostics_timer(cx);
+        }
         manager.refresh(cx);
         manager
     }
@@ -711,4 +720,18 @@ pub fn run() -> Result<()> {
         anyhow::bail!(error);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod public_navigation_tests {
+    use super::Page;
+    #[test]
+    fn public_navigation_excludes_preview_pages_unless_explicitly_built() {
+        for page in [Page::ModManager, Page::Settings, Page::Sandbox] {
+            assert!(page.visible());
+        }
+        for page in [Page::Diagnostics, Page::Components] {
+            assert_eq!(page.visible(), cfg!(feature = "preview-tools"));
+        }
+    }
 }

@@ -84,7 +84,7 @@ pub fn asset_report() -> Result<serde_json::Value> {
     Ok(
         serde_json::json!({"product":"NORYX | Uptime Tools", "version":env!("CARGO_PKG_VERSION"),
         "icon_frames":u16::from_le_bytes([bytes[4], bytes[5]]), "exe_icon_resource":true,
-        "caption":"gpui_integrated_explicit_windows_commands", "style_contract":true}),
+        "caption":"gpui_integrated_explicit_windows_commands", "style_contract":true, "preview_tools":cfg!(feature = "preview-tools")}),
     )
 }
 

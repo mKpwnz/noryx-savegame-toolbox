@@ -1,5 +1,7 @@
 # Read-only diagnostics implementation
 
+**Internal preview:** hidden in the default public v0.1.0 interface. Only opt-in `preview-tools` builds expose this page. See PREVIEW_TOOLS.md.
+
 ## Sources and identity
 
 The Windows process inventory selects only the installed native runner with an Uptime.exe ancestor under the detected game installation. Creator/test/probe ancestors are excluded. Each connection is bound to PID, creation FILETIME, canonical executable path and executable SHA-256. A new selection creates a new cancellable service; UI results have a connection generation. No arbitrary PID command is shipped. Access is PROCESS_QUERY_INFORMATION | PROCESS_VM_READ (0x410), never VM_WRITE, VM_OPERATION, debug, injection, suspension or thread access.

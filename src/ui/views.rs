@@ -160,6 +160,9 @@ impl Manager {
                 "mods.svg",
             ),
         ] {
+            if !page.visible() {
+                continue;
+            }
             let selected = self.page == page;
             navigation = navigation.child(
                 div()

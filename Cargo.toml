@@ -1,6 +1,6 @@
 [package]
 name = "noryx-uptime-tools"
-version = "0.6.1"
+version = "0.1.0"
 edition = "2024"
 license = "MIT"
 description = "A NORYX-branded GPUI toolbox for safe Uptime savegame variants."
@@ -8,6 +8,10 @@ description = "A NORYX-branded GPUI toolbox for safe Uptime savegame variants."
 [[bin]]
 name = "noryx-uptime-tools"
 path = "src/main.rs"
+
+[features]
+default = []
+preview-tools = []
 
 [dependencies]
 anyhow = "1.0.105"

@@ -1,10 +1,10 @@
 {
     "tool": "NORYX | Uptime Tools",
-    "version": "0.6.1",
+    "version": "0.1.0",
     "game_version": "0.1.87",
     "protocol_version": 83,
     "save_version": 67,
-    "unit_tests_passed": 39,
+    "unit_tests_passed": 40,
     "native_end_to_end": "passed",
     "automatic_storage_beside_original": true,
     "automatic_numbering": true,
@@ -20,7 +20,7 @@
     "multiplayer_evidence_tool_version": "0.1.0; migration core unchanged",
     "native_end_to_end_binary_sha256": "e133e02990affbf8cb3e6c5a027ead68af6ff618276b4bf3d1b961e165e7caed",
     "native_end_to_end_evidence_tool_version": "0.5.0",
-    "release_binary_sha256": "3687784bf37b3f95bda1d96bd6015ada0c9fa9dc7e6b0b8c8c262515057e4127",
+    "release_binary_sha256": "be79beeafd3bb203db92a39251714123743023d2b484eba7fd4357c09f815c0b",
     "activity_dialog_interaction_review": "pending_manual_review",
     "native_sandbox_matrix_cases": 22,
     "native_sandbox_second_load": "passed",
@@ -42,8 +42,8 @@
     "legacy_fixed_test_exe_alias": "byte_identical",
     "live_gui_opened_by_tests": false,
     "player_saves_changed_by_tests": false,
-    "current_synthetic_cli_regression": "passed_0.6.1",
-    "current_cli_regression_binary_sha256": "3687784bf37b3f95bda1d96bd6015ada0c9fa9dc7e6b0b8c8c262515057e4127",
+    "current_synthetic_cli_regression": "passed_0.1.0",
+    "current_cli_regression_binary_sha256": "be79beeafd3bb203db92a39251714123743023d2b484eba7fd4357c09f815c0b",
     "native_core_identical_to_verified_0_5_0": true,
     "components_page": "shared_live_primitives",
     "workspace_outer_margin_px": 8,
@@ -96,5 +96,16 @@
     "caption_actions": "explicit_asynchronous_WM_SYSCOMMAND",
     "header_drag": "full_header_except_caption_buttons",
     "caption": "gpui_integrated_explicit_windows_commands",
-    "diagnostics_ram_source_lf_sha256": "f34b1d30feb1baa807c4ef0878242c37c155043041d9f86f38556e3f4b5a6913"
+    "diagnostics_ram_source_lf_sha256": "f34b1d30feb1baa807c4ef0878242c37c155043041d9f86f38556e3f4b5a6913",
+    "public_initial_version": "0.1.0",
+    "public_update_policy": "patch_only_0.1.x_until_user_changes_policy",
+    "public_navigation": [
+        "Mod manager",
+        "Settings",
+        "New sandbox"
+    ],
+    "diagnostics_visible": false,
+    "components_visible": false,
+    "preview_feature": "preview-tools",
+    "preview_feature_in_public_build": false
 }
