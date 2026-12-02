@@ -32,6 +32,12 @@ impl AssetSource for Assets {
             "noryx-wordmark.svg" => include_bytes!("../assets/noryx-wordmark.svg"),
             "refresh.svg" => include_bytes!("../assets/refresh.svg"),
             "noryx-lettering.svg" => include_bytes!("../assets/noryx-lettering.svg"),
+            "minimize.svg" => include_bytes!("../assets/minimize.svg"),
+            "maximize.svg" => include_bytes!("../assets/maximize.svg"),
+            "restore.svg" => include_bytes!("../assets/restore.svg"),
+            "close.svg" => include_bytes!("../assets/close.svg"),
+            "shield.svg" => include_bytes!("../assets/shield.svg"),
+            "info.svg" => include_bytes!("../assets/info.svg"),
             "mods.svg" => include_bytes!("../assets/mods.svg"),
             "settings.svg" => include_bytes!("../assets/settings.svg"),
             "spinner.svg" => include_bytes!("../assets/spinner.svg"),
@@ -46,6 +52,12 @@ impl AssetSource for Assets {
             "noryx-wordmark.svg",
             "refresh.svg",
             "noryx-lettering.svg",
+            "minimize.svg",
+            "maximize.svg",
+            "restore.svg",
+            "close.svg",
+            "shield.svg",
+            "info.svg",
             "mods.svg",
             "settings.svg",
             "spinner.svg",
@@ -98,6 +110,8 @@ struct Manager {
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
+    scrolls: [scrollbars::ScrollState; 10],
+    scroll_drag: Option<scrollbars::Drag>,
 }
 
 fn money(value: Option<f64>) -> String {
@@ -194,6 +208,8 @@ impl Manager {
             component_choice: false,
             mod_status_pending: BTreeSet::new(),
             mod_status_generation: 0,
+            scrolls: std::array::from_fn(|_| scrollbars::ScrollState::new()),
+            scroll_drag: None,
         };
         manager.refresh(cx);
         manager
@@ -531,6 +547,7 @@ mod layout;
 mod library_view;
 mod loading;
 mod mod_cards;
+mod scrollbars;
 mod settings;
 mod theme;
 mod views;
@@ -552,13 +569,20 @@ impl Render for Manager {
             .font_family("Segoe UI")
             .track_focus(&self.focus)
             .on_mouse_move(cx.listener(Self::move_divider))
+            .on_mouse_move(cx.listener(Self::move_scrollbar))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.finish_resize(cx)),
+                cx.listener(|this, _, _, cx| {
+                    this.finish_resize(cx);
+                    this.finish_scrollbar(cx);
+                }),
             )
             .on_mouse_up_out(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.finish_resize(cx)),
+                cx.listener(|this, _, _, cx| {
+                    this.finish_resize(cx);
+                    this.finish_scrollbar(cx);
+                }),
             )
             .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
             .on_action(cx.listener(|this, _: &Preview, _, cx| {
@@ -571,7 +595,7 @@ impl Render for Manager {
                     this.save_variant(cx);
                 }
             }))
-            .child(self.top_menu(cx))
+            .child(self.top_menu(window, cx))
             .child(
                 div()
                     .flex_1()
@@ -588,7 +612,7 @@ impl Render for Manager {
             )
             .children(
                 self.operation
-                    .map(|operation| self.loading_overlay(operation)),
+                    .map(|operation| self.loading_overlay(operation, cx)),
             )
     }
 }
@@ -618,7 +642,7 @@ pub fn run() -> Result<()> {
                     window_min_size: Some(size(px(1120.), px(640.))),
                     titlebar: Some(TitlebarOptions {
                         title: Some("NORYX | Uptime Tools".into()),
-                        appears_transparent: false,
+                        appears_transparent: true,
                         ..Default::default()
                     }),
                     is_movable: true,

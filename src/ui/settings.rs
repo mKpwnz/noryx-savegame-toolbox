@@ -199,8 +199,9 @@ impl Manager {
             .child(
                 ui.label("Settings", TEXT, 22.)
                     .font_weight(FontWeight::SEMIBOLD)
-                    .mb_6(),
+                    .mb_2(),
             );
+        categories = categories.child(ui.meta("WORKSPACE PREFERENCES").mb_4().text_size(px(10.)));
         for (index, section) in [
             Section::General,
             Section::Installation,
@@ -211,21 +212,39 @@ impl Manager {
         .enumerate()
         {
             let selected = self.settings_section == section;
+            let (icon, description) = match section {
+                Section::General => ("settings.svg", "Theme and previews"),
+                Section::Installation => ("mods.svg", "Installation and content"),
+                Section::Saves => ("shield.svg", "Backups and safe variants"),
+                Section::About => ("info.svg", "Version and credits"),
+            };
             categories = categories.child(
-                div()
-                    .id(SharedString::from(format!("settings-{index}")))
-                    .px_3()
-                    .py_3()
-                    .mb_1()
-                    .rounded_md()
-                    .cursor_pointer()
-                    .bg(ui.rgb(if selected { SURFACE } else { BG }))
-                    .hover(|style| style.bg(ui.rgb(SURFACE)))
-                    .child(ui.label(
-                        section.name(),
-                        if selected { ACCENT_TEXT } else { MUTED },
-                        13.,
-                    ))
+                ui.selection(SharedString::from(format!("settings-{index}")), selected)
+                    .p_3()
+                    .mb_2()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        svg()
+                            .path(icon)
+                            .size(px(18.))
+                            .text_color(ui.rgb(if selected { ACCENT_TEXT } else { MUTED })),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                ui.label(
+                                    section.name(),
+                                    if selected { ACCENT_TEXT } else { TEXT },
+                                    13.,
+                                )
+                                .font_weight(FontWeight::MEDIUM),
+                            )
+                            .child(ui.meta(description).text_size(px(11.)).mt_1()),
+                    )
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.is_busy() {
                             this.settings_section = section;
@@ -248,37 +267,43 @@ impl Manager {
             .gap_2()
             .child(categories)
             .child(
-                div()
-                    .id("settings-content")
-                    .rounded_xl()
-                    .bg(ui.rgb(BG))
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .overflow_y_scroll()
-                    .px_8()
-                    .py_6()
-                    .child(
-                        div()
-                            .w_full()
-                            .max_w(px(980.))
-                            .child(
-                                ui.meta(format!(
-                                    "SETTINGS / {}",
-                                    self.settings_section.name().to_uppercase()
-                                ))
-                                .text_size(px(10.)),
-                            )
-                            .child(
-                                ui.heading(
-                                    self.settings_section.name(),
-                                    "Configure your local workspace",
+                self.scroller(
+                    scrollbars::Area::Settings,
+                    div()
+                        .id("settings-content")
+                        .rounded_xl()
+                        .bg(ui.rgb(BG))
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .overflow_y_scroll()
+                        .px_8()
+                        .py_6()
+                        .child(
+                            div()
+                                .w_full()
+                                .max_w(px(980.))
+                                .child(
+                                    ui.meta(format!(
+                                        "SETTINGS / {}",
+                                        self.settings_section.name().to_uppercase()
+                                    ))
+                                    .text_size(px(10.)),
                                 )
-                                .mt_3()
-                                .mb_6(),
-                            )
-                            .child(content),
-                    ),
+                                .child(
+                                    ui.heading(
+                                        self.settings_section.name(),
+                                        "Configure your local workspace",
+                                    )
+                                    .mt_3()
+                                    .mb_6(),
+                                )
+                                .child(content),
+                        ),
+                    cx,
+                )
+                .rounded_xl()
+                .bg(ui.rgb(BG)),
             )
     }
 }

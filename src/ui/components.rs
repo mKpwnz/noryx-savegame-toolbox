@@ -176,7 +176,7 @@ impl Manager {
         }
         div().flex_1().min_h_0().min_w_0().flex().flex_col().gap_2()
             .child(ui.island().p_5().flex_shrink_0().child(ui.heading("Components", "A live reference of the components used throughout Uptime Tools.")))
-            .child(div().id("components-scroll").flex_1().min_h_0().overflow_y_scroll()
+            .child(self.scroller(scrollbars::Area::Components, div().id("components-scroll").flex_1().min_h_0().overflow_y_scroll()
                 .child(div().flex().flex_col().gap_2()
                     .child(ui.component_section("Colors & surfaces", "The current appearance palette. Change System, Light or Dark in Settings.", colors))
                     .child(ui.component_section("Buttons & actions", "Primary, secondary, disabled, mod actions and icon buttons.", self.component_actions()))
@@ -188,7 +188,7 @@ impl Manager {
                     .child(ui.component_section("Settings rows", "Editable controls are distinct from labeled read-only values.",
                         div().child(ui.row("Preview preference", "An editable control in the actual Settings page.", ui.button("sample-setting", "On", true, true)))
                             .child(ui.info_row("Application language", "A read-only value.", "English"))))
-                    .child(ui.component_section("Activity", "The same spinner and prefilled checklist as operation dialogs. This example does no work.", self.component_activity()))))
+                    .child(ui.component_section("Activity", "The same spinner and prefilled checklist as operation dialogs. This example does no work.", self.component_activity()))), cx))
             .child(ui.island().p_4().flex_shrink_0().child(ui.meta("Component preview · Changes here do not affect your savegames")))
     }
 }

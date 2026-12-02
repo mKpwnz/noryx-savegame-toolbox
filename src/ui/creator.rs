@@ -196,7 +196,7 @@ impl Manager {
                 })),
             );
         }
-        let mut edds = div().flex().flex_wrap().gap_3();
+        let mut edds = div().id("edd-row").flex().gap_2().overflow_x_scroll();
         for (index, edd) in options.edds.iter().enumerate().take(32) {
             let name = edd.name.clone();
             let fits = options
@@ -212,11 +212,18 @@ impl Manager {
                     format!("sandbox-edd-{index}"),
                     name.clone(),
                     format!(
-                        "{} WAN ports · {} Gb/s per port",
-                        edd.wan_ports, edd.max_gbps
+                        "{} × {}G · {}U{}",
+                        edd.wan_ports,
+                        edd.max_gbps,
+                        edd.rack_units,
+                        if fits { "" } else { " · Deep rack" }
                     ),
                     self.creator.edd == name,
                 )
+                .w(px(160.))
+                .h(px(80.))
+                .p_3()
+                .flex_shrink_0()
                 .opacity(if fits { 1. } else { 0.5 })
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if !this.is_busy() && fits {
@@ -267,7 +274,7 @@ impl Manager {
                 .child(ui.input_field("Save title", "A new run is created; existing worlds are untouched.", self.creator.title.clone()))
                 .child(ui.input_field("Starting cash (USD)", "0–1000000000 · use digits and an optional decimal point", self.creator.cash.clone()))
                 .child(ui.input_field("Seed", "Use the same seed for repeatable starts.", self.creator.seed.clone())))
-            .child(ui.label("Starting EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3()).child(edds)
+            .child(ui.label("EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3()).child(self.scroller(scrollbars::Area::Edds, edds, cx))
             .child(div().mt_4().child(lines))
             .child(ui.meta("Empty sandbox: no customers, servers or switches. Fixed map fixtures and the EDD remain. Custom worlds are marked modded.").mt_5())
     }
@@ -303,14 +310,12 @@ impl Manager {
             .min_w_0()
             .min_h_0().flex().flex_col().gap_2()
             .child(ui.island().p_5().flex_shrink_0().child(ui.heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.")))
-            .child(
-                div()
+            .child(self.scroller(scrollbars::Area::Creator, div()
                     .id("creator-scroll").rounded_xl().bg(ui.rgb(BG))
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .child(content),
-            )
+                    .child(content), cx).rounded_xl().bg(ui.rgb(BG)))
             .child(
                 ui.island().flex_shrink_0()
                     .px_5()

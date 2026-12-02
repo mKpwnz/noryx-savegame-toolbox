@@ -55,11 +55,12 @@ impl Ui {
             .px_4()
             .flex()
             .items_center()
-            .gap_3()
+            .gap_2()
+            .window_control_area(WindowControlArea::Drag)
             .child(
                 div()
                     .relative()
-                    .size(px(38.))
+                    .size(px(30.))
                     .flex_shrink_0()
                     .child(
                         svg()
@@ -86,15 +87,75 @@ impl Ui {
                     .child(
                         svg()
                             .path("noryx-lettering.svg")
-                            .w(px(118.))
-                            .h(px(17.))
+                            .w(px(104.))
+                            .h(px(15.))
                             .text_color(self.rgb(TEXT)),
                     )
                     .child(
-                        self.label("Uptime Tools", TEXT, 13.)
-                            .font_weight(FontWeight::MEDIUM),
-                    )
-                    .child(self.label(format!("v{}", env!("CARGO_PKG_VERSION")), MUTED, 10.)),
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                self.label("Uptime Tools", TEXT, 11.)
+                                    .font_weight(FontWeight::MEDIUM),
+                            )
+                            .child(
+                                self.badge(format!("v{}", env!("CARGO_PKG_VERSION")), false)
+                                    .text_size(px(9.))
+                                    .px_1()
+                                    .py(px(1.)),
+                            ),
+                    ),
             )
+    }
+}
+
+impl Ui {
+    pub(super) fn window_controls(&self, maximized: bool) -> Div {
+        let mut controls = div().flex().items_center().gap_1().flex_shrink_0();
+        for (id, icon, area) in [
+            ("window-minimize", "minimize.svg", WindowControlArea::Min),
+            (
+                "window-maximize",
+                if maximized {
+                    "restore.svg"
+                } else {
+                    "maximize.svg"
+                },
+                WindowControlArea::Max,
+            ),
+            ("window-close", "close.svg", WindowControlArea::Close),
+        ] {
+            let close = area == WindowControlArea::Close;
+            controls = controls.child(
+                div()
+                    .id(id)
+                    .group(id)
+                    .w(px(40.))
+                    .h(px(34.))
+                    .rounded_md()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .window_control_area(area)
+                    .hover(|style| {
+                        style
+                            .bg(self.rgb(if close { 0xC42B1C } else { SURFACE }))
+                            .text_color(self.rgb(if close { 0xFFFFFF } else { TEXT }))
+                    })
+                    .text_color(self.rgb(TEXT))
+                    .child(
+                        svg()
+                            .path(icon)
+                            .size(px(13.))
+                            .text_color(self.rgb(TEXT))
+                            .group_hover(id, |style| {
+                                style.text_color(self.rgb(if close { 0xFFFFFF } else { TEXT }))
+                            }),
+                    ),
+            );
+        }
+        controls
     }
 }

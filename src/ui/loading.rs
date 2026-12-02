@@ -123,7 +123,7 @@ impl Manager {
 
     fn planned_changes(&self) -> Div {
         let ui = self.ui;
-        let mut changes = div().mt_4().p_3().bg(ui.rgb(BG)).rounded_lg();
+        let mut changes = div().bg(ui.rgb(SURFACE)).rounded_lg();
         for id in self.additions.iter().take(5) {
             changes = changes.child(
                 ui.label(format!("+ {}", pretty_id(id)), 0x5BEBA3, 11.)
@@ -146,14 +146,97 @@ impl Manager {
         changes
     }
 
-    pub(super) fn loading_overlay(&self, operation: Operation) -> Stateful<Div> {
+    fn activity_summary(&self, operation: Operation) -> Div {
         let ui = self.ui;
-        let spinner = ui.spinner();
-        let activity = ui.checklist(&self.activity);
+        let description = match operation {
+            Operation::Discover => "Find Uptime, installed mod locations and saved snapshots.",
+            Operation::Options => "Read maps, native EDD profiles and compatible line upgrades.",
+            Operation::Create => {
+                "Create an empty native sandbox with your selected map, EDD and starting cash."
+            }
+            Operation::Read => {
+                "Read the selected snapshot and check installed mods and equipment references."
+            }
+            Operation::Review => "Validate the planned changes before creating a new variant.",
+            Operation::Save => "Create a separate variant, verified backup and migration receipt.",
+        };
+        let mut summary = div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(ui.label("SUMMARY", MUTED, 10.))
+            .child(ui.label(description, TEXT, 12.));
+        if matches!(
+            operation,
+            Operation::Read | Operation::Review | Operation::Save
+        ) && let Some(entry) = self
+            .discovery
+            .saves
+            .iter()
+            .find(|entry| Some(&entry.path) == self.selected_save.as_ref())
+        {
+            summary = summary
+                .child(
+                    ui.label(save_name(entry), TEXT, 13.)
+                        .font_weight(FontWeight::SEMIBOLD),
+                )
+                .child(ui.meta(format!("{} · {}", entry.thread_name, entry.site)));
+        }
+        if matches!(operation, Operation::Review | Operation::Save) {
+            summary = summary
+                .child(ui.label(
+                    format!(
+                        "{} additions · {} removals",
+                        self.additions.len(),
+                        self.removals.len()
+                    ),
+                    TEXT,
+                    12.,
+                ))
+                .child(self.planned_changes());
+        }
+        summary
+    }
+
+    pub(super) fn loading_overlay(
+        &self,
+        operation: Operation,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        let ui = self.ui;
+        let summary = div()
+            .id("activity-summary-scroll")
+            .overflow_y_scroll()
+            .p_3()
+            .child(self.activity_summary(operation));
+        let tasks = div()
+            .id("activity-tasks-scroll")
+            .overflow_y_scroll()
+            .p_3()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .mb_2()
+                    .child(ui.label("TO DO", MUTED, 10.))
+                    .child(
+                        ui.meta(format!(
+                            "{} / {} complete",
+                            self.activity.current,
+                            self.activity.steps.len()
+                        ))
+                        .text_size(px(10.)),
+                    ),
+            )
+            .child(ui.checklist(&self.activity));
         div()
             .id("loading-overlay")
             .absolute()
-            .inset_0()
+            .top(px(56.))
+            .left_0()
+            .right_0()
+            .bottom_0()
             .flex()
             .items_center()
             .justify_center()
@@ -162,39 +245,59 @@ impl Manager {
             .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
             .child(
                 div()
-                    .id("activity-dialog-scroll")
-                    .overflow_y_scroll()
-                    .w(px(620.))
-                    .max_w_full()
+                    .w(px(920.))
+                    .max_w(relative(0.94))
+                    .h(px(360.))
                     .max_h(relative(0.9))
-                    .p_6()
+                    .p_4()
                     .rounded_xl()
-                    .bg(ui.rgb(SIDEBAR))
+                    .bg(ui.rgb(if ui.dark { 0x242429 } else { BG }))
+                    .border_1()
+                    .border_color(ui.rgb(BORDER))
                     .shadow_lg()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
                     .child(
-                        div().flex().items_center().gap_3().child(spinner).child(
-                            ui.label(operation.title(), TEXT, 19.)
-                                .font_weight(FontWeight::SEMIBOLD),
-                        ),
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_3()
+                            .flex_shrink_0()
+                            .child(ui.spinner())
+                            .child(
+                                ui.label(operation.title(), TEXT, 16.)
+                                    .font_weight(FontWeight::SEMIBOLD),
+                            ),
                     )
-                    .when(
-                        matches!(operation, Operation::Review | Operation::Save),
-                        |dialog| {
-                            dialog.child(
+                    .child(
+                        div()
+                            .flex()
+                            .flex_1()
+                            .min_h_0()
+                            .gap_3()
+                            .child(
                                 div()
-                                    .id("planned-changes-scroll")
-                                    .max_h(px(150.))
-                                    .overflow_y_scroll()
-                                    .child(self.planned_changes()),
+                                    .w(relative(0.4))
+                                    .flex_shrink_0()
+                                    .min_w_0()
+                                    .flex()
+                                    .child(
+                                        self.scroller(scrollbars::Area::Summary, summary, cx)
+                                            .rounded_lg()
+                                            .bg(ui.rgb(SURFACE)),
+                                    ),
                             )
-                        },
+                            .child(
+                                self.scroller(scrollbars::Area::Tasks, tasks, cx)
+                                    .rounded_lg()
+                                    .bg(ui.rgb(SURFACE)),
+                            ),
                     )
-                    .child(ui.meta("OPERATION CHECKLIST").mt_5().text_size(px(9.)))
-                    .child(activity)
                     .child(
-                        ui.meta("Existing saves preserved · This closes automatically")
-                            .mt_5()
-                            .text_size(px(10.)),
+                        ui.meta("Existing saves preserved · Closes automatically when finished")
+                            .text_size(px(10.))
+                            .flex_shrink_0(),
                     ),
             )
     }
@@ -216,18 +319,19 @@ impl Ui {
     }
     pub(super) fn checklist(&self, plan: &crate::progress::Checklist) -> Div {
         let ui = *self;
-        let mut activity = div().mt_4().flex().flex_col().gap_2();
+        let mut activity = div().flex().flex_col().gap(px(2.));
         for (index, (_, title)) in plan.steps.iter().enumerate().take(12) {
             let current = index == plan.current;
             let done = index < plan.current;
             activity = activity.child(
                 div()
                     .flex()
-                    .gap_3()
+                    .gap_2()
                     .items_center()
-                    .p_2()
+                    .px_2()
+                    .py_1()
                     .rounded_md()
-                    .bg(ui.rgb(if current { ACCENT_BG } else { SIDEBAR }))
+                    .bg(ui.rgb(if current { ACCENT_BG } else { SURFACE }))
                     .child(
                         ui.label(
                             if done {
@@ -244,12 +348,12 @@ impl Ui {
                             } else {
                                 MUTED
                             },
-                            14.,
+                            12.,
                         )
                         .w(px(16.)),
                     )
                     .child(
-                        ui.label(*title, if current { TEXT } else { MUTED }, 13.)
+                        ui.label(*title, if current { TEXT } else { MUTED }, 12.)
                             .flex_1()
                             .min_w_0(),
                     ),
@@ -258,11 +362,11 @@ impl Ui {
         activity = activity.child(
             div()
                 .mt_2()
-                .p_3()
+                .p_2()
                 .rounded_lg()
                 .bg(ui.rgb(BG))
                 .child(ui.label("CURRENT ACTIVITY", MUTED, 10.))
-                .child(ui.label(plan.detail.clone(), TEXT, 12.).mt_2()),
+                .child(ui.label(plan.detail.clone(), TEXT, 12.).mt_1()),
         );
         activity
     }

@@ -234,7 +234,9 @@
             "muted": "#a6acb9",
             "selection": "#08283f",
             "addition": "#0f3021",
-            "removal": "#371d24"
+            "removal": "#371d24",
+            "modal": "#242429",
+            "scrollbar_thumb": "#777f90"
         },
         "light": {
             "canvas": "#eceef3",

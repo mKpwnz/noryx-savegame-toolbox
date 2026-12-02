@@ -140,15 +140,9 @@ impl Manager {
     }
 }
 impl Manager {
-    pub(super) fn top_menu(&self, cx: &Context<Self>) -> Div {
+    pub(super) fn top_menu(&self, window: &Window, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut navigation = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_1();
+        let mut navigation = div().min_w_0().flex().flex_wrap().items_center().gap_1();
         for (page, id, name, icon) in [
             (Page::ModManager, "menu-mods", "Mod manager", "mods.svg"),
             (Page::Settings, "menu-settings", "Settings", "settings.svg"),
@@ -196,17 +190,20 @@ impl Manager {
             );
         }
         div()
-            .h(px(64.))
+            .h(px(48.))
             .flex_shrink_0()
             .flex()
             .items_center()
             .gap_2()
             .child(ui.brand(self.savegames_width))
-            .when(
-                self.page == Page::ModManager && self.selected_run.is_some(),
-                |bar| bar.child(div().w(px(self.snapshots_width)).flex_shrink_0()),
-            )
             .child(navigation)
+            .child(
+                div()
+                    .flex_1()
+                    .h_full()
+                    .window_control_area(WindowControlArea::Drag),
+            )
+            .child(ui.window_controls(window.is_maximized()))
     }
 
     fn selection_placeholder(&self) -> Div {

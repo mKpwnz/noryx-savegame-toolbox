@@ -1,4 +1,4 @@
-//! Windows owns caption hit-testing, dragging, resize, snap, minimize and maximize/restore.
+//! GPUI draws the integrated titlebar; its native hit-test areas retain Windows window actions.
 use anyhow::{Result, ensure};
 use gpui::Window;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -9,8 +9,7 @@ use windows_sys::Win32::{
 };
 
 fn native_style(current: isize) -> isize {
-    current
-        | WS_CAPTION as isize
+    (current & !(WS_CAPTION as isize))
         | WS_SYSMENU as isize
         | WS_THICKFRAME as isize
         | WS_MINIMIZEBOX as isize
@@ -39,7 +38,7 @@ pub fn configure(window: &Window) -> Result<()> {
         !hwnd.is_null() && icons_available(),
         "Native window or embedded NORYX icon is missing"
     );
-    // SAFETY: HWND belongs to this GPUI window. Caption state remains OS-owned; no subclassing.
+    // SAFETY: HWND belongs to this GPUI window. GPUI handles non-client hit tests; no subclassing is installed.
     unsafe {
         let style = native_style(GetWindowLongPtrW(hwnd, GWL_STYLE));
         SetLastError(0);
@@ -68,7 +67,7 @@ pub fn configure(window: &Window) -> Result<()> {
         );
         let installed = GetWindowLongPtrW(hwnd, GWL_STYLE);
         ensure!(
-            installed & WS_OVERLAPPEDWINDOW as isize == WS_OVERLAPPEDWINDOW as isize,
+            installed & native_style(0) == native_style(0) && installed & WS_CAPTION as isize == 0,
             "Windows caption controls are incomplete"
         );
     }
@@ -85,7 +84,7 @@ pub fn asset_report() -> Result<serde_json::Value> {
     Ok(
         serde_json::json!({"product":"NORYX | Uptime Tools", "version":env!("CARGO_PKG_VERSION"),
         "icon_frames":u16::from_le_bytes([bytes[4], bytes[5]]), "exe_icon_resource":true,
-        "caption":"native_windows", "style_contract":true}),
+        "caption":"gpui_integrated_native_hit_test", "style_contract":true}),
     )
 }
 
@@ -124,13 +123,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn caption_style_includes_native_controls_and_retains_existing_bits() {
+    fn integrated_caption_retains_native_controls_without_a_second_titlebar() {
         let custom = WS_CLIPCHILDREN as isize;
-        let result = native_style(custom);
-        assert_eq!(
-            result & WS_OVERLAPPEDWINDOW as isize,
-            WS_OVERLAPPEDWINDOW as isize
-        );
+        let result = native_style(custom | WS_CAPTION as isize);
+        let required = (WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX) as isize;
+        assert_eq!(result & required, required);
         assert_ne!(result & custom, 0);
+        assert_eq!(result & WS_CAPTION as isize, 0);
     }
 }

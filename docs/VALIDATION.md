@@ -61,3 +61,12 @@ Status lookup is asynchronous and scoped to the selected library group. A refres
 The Components page reuses the actual visual factories and live text-input entity, not a second visual implementation. It does not write saves or change real sandbox inputs. No Computer Use was performed. Floating margins, layout alignment, image appearance, input focus and mouse behavior still require manual review.
 
 The SDK transport, native sandbox creation, package validation and surgical migration modules are unchanged from 0.5.0. Their prior hash-bound native evidence remains identified separately in validation.json. New release metadata does not relabel old native test runs as a new binary test.
+
+
+## Version 0.5.2 integrated controls and scroll viewports
+
+Full build: 28 Rust tests, strict Clippy, optimized executable and embedded asset/version checks. The integrated-style test proves that system-menu/resize/minimize/maximize bits remain while WS_CAPTION is cleared. Source inspection of the pinned GPUI 0.2.2 Windows backend confirms that transparent titlebars use its non-client layout path and WindowControlArea Drag/Min/Max/Close map to native Windows hit tests/actions. The app uses disjoint regions: logo/free space for dragging, and dedicated controls for each action. No duplicate button click handlers or app-specific window subclass are installed.
+
+The shared scrollbar implementation attaches persistent GPUI ScrollHandles to ten viewports. It paints from post-layout viewport/range/offset data, reserves a gutter and handles thumb drag/track click. Pure geometry tests cover content ratios, exact ends, overscroll clamping, short tracks and invalid/non-overflow inputs. These tests are not a claim of manual scrollbar interaction verification.
+
+The GUI was not opened automatically. Actual hit testing, dragging, window state changes, scroll wheel/thumb/track behavior, two-column modal appearance and single-row EDD layout remain pending manual review. Synthetic CLI checks and byte-normalized comparisons keep the unchanged native/migration core evidence separate from UI interaction evidence.

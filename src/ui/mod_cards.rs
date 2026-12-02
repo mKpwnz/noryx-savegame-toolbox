@@ -111,15 +111,17 @@ impl Manager {
                                 .child(ui.label(state, text, 12.).font_weight(FontWeight::MEDIUM)),
                         )
                     })
-                    .child(ui.label(
-                        explanation.to_owned(),
-                        if matches!(tone, Tone::Success | Tone::Removal) {
-                            foreground
-                        } else {
-                            MUTED
-                        },
-                        12.,
-                    ))
+                    .when(explanation != state, |row| {
+                        row.child(ui.label(
+                            explanation.to_owned(),
+                            if matches!(tone, Tone::Success | Tone::Removal) {
+                                foreground
+                            } else {
+                                MUTED
+                            },
+                            12.,
+                        ))
+                    })
             })
     }
 
@@ -181,7 +183,7 @@ impl Manager {
             "Installed mods",
             self.installed.len(),
             "Available content on this computer",
-            list,
+            self.scroller(scrollbars::Area::Installed, list, cx),
         )
     }
 
@@ -268,7 +270,7 @@ impl Manager {
             "In this save",
             old.len() + self.additions.len() - self.removals.len(),
             "Current registrations and planned changes",
-            list,
+            self.scroller(scrollbars::Area::Registered, list, cx),
         )
     }
 }
@@ -320,13 +322,7 @@ impl Ui {
                     .text_color(ui.color(MUTED)),
             )
     }
-    pub(super) fn panel(
-        &self,
-        title: &str,
-        count: usize,
-        subtitle: &str,
-        list: Stateful<Div>,
-    ) -> Div {
+    pub(super) fn panel(&self, title: &str, count: usize, subtitle: &str, list: Div) -> Div {
         let ui = *self;
         div()
             .flex_1()

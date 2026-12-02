@@ -120,7 +120,7 @@ impl Manager {
             .on_click(cx.listener(|this, _, _, cx| this.refresh(cx)));
         ui.column(self.savegames_width, "groups-panel")
             .child(ui.section_title("Savegames", groups.len(), Some(refresh)))
-            .child(list)
+            .child(self.scroller(scrollbars::Area::Groups, list, cx))
     }
 
     pub(super) fn snapshots_panel(&self, cx: &Context<Self>) -> Stateful<Div> {
@@ -178,6 +178,6 @@ impl Manager {
         }
         ui.column(self.snapshots_width, "snapshots-panel")
             .child(ui.section_title("Snapshots", entries.len(), None))
-            .child(list)
+            .child(self.scroller(scrollbars::Area::Snapshots, list, cx))
     }
 }
