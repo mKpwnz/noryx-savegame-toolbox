@@ -1,12 +1,10 @@
-# NORYX Savegame Toolbox 0.2.0
+# NORYX Savegame Toolbox 0.2.1
 
-Rebuilt the GPUI workspace around a persistent tool navigation rail, separate Runs and Save snapshots columns, and two compact mod tables. Run names, saved titles, scenario/map, day and balance remain visible. Settings is a dedicated page instead of an overlay.
+- Reunites run groups and save snapshots in one library, with individual rounded save pills and collapsible thread headings.
+- Restores colored mod cards and clear Add / In save / Unavailable / Protected / Undo states. Pending additions are green; removals are red.
+- Adds animated activity dialogs while discovering saves, reading snapshots, reviewing changes and writing variants. Dialogs block duplicate input, use an indeterminate spinner and close automatically on success or failure. Work remains on background tasks.
+- Retains the dedicated Settings page, native Windows caption, embedded NORYX icons and all existing migration protections.
 
-- Replaced the custom caption with native Windows window controls for dragging, resizing, minimize and maximize/restore.
-- Embedded the original NORYX symbol at seven resolutions in the EXE, assigned title/taskbar icons, and added NORYX Windows product/version metadata.
-- Applied the NORYX #0792f1 palette to compact selection rows, navigation and actions.
-- Preserved automatic discovery, safe additions/removals, uniquely named variants beside the original, backups and byte-preserving migration.
+For local testing, always start `target/release/noryx-savegame-toolbox.exe`; no ZIP extraction is needed.
 
-Validation: full optimized build, strict Clippy and 13 Rust tests; embedded icon resources and Windows metadata checked without opening the GUI. Synthetic native migration results are recorded in VALIDATION.md. The new GUI has not been opened or clicked automatically; window interactions and visual approval remain pending manual review. This release remains a draft.
-
-Tested save format: Uptime 0.1.87 / CSIMC. The custom sandbox creator remains planned for step 2.
+Validation: full optimized build, strict Clippy and the existing 13 Rust tests, plus EXE resource/version checks. The migration core is unchanged from the natively tested 0.2.0 build. The latest visual and interaction checks remain pending manual review; no GUI was opened automatically. The sandbox creator remains deferred.

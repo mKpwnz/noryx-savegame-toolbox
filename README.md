@@ -7,7 +7,7 @@ No new run required. Add hardware packs or remove unused hardware packs in a new
 ## Use
 
 1. Run `noryx-savegame-toolbox.exe`. No Rust, Python or Godot installation is required.
-2. The app automatically reads Uptime's save library and opens the newest snapshot for inspection. Choose a run in **Runs**, then its snapshot in the separate **Save snapshots** column, grouped using Uptime's actual thread names. Each snapshot shows its saved title, scenario, location and balance.
+2. The app automatically reads Uptime's save library and opens the newest snapshot for inspection. Choose a saved snapshot from the rounded pills in **Save library**. Saves are grouped under collapsible Uptime thread names. Each snapshot shows its saved title, scenario, location and balance.
 3. In **Installed mods**, select hardware packs to add. **In this save** shows current mods and pending changes. **Remove** queues an eligible unused hardware pack for removal; **Undo** cancels a queued change.
 4. Choose **Review changes**. The app checks package versions, SDK validation, real package hashes and dependencies.
 5. Choose **Create modded variant**. The app saves directly beside the selected original, without a file dialog. The title becomes, for example, **No switch — NORYX Modded**. Numbered suffixes avoid existing filenames and earlier variants.
@@ -49,7 +49,7 @@ For multiplayer, joining players need matching file hashes for art/locale packs.
 
 ## Interface and branding
 
-The English GPUI workspace has a tool navigation rail, separate **Runs** and **Save snapshots** columns, and compact **Installed mods** / **In this save** tables. Settings opens as a dedicated page. Windows owns the native caption, drag/resize behavior, minimize, maximize/restore and system menu. The original NORYX symbol is embedded as a multi-resolution EXE resource and assigned to the window's title/taskbar icons. The primary color is **#0792f1**. Neutrals, interaction shades and status colors come from the user-specified [Immortal color map](https://immo-brand-dashboard.vercel.app/colorMap); the exact tokens are stored in [assets/palette.json](assets/palette.json). Muted text uses the font token with reduced opacity.
+The English GPUI workspace has a tool navigation rail, a single **Save library** with rounded snapshot pills under collapsible run groups, and colored **Installed mods** / **In this save** cards. Blue marks available actions, green marks additions/registered content, red marks removal, and amber explains protected/unavailable content. Animated activity dialogs cover discovery, reading, review and writing; they close on success or failure while work runs in the background. Settings opens as a dedicated page. Windows owns the native caption, drag/resize behavior, minimize, maximize/restore and system menu. The original NORYX symbol is embedded as a multi-resolution EXE resource and assigned to the window's title/taskbar icons. The primary color is **#0792f1**. Neutrals, interaction shades and status colors come from the user-specified [Immortal color map](https://immo-brand-dashboard.vercel.app/colorMap); the exact tokens are stored in [assets/palette.json](assets/palette.json). Muted text uses the font token with reduced opacity.
 
 Save rows display Uptime's saved **note/title** (or `Day N`), scenario, location and balance. Groups use real thread IDs and names. New variants receive a distinct NORYX Modded title automatically; existing titles and source metadata are not overwritten.
 
@@ -67,7 +67,7 @@ Install the stable Rust toolchain, Visual Studio C++ Build Tools and the Windows
 ./build.ps1
 ```
 
-This runs formatting, strict Clippy, tests, a complete optimized build and portable packaging. The result is under `dist/`. No installation or publishing happens during a build.
+This runs formatting, strict Clippy, tests, a complete optimized build and portable packaging. The fixed local test executable is `target/release/noryx-savegame-toolbox.exe`; each successful release build refreshes it. Start that EXE directly without extracting a ZIP. Versioned portable packages remain under `dist/`. No installation or publishing happens during a build.
 
 The source is MIT licensed. GPUI is Apache-2.0 licensed; third-party license notices accompany portable packages.
 

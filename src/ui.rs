@@ -39,6 +39,7 @@ impl AssetSource for Assets {
             "noryx-wordmark.svg" => include_bytes!("../assets/noryx-wordmark.svg"),
             "mods.svg" => include_bytes!("../assets/mods.svg"),
             "settings.svg" => include_bytes!("../assets/settings.svg"),
+            "spinner.svg" => include_bytes!("../assets/spinner.svg"),
             _ => return Ok(None),
         };
         Ok(Some(std::borrow::Cow::Borrowed(bytes)))
@@ -50,6 +51,7 @@ impl AssetSource for Assets {
             "noryx-wordmark.svg",
             "mods.svg",
             "settings.svg",
+            "spinner.svg",
         ]
         .into_iter()
         .map(Into::into)
@@ -109,7 +111,8 @@ struct Manager {
     removal_blocks: BTreeMap<String, String>,
     selected_run: Option<String>,
     plan: Option<plan::Plan>,
-    busy: bool,
+    operation: Option<loading::Operation>,
+    collapsed_runs: BTreeSet<String>,
     status: String,
     error: bool,
     page: Page,
@@ -221,6 +224,10 @@ fn save_name(entry: &SaveEntry) -> String {
 }
 
 impl Manager {
+    fn is_busy(&self) -> bool {
+        self.operation.is_some()
+    }
+
     fn new(cx: &mut Context<Self>) -> Self {
         let mut manager = Self {
             discovery: Discovery::default(),
@@ -232,7 +239,8 @@ impl Manager {
             removal_blocks: BTreeMap::new(),
             selected_run: None,
             plan: None,
-            busy: false,
+            operation: None,
+            collapsed_runs: BTreeSet::new(),
             status: "Finding Uptime and your save library…".into(),
             error: false,
             page: Page::ModManager,
@@ -244,10 +252,10 @@ impl Manager {
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {
-        if self.busy {
+        if self.is_busy() {
             return;
         }
-        self.busy = true;
+        self.operation = Some(loading::Operation::Discover);
         self.status = "Refreshing your save library…".into();
         self.error = false;
         self.plan = None;
@@ -256,7 +264,7 @@ impl Manager {
             let detected = task.await;
             let _ = this.update(cx, |this, cx| {
                 this.discovery = detected;
-                this.busy = false;
+                this.operation = None;
                 this.loaded = None;
                 this.installed.clear();
                 this.additions.clear();
@@ -279,7 +287,7 @@ impl Manager {
     }
 
     fn select(&mut self, path: PathBuf, cx: &mut Context<Self>) {
-        if self.busy {
+        if self.is_busy() {
             return;
         }
         self.selected_run = self
@@ -288,6 +296,9 @@ impl Manager {
             .iter()
             .find(|e| e.path == path)
             .map(|e| e.thread_id.clone());
+        if let Some(id) = &self.selected_run {
+            self.collapsed_runs.remove(id);
+        }
         self.selected_save = Some(path.clone());
         self.loaded = None;
         self.additions.clear();
@@ -295,7 +306,7 @@ impl Manager {
         self.removal_blocks.clear();
         self.plan = None;
         self.installed.clear();
-        self.busy = true;
+        self.operation = Some(loading::Operation::Read);
         self.error = false;
         self.status = "Reading the save and installed mods…".into();
         let completion_notice = self.after_load_notice.take();
@@ -323,7 +334,7 @@ impl Manager {
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
-                this.busy = false;
+                this.operation = None;
                 match result {
                     Ok((save, installed, blocks)) => {
                         this.loaded = Some(save);
@@ -348,7 +359,7 @@ impl Manager {
     }
 
     fn toggle(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.busy
+        if self.is_busy()
             || self
                 .loaded
                 .as_ref()
@@ -366,7 +377,7 @@ impl Manager {
     }
 
     fn toggle_remove(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.busy
+        if self.is_busy()
             || self.removal_blocks.contains_key(&id)
             || !self.installed.iter().any(|p| p.manifest.id == id)
         {
@@ -382,7 +393,7 @@ impl Manager {
     }
 
     fn preview(&mut self, cx: &mut Context<Self>) {
-        if self.busy || (self.additions.is_empty() && self.removals.is_empty()) {
+        if self.is_busy() || (self.additions.is_empty() && self.removals.is_empty()) {
             return;
         }
         let Some(source) = self.selected_save.clone() else {
@@ -398,7 +409,7 @@ impl Manager {
         let installed = self.installed.clone();
         let ids: Vec<_> = self.additions.iter().cloned().collect();
         let removals: Vec<_> = self.removals.iter().cloned().collect();
-        self.busy = true;
+        self.operation = Some(loading::Operation::Review);
         self.error = false;
         self.status = "Validating packages, versions and dependencies…".into();
         let task = cx.background_spawn(async move {
@@ -407,7 +418,7 @@ impl Manager {
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
-                this.busy = false;
+                this.operation = None;
                 match result {
                     Ok(plan) => { this.plan = Some(plan); this.status = "Preview passed. Only the planned registrations and the variant title will change.".into(); }
                     Err(error) => this.fail(error),
@@ -419,7 +430,7 @@ impl Manager {
     }
 
     fn save_variant(&mut self, cx: &mut Context<Self>) {
-        if self.busy || self.plan.is_none() {
+        if self.is_busy() || self.plan.is_none() {
             return;
         }
         let Some(source) = self.selected_save.clone() else {
@@ -444,7 +455,7 @@ impl Manager {
         let Some(plan) = self.plan.take() else {
             return;
         };
-        self.busy = true;
+        self.operation = Some(loading::Operation::Save);
         self.status = "Creating your new variant and original backup…".into();
         let task = cx.background_spawn(async move {
             plan::commit_with_title(&plan, &output, Some(&title)).map(|_| output)
@@ -452,7 +463,7 @@ impl Manager {
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
-                this.busy = false;
+                this.operation = None;
                 match result {
                     Ok(path) => {
                         this.after_load_notice = Some("New variant saved beside the original. Enable additions in Uptime before loading it. Original untouched.".into());
@@ -514,11 +525,15 @@ impl Manager {
     }
 }
 
+mod library_view;
+mod loading;
+mod mod_cards;
 mod views;
 impl Render for Manager {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
             .id("toolbox")
+            .relative()
             .size_full()
             .flex()
             .bg(rgb(BG))
@@ -533,6 +548,10 @@ impl Render for Manager {
                 Page::ModManager => self.mod_manager_page(cx),
                 Page::Settings => self.settings_page(cx),
             })
+            .children(
+                self.operation
+                    .map(|operation| self.loading_overlay(operation)),
+            )
     }
 }
 
