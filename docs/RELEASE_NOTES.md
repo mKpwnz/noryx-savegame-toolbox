@@ -1,15 +1,32 @@
 # NORYX | Uptime Tools v0.1.0
 
-The first public release brings a standalone Windows toolbox for Uptime save variants and custom native sandboxes.
+Create custom sandboxes and manage hardware mods in your Uptime saves with a standalone Windows app.
 
-- Automatically discovers Uptime, installed mods and saved games. Browse savegames and snapshots with map, scenario, day, cash and modded status.
-- Add compatible hardware mods or remove verified unused hardware registrations in a new save variant. Original save/metadata bytes stay intact, with verified backups and an audit receipt.
-- Create a new empty sandbox with map, title, starting cash, seed and EDD. Start lines and compatible upgrades are filled from installed native game data, including MMR 16×400G on supported maps.
-- NORYX-branded English GPUI interface with System, Light and Dark appearance, resizable library columns, real progress checklists and explicit Windows window controls.
-- Public navigation includes Mod manager, Settings and New sandbox. Diagnostics and Components are hidden for now.
+## Manage your saves
 
-Requires Windows x64 and an installed Uptime copy with its bundled SDK/native runner. Existing-save migration is limited to supported additive hardware changes and the tested CSIMC format; scenarios, customer types and scripts are not retrofitted. Enable matching packs in Uptime before loading a new variant. No game/SDK binaries are redistributed.
+- Automatically find Uptime, installed mods and saved games.
+- Browse savegames and snapshots with their title, map, day, cash and modded status.
+- Add compatible hardware packs to an existing run, or remove unused hardware packs.
+- Review your changes and save a separate variant beside the original, with a backup and change receipt. Existing money, equipment, customers and progress are preserved.
 
-Validation: full build, strict Clippy and 40 tests; synthetic save/metadata preservation checks and the earlier native catalog, hardware-placement, sandbox/EDD and multiplayer hash evidence documented in VALIDATION.md. Manual UI interaction is tracked separately.
+## Create a custom sandbox
 
-The public version sequence starts here: **0.1.0 → 0.1.1 → 0.1.2 → …**. Earlier internal preview deliveries remain historical and are not the public release numbering.
+Choose your map, save title, starting cash, seed and EDD. The starting line and compatible upgrades are filled automatically from the installed game. MMR 16×400G is available on maps with suitable racks.
+
+## Make it yours
+
+Use System, Light or Dark appearance, resize the savegame columns and follow progress while changes are checked and saved.
+
+## Getting started
+
+1. Download and extract `noryx-uptime-tools-0.1.0-windows-x64.zip`.
+2. Run `noryx-uptime-tools.exe` — no Rust, Python or separate Godot installation is needed.
+3. Choose a snapshot in **Mod manager**, or open **New sandbox** to create a new world.
+
+## Requirements and limitations
+
+- Windows x64, a DirectX-capable GPU and an installed Uptime copy with its bundled SDK/native runner.
+- Tested with Uptime 0.1.87 and its CSIMC save format.
+- Existing-save changes support compatible hardware packs. Scenarios, customer types and scripts cannot be added retroactively. Packs with equipment still in use cannot be removed.
+- Enable matching packs in Uptime before loading a new variant. Gameplay-modified variants remain marked as modded.
+- This is a community tool, not an official Uptime product. Game and SDK binaries are not included.
