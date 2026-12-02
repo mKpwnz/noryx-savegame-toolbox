@@ -107,24 +107,8 @@ The previous fixed path `target/release/noryx-savegame-toolbox.exe` remains a by
 Native EDD discovery includes Carrier EDD and **MMR EDD (16×400G QSFP-DD, 2U)**. MMR requires a full-depth map rack (Data Center or Campus in Uptime 0.1.87). Choosing it automatically uses its native Metro Ethernet start line and compatible 100/200/400G upgrades. All device/port specifications are read from native SDK-generated templates; discovery packages stay in a private cache and are never installed or added as final sandbox dependencies.
 
 
-## Shared components and layout
+## Interface
 
-The interface uses shared buttons, status actions, inputs, selection tiles, snapshot badges, mod-card states and activity indicators. The internal Components reference page is hidden in the public build.
+Savegames and snapshots have separate, resizable columns. Snapshot badges show the save type and modded status; unsupported or unreadable status stays unknown. The mod workspace shows installed packs, current registrations and planned additions/removals with distinct action colors.
 
-The app reserves an 8 px margin around the workspace; native-style caption controls sit flush at the top-right window edge. Headers, main content and footers are independent islands separated by the same gap. The large NORYX Uptime Tools lockup and version sit above the library; navigation aligns with the active content. Savegame selection tiles use the same inset surface and rounding as snapshot and sandbox choices. Inputs and buttons share a 36 px height. Inputs use 1 px borders and shared surface colors. Control/card corners use 4 px; islands and flyouts use 8 px. Both library headers are independent islands, and their scrollbars are inset. Appearance uses a reusable keyboard-aware Select. The full 64 px header is draggable, including logo, whitespace and menu items, except the three caption buttons. Menu buttons have 15 px of space above and below. Explicit Windows system commands operate the caption buttons; their positions remain flush to the top-right edge.
-
-Snapshot badges display the save type and the durable gameplay-modded marker. Status inspection runs in the background only for the selected savegame group. Unknown or unsupported save data remains **Status unknown**; an empty current mod list does not clear a historical modded marker. `--inspect` includes `gameplay_modded_ever` as well.
-
-
-## Integrated toolbar and scrollbars
-
-The compact top row combines branding, an inline version badge, navigation and window controls. Navigation begins beside Savegames, aligned with Snapshots. Drag the logo or unused menu-row space to move the window. Explicit asynchronous Windows system commands operate the window buttons; maximize switches to restore when appropriate. All header space except the actual buttons participates in threshold-based native dragging.
-
-Operation dialogs use a brighter two-column summary/task layout. The prefilled checklist has dense rows and live detail, and each pane scrolls independently. Every overflowing scroll viewport has a visible scrollbar with a proportional draggable thumb. EDD choices stay in one horizontal row. Settings categories use the same inset selection tiles with contextual icons/descriptions.
-
-
-## Public release and versioning
-
-The first public release is **v0.1.0**. Upcoming releases use **v0.1.1, v0.1.2, …** until a different versioning policy is explicitly chosen. Earlier 0.2–0.6 builds were internal previews, not the public version sequence.
-
-The public navigation contains **Mod manager**, **Settings** and **New sandbox**. Diagnostics and Components are hidden in the default build. Their implementation remains available for development behind the opt-in `preview-tools` Cargo feature; it is not enabled by `build.ps1`. See [preview tools](docs/PREVIEW_TOOLS.md).
+Choose System, Light or Dark appearance in Settings. You can drag the header to move the window, use its minimize/maximize/close buttons and scroll overflowing lists with visible scrollbars. Progress dialogs show the planned steps and current activity during reading, review and saving.
