@@ -1,0 +1,17 @@
+{
+  "tool": "NORYX Savegame Toolbox",
+  "version": "0.1.0",
+  "game_version": "0.1.87",
+  "protocol_version": 83,
+  "save_version": 67,
+  "unit_tests_passed": 10,
+  "native_end_to_end": "passed",
+  "tested_binary_sha256": "242dee03c2cf096f54c5c17eddb67369a7b8b9893e53048a8289cc2fe1c6bc97",
+  "automatic_storage_beside_original": true,
+  "automatic_numbering": true,
+  "original_and_backup_verified": true,
+  "addition_and_removal_natively_verified": true,
+  "in_use_removal_blocked": true,
+  "multiplayer_hash_handshakes": "passed_native_loopback",
+  "latest_ui_interaction_review": "pending_manual_review"
+}
