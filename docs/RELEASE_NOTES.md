@@ -1,11 +1,13 @@
-# NORYX Savegame Toolbox 0.4.0
+# NORYX | Uptime Tools 0.5.0
 
-The new sandbox creator reads maps, EDD profiles and line choices from the installed game. Choose map, title, starting cash and seed; selecting an EDD fills its start line and compatible upgrades automatically. New empty worlds are natively reloaded before publication, retain fixed map infrastructure, have their own run names and remain marked modded. Existing save files are untouched.
+The app and repository now use NORYX | Uptime Tools. The workspace uses separate rounded islands, wider **Savegames** and **Snapshots** columns and draggable, remembered widths. The native Windows caption matches the app canvas while retaining OS-owned drag, resize and window controls.
 
-The workspace now uses a compact top menu and integrated Groups → Snapshots → Mods selection. Mod surfaces and action fills have no colored outlines. Real Steam Workshop previews load asynchronously with a bounded local cache and a neutral fallback. Settings has Windows-style categories.
+Appearance defaults to **System**, with persistent **Light** and **Dark** overrides. Settings separates editable preferences from read-only information. Text inputs have visible borders, hover and focus states. Mod versions are larger; equipment-use states have separate readable badges. Pending additions/removals have full green/red card fills, and Steam previews remain supported. Small mod text, status colors and primary action text have tested contrast in both modes.
 
-Loading dialogs show planned changes and real activity events from scanning, validation, backup, writes and verification. The native Windows caption and embedded NORYX icons remain.
+Loading dialogs show the complete major-step checklist immediately, highlighting the current step and checking off previous steps. Live detail updates beneath the fixed plan. Long mod selections are summarized rather than filling the dialog with hundreds of entries. Events come from actual operations; nested package validation cannot rewind the checklist.
 
-Validation: full optimized build, strict Clippy and 18 Rust tests. A 16-case native sandbox matrix verifies all discovered map/EDD combinations, second load, empty world, cash, power routing and preserved existing run entries. Native upgrades accept 100/200 Gb/s and reject 400 Gb/s on the Metro EDD. Four real Workshop previews were fetched and cached. The latest visual/window/input interaction review remains pending manual testing; no GUI was opened automatically.
+Native sandbox discovery adds **Carrier EDD** and **MMR EDD (16×400G QSFP-DD, 2U)**. MMR uses its native Metro Ethernet start line and compatible 100/200/400G upgrades. It requires a full-depth map rack; incompatible Garage/Basement selections are disabled and backend creation refuses them without publishing a save. Temporary discovery content remains private and is absent from the final sandbox's active mod registry.
 
-Fixed local test EXE: `target/release/noryx-savegame-toolbox.exe`.
+Validation: full optimized build, strict Clippy and 23 Rust tests; embedded icon/version resources; a 24-combination native matrix with 22 successful second-load cases and two expected rack-fit refusals. Native MMR 400G upgrades survive another save/load. Existing mod addition/removal, backup and preserved-progress regression checks pass on synthetic worlds. No live GUI or player saves were operated; visual/input/window interaction review remains manual.
+
+Latest test EXE: `target/release/noryx-uptime-tools.exe`. The previous `target/release/noryx-savegame-toolbox.exe` remains a build-refreshed compatibility alias. The build preserves a running executable by renaming its file before replacing the fixed path; it does not stop the running application.

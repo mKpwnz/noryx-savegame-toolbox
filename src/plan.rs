@@ -138,7 +138,7 @@ pub fn prepare_changes_with_progress(
         selected_ids.len() <= 128 && removal_ids.len() <= 128,
         "Too many mod changes"
     );
-    progress("Reading the source save and its metadata");
+    crate::progress::phase(progress, "read", "Reading the source save and its metadata");
     let save = save::read(source)?;
     let source_metadata = metadata_bytes(source)?;
     let ids: BTreeSet<_> = selected_ids.iter().collect();
@@ -153,6 +153,11 @@ pub fn prepare_changes_with_progress(
     ensure!(
         removed.len() == removal_ids.len(),
         "Duplicate removal selection"
+    );
+    crate::progress::phase(
+        progress,
+        "removals",
+        "Checking selected removals and content ownership",
     );
     for id in removal_ids {
         progress(&format!("Checking removal: {id}"));
@@ -177,6 +182,11 @@ pub fn prepare_changes_with_progress(
             Ok(pack.clone())
         })
         .collect::<Result<_>>()?;
+    crate::progress::phase(
+        progress,
+        "validate",
+        "Validating current and selected package hashes",
+    );
     let mut versions = BTreeMap::new();
     for old in &save.active {
         if removed.contains(&old.id) {
@@ -209,7 +219,11 @@ pub fn prepare_changes_with_progress(
         );
         additions.push(packs::active(pack, &validation)?);
     }
-    progress("Checking dependency versions and cycles");
+    crate::progress::phase(
+        progress,
+        "dependencies",
+        "Checking dependency versions and cycles",
+    );
     for id in versions.keys() {
         let pack = index.get(id.as_str()).context("Lost pack index")?;
         ensure!(
@@ -227,14 +241,18 @@ pub fn prepare_changes_with_progress(
         }
     }
     check_cycles(&versions, &index)?;
-    progress("Building mod registrations and preserving all unrelated save bytes");
+    crate::progress::phase(
+        progress,
+        "prepare",
+        "Building mod registrations and preserving all unrelated save bytes",
+    );
     let output_bytes = if removal_ids.is_empty() {
         save::add(&save, &additions)?
     } else {
         save::change(&save, &additions, removal_ids)?
     };
     let report = json!({
-        "tool": "NORYX Savegame Toolbox", "tool_version": env!("CARGO_PKG_VERSION"), "status": "dry_run",
+        "tool": "NORYX | Uptime Tools", "tool_version": env!("CARGO_PKG_VERSION"), "status": "dry_run",
         "source": source, "source_sha256": save::hash(&save.raw), "output_sha256": save::hash(&output_bytes),
         "added_packs": additions, "existing_packs": save.active, "removed_pack_ids": removal_ids,
         "saved_progress": save.summary, "unrelated_save_bytes_identical": true,
@@ -345,7 +363,11 @@ pub fn commit_with_progress(
     title: Option<&str>,
     progress: crate::progress::Reporter<'_>,
 ) -> Result<serde_json::Value> {
-    progress("Checking output location and source integrity");
+    crate::progress::phase(
+        progress,
+        "integrity",
+        "Checking output location and source integrity",
+    );
     if let Some(title) = title {
         ensure!(
             !title.is_empty()
@@ -382,7 +404,11 @@ pub fn commit_with_progress(
         .iter()
         .map(|p| p.manifest.id.clone())
         .collect();
-    progress("Revalidating packages before writing");
+    crate::progress::phase(
+        progress,
+        "revalidate",
+        "Revalidating packages before writing",
+    );
     let fresh = prepare_changes_with_progress(
         &plan.source,
         &plan.sdk,
@@ -438,11 +464,16 @@ pub fn commit_with_progress(
             .into_owned()
     }));
     // Reserve all names exclusively. A failed operation may leave these new files for recovery.
-    progress("Writing and verifying the original-save backup");
+    crate::progress::phase(
+        progress,
+        "backup",
+        "Writing and verifying the original-save backup",
+    );
     write_new(&backup, &plan.source_bytes)?;
     if let Some(raw) = &plan.source_metadata {
         write_new(&backup_metadata, raw)?;
     }
+    crate::progress::phase(progress, "write", "Writing the uniquely named save variant");
     progress(&format!(
         "Writing variant: {}",
         output.file_name().unwrap_or_default().to_string_lossy()
@@ -451,9 +482,17 @@ pub fn commit_with_progress(
     if let Some(metadata) = metadata {
         write_new(&metadata_path, &metadata)?;
     }
-    progress("Writing snapshot title, thread metadata and migration receipt");
+    crate::progress::phase(
+        progress,
+        "metadata",
+        "Writing snapshot title, thread metadata and migration receipt",
+    );
     write_new(&report_path, &serde_json::to_vec_pretty(&report)?)?;
-    progress("Verifying the source save remains unchanged");
+    crate::progress::phase(
+        progress,
+        "verify",
+        "Verifying the source save remains unchanged",
+    );
     ensure!(
         save::bounded_read(&plan.source, save::MAX_SAVE)? == plan.source_bytes,
         "Source changed during staging; do not use the variant"
@@ -484,7 +523,7 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(
             messages.borrow().first().map(String::as_str),
-            Some("Reading the source save and its metadata")
+            Some("@step:read|Reading the source save and its metadata")
         );
         assert!(
             !messages

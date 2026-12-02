@@ -17,6 +17,7 @@ pub struct Session {
     output: Receiver<Result<Value, String>>,
     pub hello: Value,
     protocol: u64,
+    host_token: Option<String>,
 }
 
 fn receive(
@@ -53,6 +54,20 @@ fn receive(
 
 impl Session {
     pub fn start(game: &Path, work: &Path) -> Result<Self> {
+        Self::launch(game, work, None)
+    }
+
+    pub fn profile(
+        game: &Path,
+        work: &Path,
+        mods: &Path,
+        scenario: &str,
+        pack: &str,
+    ) -> Result<Self> {
+        Self::launch(game, work, Some((mods, scenario, pack)))
+    }
+
+    fn launch(game: &Path, work: &Path, profile: Option<(&Path, &str, &str)>) -> Result<Self> {
         let executable = game.join("bin/x86_64-pc-windows-gnu/sim-runner.exe");
         crate::save::regular_path(&executable)?;
         fs::create_dir_all(work.join("appdata"))?;
@@ -65,6 +80,27 @@ impl Session {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(fs::File::create(&log)?);
+        let host_token = profile.map(|_| uuid::Uuid::new_v4().to_string());
+        if let Some((mods, scenario, pack)) = profile {
+            command
+                .args([
+                    "--server",
+                    "--scenario",
+                    scenario,
+                    "--autosave-secs",
+                    "0",
+                    "--mp-mode",
+                    "solo",
+                ])
+                .arg("--world")
+                .arg(work.join("bootstrap.save"))
+                .arg("--mods-dir")
+                .arg(mods)
+                .arg("--enable-mods")
+                .arg(pack)
+                .arg("--host-token")
+                .arg(host_token.as_deref().context("Profile token missing")?);
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -83,6 +119,7 @@ impl Session {
             output: receiver,
             hello: Value::Null,
             protocol: 0,
+            host_token,
         };
         for _ in 0..80 {
             let text = fs::read_to_string(&log).unwrap_or_default();
@@ -105,8 +142,12 @@ impl Session {
     }
 
     pub fn boot(&mut self, overrides: Value, seed: u64) -> Result<Value> {
-        self.send(json!({"Hello":{"protocol_version":self.protocol,"scenario_id":"sandbox","seed":seed,
-            "encoding":"json","multichannel":false,"compression":false,"overrides":overrides,"packs":[]}}))?;
+        let mut hello = json!({"Hello":{"protocol_version":self.protocol,"scenario_id":"sandbox","seed":seed,
+            "encoding":"json","multichannel":false,"compression":false,"overrides":overrides,"packs":[]}});
+        if let Some(token) = &self.host_token {
+            hello["Hello"]["host_token"] = token.clone().into();
+        }
+        self.send(hello)?;
         self.hello = self.take("HelloOk")?;
         self.send(json!({"Catalog":{}}))?;
         Ok(self.take("Catalog")?["catalog"].clone())

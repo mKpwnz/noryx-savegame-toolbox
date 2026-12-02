@@ -98,10 +98,7 @@ pub fn resolve(packs: &[Pack], cache: &Path) -> Result<BTreeMap<String, PathBuf>
         .connect_timeout(Duration::from_secs(3))
         .timeout(Duration::from_secs(6))
         .redirect(http::redirect::Policy::none())
-        .user_agent(concat!(
-            "NORYX-Savegame-Toolbox/",
-            env!("CARGO_PKG_VERSION")
-        ))
+        .user_agent(concat!("NORYX-Uptime-Tools/", env!("CARGO_PKG_VERSION")))
         .build();
     let Ok(client) = client else {
         return Ok(result);

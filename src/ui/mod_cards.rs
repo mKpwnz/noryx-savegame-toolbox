@@ -1,8 +1,7 @@
-use super::views::meta;
 use super::*;
 
 #[derive(Clone, Copy)]
-enum Tone {
+pub(super) enum Tone {
     Neutral,
     Primary,
     Success,
@@ -20,71 +19,6 @@ impl Tone {
             Self::Removal => (0x400706, 0xF59290),
         }
     }
-}
-
-fn action(id: String, text: &str, tone: Tone, enabled: bool) -> Stateful<Div> {
-    let (background, foreground) = tone.colors();
-    div()
-        .id(SharedString::from(id))
-        .h(px(28.))
-        .px_3()
-        .rounded_md()
-        .flex()
-        .items_center()
-        .justify_center()
-        .text_size(px(11.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .bg(rgb(background))
-        .text_color(color(foreground))
-        .child(SharedString::from(text.to_owned()))
-        .when(enabled, |button| {
-            button.cursor_pointer().hover(|style| style.opacity(0.8))
-        })
-}
-
-fn fallback() -> Div {
-    div()
-        .size(px(44.))
-        .rounded_md()
-        .bg(rgb(0x2C2C32))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(
-            svg()
-                .path("mods.svg")
-                .size(px(21.))
-                .text_color(color(MUTED)),
-        )
-}
-
-fn panel(title: &str, count: usize, subtitle: &str, list: Stateful<Div>) -> Div {
-    div()
-        .flex_1()
-        .min_w_0()
-        .min_h_0()
-        .flex()
-        .flex_col()
-        .child(
-            div()
-                .px_1()
-                .pb_3()
-                .flex()
-                .items_center()
-                .gap_2()
-                .child(
-                    label(SharedString::from(title.to_owned()), TEXT, 14.)
-                        .font_weight(FontWeight::SEMIBOLD),
-                )
-                .child(badge(count.to_string(), false)),
-        )
-        .child(
-            meta(SharedString::from(subtitle.to_owned()))
-                .px_1()
-                .pb_4()
-                .text_size(px(11.)),
-        )
-        .child(list)
 }
 
 fn list(id: &'static str) -> Stateful<Div> {
@@ -107,6 +41,7 @@ impl Manager {
         tone: Tone,
         action: Stateful<Div>,
     ) -> Div {
+        let ui = self.ui;
         let (_, foreground) = tone.colors();
         let image = self.avatars_enabled.then(|| self.avatars.get(id)).flatten();
         let avatar = if let Some(path) = image {
@@ -114,15 +49,19 @@ impl Manager {
                 .size(px(44.))
                 .object_fit(ObjectFit::Cover)
                 .rounded_md()
-                .with_fallback(|| fallback().into_any_element())
+                .with_fallback(move || ui.fallback().into_any_element())
                 .into_any_element()
         } else {
-            fallback().into_any_element()
+            ui.fallback().into_any_element()
         };
         div()
             .p_3()
             .rounded_lg()
-            .bg(rgb(SURFACE))
+            .bg(ui.rgb(match tone {
+                Tone::Success => 0x042113,
+                Tone::Removal => 0x290404,
+                _ => SURFACE,
+            }))
             .flex_shrink_0()
             .child(
                 div()
@@ -135,27 +74,57 @@ impl Manager {
                             .flex_1()
                             .min_w_0()
                             .child(
-                                label(pretty_id(id), TEXT, 12.).font_weight(FontWeight::SEMIBOLD),
+                                ui.label(pretty_id(id), TEXT, 14.)
+                                    .font_weight(FontWeight::SEMIBOLD),
                             )
-                            .child(meta(format!("v{version}")).mt_1().text_size(px(10.))),
+                            .child(ui.label(format!("Version {version}"), MUTED, 12.).mt_1()),
                     )
                     .child(action),
             )
-            .child(
-                label(
-                    note,
-                    if matches!(tone, Tone::Success | Tone::Removal) {
-                        foreground
+            .child({
+                let (state, explanation, status_tone) =
+                    if let Some(text) = note.strip_prefix("In use · ") {
+                        ("In use", text, Tone::Warning)
+                    } else if let Some(text) = note.strip_prefix("Unused hardware · ") {
+                        ("Unused hardware", text, Tone::Neutral)
+                    } else if matches!(tone, Tone::Success) {
+                        ("Pending addition", note.as_str(), Tone::Success)
+                    } else if matches!(tone, Tone::Removal) {
+                        ("Pending removal", note.as_str(), Tone::Removal)
                     } else {
-                        MUTED
-                    },
-                    10.,
-                )
-                .mt_3(),
-            )
+                        ("", note.as_str(), Tone::Neutral)
+                    };
+                let (background, text) = status_tone.colors();
+                div()
+                    .mt_3()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .when(!state.is_empty(), |row| {
+                        row.child(
+                            div()
+                                .px_2()
+                                .py_1()
+                                .rounded_md()
+                                .bg(ui.rgb(background))
+                                .child(ui.label(state, text, 12.).font_weight(FontWeight::MEDIUM)),
+                        )
+                    })
+                    .child(ui.label(
+                        explanation.to_owned(),
+                        if matches!(tone, Tone::Success | Tone::Removal) {
+                            foreground
+                        } else {
+                            MUTED
+                        },
+                        12.,
+                    ))
+            })
     }
 
     fn installed_card(&self, pack: &Pack, existing: bool, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
         let id = pack.manifest.id.clone();
         let queued = self.additions.contains(&id);
         let allowed = !self.is_busy() && !existing && pack.blocked.is_none();
@@ -168,7 +137,7 @@ impl Manager {
         } else {
             ("+ Add", Tone::Primary)
         };
-        let mut button = action(format!("add-{id}"), state, tone, allowed);
+        let mut button = ui.action(format!("add-{id}"), state, tone, allowed);
         if allowed {
             button =
                 button.on_click(cx.listener(move |this, _, _, cx| this.toggle(id.clone(), cx)));
@@ -194,6 +163,7 @@ impl Manager {
     }
 
     pub(super) fn installed_cards(&self, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
         let mut list = list("installed-mod-cards");
         let old: BTreeSet<_> = self
             .loaded
@@ -205,9 +175,9 @@ impl Manager {
                 list.child(self.installed_card(pack, old.contains(pack.manifest.id.as_str()), cx));
         }
         if self.installed.is_empty() {
-            list = list.child(meta("No installed mods found. Check Settings.").p_2());
+            list = list.child(ui.meta("No installed mods found. Check Settings.").p_2());
         }
-        panel(
+        ui.panel(
             "Installed mods",
             self.installed.len(),
             "Available content on this computer",
@@ -216,6 +186,7 @@ impl Manager {
     }
 
     fn registered_card(&self, pack: &save::ActivePack, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
         let id = pack.id.clone();
         let removing = self.removals.contains(&id);
         let reason = self.removal_blocks.get(&id);
@@ -229,7 +200,7 @@ impl Manager {
         } else {
             ("Remove", Tone::Removal)
         };
-        let mut button = action(format!("remove-{id}"), state, tone, allowed);
+        let mut button = ui.action(format!("remove-{id}"), state, tone, allowed);
         if allowed {
             button = button
                 .on_click(cx.listener(move |this, _, _, cx| this.toggle_remove(id.clone(), cx)));
@@ -257,6 +228,7 @@ impl Manager {
     }
 
     pub(super) fn registered_cards(&self, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
         let old = self
             .loaded
             .as_ref()
@@ -273,13 +245,14 @@ impl Manager {
                 .iter()
                 .find(|pack| pack.manifest.id == *id)
                 .map_or("?", |pack| pack.manifest.version.as_str());
-            let button = action(
-                format!("undo-add-{id}"),
-                "Undo",
-                Tone::Success,
-                !self.is_busy(),
-            )
-            .on_click(cx.listener(move |this, _, _, cx| this.toggle(selected.clone(), cx)));
+            let button = ui
+                .action(
+                    format!("undo-add-{id}"),
+                    "Undo",
+                    Tone::Success,
+                    !self.is_busy(),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| this.toggle(selected.clone(), cx)));
             list = list.child(self.mod_card(
                 id,
                 version,
@@ -289,13 +262,97 @@ impl Manager {
             ));
         }
         if old.is_empty() && self.additions.is_empty() {
-            list = list.child(meta("No mods in this snapshot yet.").p_2());
+            list = list.child(ui.meta("No mods in this snapshot yet.").p_2());
         }
-        panel(
+        ui.panel(
             "In this save",
             old.len() + self.additions.len() - self.removals.len(),
             "Current registrations and planned changes",
             list,
         )
+    }
+}
+
+impl Ui {
+    pub(super) fn action(
+        &self,
+        id: String,
+        text: &str,
+        tone: Tone,
+        enabled: bool,
+    ) -> Stateful<Div> {
+        let ui = *self;
+        let (background, foreground) = tone.colors();
+        div()
+            .id(SharedString::from(id))
+            .h(px(32.))
+            .px_3()
+            .rounded_md()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(12.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .bg(ui.rgb(background))
+            .text_color(ui.color(if matches!(tone, Tone::Primary) && ui.dark {
+                SIDEBAR
+            } else {
+                foreground
+            }))
+            .child(SharedString::from(text.to_owned()))
+            .when(enabled, |button| {
+                button.cursor_pointer().hover(|style| style.opacity(0.8))
+            })
+    }
+    pub(super) fn fallback(&self) -> Div {
+        let ui = *self;
+        div()
+            .size(px(44.))
+            .rounded_md()
+            .bg(ui.rgb(0x2C2C32))
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(
+                svg()
+                    .path("mods.svg")
+                    .size(px(21.))
+                    .text_color(ui.color(MUTED)),
+            )
+    }
+    pub(super) fn panel(
+        &self,
+        title: &str,
+        count: usize,
+        subtitle: &str,
+        list: Stateful<Div>,
+    ) -> Div {
+        let ui = *self;
+        div()
+            .flex_1()
+            .min_w_0()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .px_1()
+                    .pb_3()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        ui.label(SharedString::from(title.to_owned()), TEXT, 14.)
+                            .font_weight(FontWeight::SEMIBOLD),
+                    )
+                    .child(ui.badge(count.to_string(), false)),
+            )
+            .child(
+                ui.meta(SharedString::from(subtitle.to_owned()))
+                    .px_1()
+                    .pb_4()
+                    .text_size(px(12.)),
+            )
+            .child(list)
     }
 }

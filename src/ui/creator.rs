@@ -1,5 +1,4 @@
 use super::input::TextInput;
-use super::views::{heading, meta};
 use super::*;
 use crate::sandbox;
 use anyhow::Context as _;
@@ -38,37 +37,6 @@ fn cache() -> Result<PathBuf> {
     crate::avatars::cache_directory()
         .map(|directory| directory.with_file_name("sandbox"))
         .ok_or_else(|| anyhow::anyhow!("LOCALAPPDATA is unavailable"))
-}
-
-fn choice(id: String, title: String, description: String, selected: bool) -> Stateful<Div> {
-    div()
-        .id(SharedString::from(id))
-        .p_4()
-        .rounded_lg()
-        .w(px(210.))
-        .cursor_pointer()
-        .bg(rgb(if selected { ACCENT_BG } else { SURFACE }))
-        .hover(|style| style.opacity(0.85))
-        .child(
-            label(title, if selected { ACCENT_TEXT } else { TEXT }, 13.)
-                .font_weight(FontWeight::SEMIBOLD),
-        )
-        .child(meta(description).mt_2().text_size(px(11.)))
-}
-
-fn input_field(title: &str, hint: &str, field: Entity<TextInput>) -> Div {
-    div()
-        .flex_1()
-        .min_w_0()
-        .child(
-            label(SharedString::from(title.to_owned()), TEXT, 12.).font_weight(FontWeight::MEDIUM),
-        )
-        .child(div().mt_2().child(field))
-        .child(
-            meta(SharedString::from(hint.to_owned()))
-                .mt_2()
-                .text_size(px(10.)),
-        )
 }
 
 impl Manager {
@@ -207,12 +175,13 @@ impl Manager {
     }
 
     fn creator_options(&self, options: &sandbox::Options, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
         let mut maps = div().flex().flex_wrap().gap_3();
         for (index, site) in options.sites.iter().enumerate().take(32) {
             let id = site.id.clone();
             let edd = site.default_edd.clone();
             maps = maps.child(
-                choice(
+                ui.choice(
                     format!("sandbox-map-{index}"),
                     site.name.clone(),
                     format!("Default: {}", site.default_edd),
@@ -230,8 +199,16 @@ impl Manager {
         let mut edds = div().flex().flex_wrap().gap_3();
         for (index, edd) in options.edds.iter().enumerate().take(32) {
             let name = edd.name.clone();
+            let fits = options
+                .sites
+                .iter()
+                .find(|site| site.id == self.creator.site)
+                .is_some_and(|site| {
+                    edd.chassis_depth_m <= site.rack_depth_m + 0.00001
+                        && edd.rack_units <= site.rack_capacity_u
+                });
             edds = edds.child(
-                choice(
+                ui.choice(
                     format!("sandbox-edd-{index}"),
                     name.clone(),
                     format!(
@@ -240,19 +217,20 @@ impl Manager {
                     ),
                     self.creator.edd == name,
                 )
+                .opacity(if fits { 1. } else { 0.5 })
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    if !this.is_busy() {
+                    if !this.is_busy() && fits {
                         this.creator.edd = name.clone();
                         cx.notify();
                     }
                 })),
             );
         }
-        let mut lines = div().p_4().rounded_lg().bg(rgb(SURFACE));
+        let mut lines = div().p_4().rounded_lg().bg(ui.rgb(SURFACE));
         if let Some(edd) = options.edds.iter().find(|edd| edd.name == self.creator.edd) {
             lines = lines
                 .child(
-                    label(
+                    ui.label(
                         format!(
                             "Start line: {} · {} Gb/s",
                             edd.starting_line, edd.starting_gbps
@@ -262,18 +240,21 @@ impl Manager {
                     )
                     .font_weight(FontWeight::SEMIBOLD),
                 )
-                .child(meta("Selected automatically from the EDD profile").mt_2())
                 .child(
-                    label("Available line upgrades", TEXT, 12.)
+                    ui.meta("Selected automatically from the EDD profile")
+                        .mt_2(),
+                )
+                .child(
+                    ui.label("Available line upgrades", TEXT, 12.)
                         .mt_4()
                         .font_weight(FontWeight::MEDIUM),
                 );
             if edd.upgrades.is_empty() {
-                lines = lines.child(meta("No faster native line fits this EDD. Extra lines remain limited by its WAN ports.").mt_2());
+                lines = lines.child(ui.meta("No faster native line fits this EDD. Extra lines remain limited by its WAN ports.").mt_2());
             }
             for line in edd.upgrades.iter().take(128) {
                 lines = lines.child(
-                    meta(format!(
+                    ui.meta(format!(
                         "{} · {} Gb/s · ${}/month",
                         line.name, line.gbps, line.monthly_dollars
                     ))
@@ -281,24 +262,25 @@ impl Manager {
                 );
             }
         }
-        div().child(label("Map", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mb_3()).child(maps)
+        div().child(ui.label("Map", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mb_3()).child(maps)
             .child(div().mt_6().flex().gap_4()
-                .child(input_field("Save title", "A new run is created; existing worlds are untouched.", self.creator.title.clone()))
-                .child(input_field("Starting cash (USD)", "0–1000000000 · use digits and an optional decimal point", self.creator.cash.clone()))
-                .child(input_field("Seed", "Use the same seed for repeatable starts.", self.creator.seed.clone())))
-            .child(label("Starting EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3()).child(edds)
+                .child(ui.input_field("Save title", "A new run is created; existing worlds are untouched.", self.creator.title.clone()))
+                .child(ui.input_field("Starting cash (USD)", "0–1000000000 · use digits and an optional decimal point", self.creator.cash.clone()))
+                .child(ui.input_field("Seed", "Use the same seed for repeatable starts.", self.creator.seed.clone())))
+            .child(ui.label("Starting EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3()).child(edds)
             .child(div().mt_4().child(lines))
-            .child(meta("Empty sandbox: no customers, servers or switches. Fixed map fixtures and the EDD remain. Custom worlds are marked modded.").mt_5())
+            .child(ui.meta("Empty sandbox: no customers, servers or switches. Fixed map fixtures and the EDD remain. Custom worlds are marked modded.").mt_5())
     }
 
     pub(super) fn creator_page(&self, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
         let mut content = div().w_full().max_w(px(1120.)).px_8().py_6()
-            .child(heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.").mb_6());
+            .child(ui.heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.").mb_6());
         if let Some(options) = &self.creator.options {
             content = content.child(self.creator_options(options, cx));
         } else {
             content = content.child(
-                button(
+                ui.button(
                     "read-sandbox-options",
                     "Read options from Uptime",
                     true,
@@ -309,7 +291,7 @@ impl Manager {
         }
         if self.creator.created.is_some() {
             content = content.child(
-                label(
+                ui.label(
                     "Your new sandbox is available in Mod manager and in Uptime's save list.",
                     0x5BEBA3,
                     12.,
@@ -321,6 +303,10 @@ impl Manager {
             .flex_1()
             .min_w_0()
             .h_full()
+            .m_2()
+            .rounded_xl()
+            .overflow_hidden()
+            .bg(ui.rgb(BG))
             .flex()
             .flex_col()
             .child(
@@ -339,9 +325,9 @@ impl Manager {
                     .items_center()
                     .gap_4()
                     .border_t_1()
-                    .border_color(rgb(BORDER))
+                    .border_color(ui.rgb(BORDER))
                     .child(
-                        label(
+                        ui.label(
                             self.status.clone(),
                             if self.error { 0xF59290 } else { MUTED },
                             11.,
@@ -352,7 +338,7 @@ impl Manager {
                     .when(self.creator.created.is_some(), |footer| {
                         let path = self.creator.created.clone().unwrap_or_default();
                         footer.child(
-                            button(
+                            ui.button(
                                 "manage-created-sandbox",
                                 "Manage its mods",
                                 false,
@@ -369,7 +355,7 @@ impl Manager {
                         )
                     })
                     .child(
-                        button(
+                        ui.button(
                             "create-sandbox",
                             "Create sandbox",
                             true,
@@ -377,6 +363,47 @@ impl Manager {
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.create_sandbox(cx))),
                     ),
+            )
+    }
+}
+
+impl Ui {
+    pub(super) fn choice(
+        &self,
+        id: String,
+        title: String,
+        description: String,
+        selected: bool,
+    ) -> Stateful<Div> {
+        let ui = *self;
+        div()
+            .id(SharedString::from(id))
+            .p_4()
+            .rounded_lg()
+            .w(px(210.))
+            .cursor_pointer()
+            .bg(ui.rgb(if selected { ACCENT_BG } else { SURFACE }))
+            .hover(|style| style.opacity(0.85))
+            .child(
+                ui.label(title, if selected { ACCENT_TEXT } else { TEXT }, 13.)
+                    .font_weight(FontWeight::SEMIBOLD),
+            )
+            .child(ui.meta(description).mt_2().text_size(px(11.)))
+    }
+    pub(super) fn input_field(&self, title: &str, hint: &str, field: Entity<TextInput>) -> Div {
+        let ui = *self;
+        div()
+            .flex_1()
+            .min_w_0()
+            .child(
+                ui.label(SharedString::from(title.to_owned()), TEXT, 12.)
+                    .font_weight(FontWeight::MEDIUM),
+            )
+            .child(div().mt_2().child(field))
+            .child(
+                ui.meta(SharedString::from(hint.to_owned()))
+                    .mt_2()
+                    .text_size(px(10.)),
             )
     }
 }

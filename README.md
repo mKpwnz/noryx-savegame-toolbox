@@ -1,4 +1,4 @@
-# NORYX Savegame Toolbox
+# NORYX | Uptime Tools
 
 A standalone Rust + GPUI desktop app for creating custom sandboxes and managing hardware mods in a **copy** of an existing [Uptime](https://store.steampowered.com/app/4813880/) save.
 
@@ -6,8 +6,8 @@ No new run required. Add hardware packs or remove unused hardware packs in a new
 
 ## Use
 
-1. Run `noryx-savegame-toolbox.exe`. No Rust, Python or Godot installation is required.
-2. The app automatically reads Uptime's save library. Select an Uptime thread in **Groups**, then its saved snapshot in the adjacent **Snapshots** column. The mod workspace appears after both selections. Each snapshot shows its saved title, scenario, location and balance.
+1. Run `noryx-uptime-tools.exe`. No Rust, Python or Godot installation is required.
+2. The app automatically reads Uptime's save library. Select an Uptime thread in **Savegames**, then its saved snapshot in the adjacent **Snapshots** column. The mod workspace appears after both selections. Each snapshot shows its saved title, scenario, location and balance.
 3. In **Installed mods**, select hardware packs to add. **In this save** shows current mods and pending changes. **Remove** queues an eligible unused hardware pack for removal; **Undo** cancels a queued change.
 4. Choose **Review changes**. The app checks package versions, SDK validation, real package hashes and dependencies.
 5. Choose **Create modded variant**. The app saves directly beside the selected original, without a file dialog. The title becomes, for example, **No switch — NORYX Modded**. Numbered suffixes avoid existing filenames and earlier variants.
@@ -49,7 +49,7 @@ For multiplayer, joining players need matching file hashes for art/locale packs.
 
 ## Interface and branding
 
-The English GPUI workspace uses a top menu and integrated **Groups** → **Snapshots** → **Mods** columns. Clean mod surfaces have colored action/status fills without colored outlines. Workshop preview images are looked up from installed package IDs through Steam's [published-file API](https://partner.steamgames.com/doc/webapi/ISteamRemoteStorage), cached separately under `%LOCALAPPDATA%/NORYX/SavegameToolbox/workshop`, and loaded asynchronously. Missing images use a neutral package icon. Settings has its own category navigation for General, Game & mods, Save protection and About. Activity dialogs show the selected additions/removals and a live log emitted by actual scanning, validation, backup, write and verification steps; no fake percentage is shown. Windows owns the native caption, drag/resize behavior, minimize, maximize/restore and system menu. The original NORYX symbol is embedded as a multi-resolution EXE resource and assigned to the window's title/taskbar icons. The primary color is **#0792f1**. Neutrals, interaction shades and status colors come from the user-specified [Immortal color map](https://immo-brand-dashboard.vercel.app/colorMap); the exact tokens are stored in [assets/palette.json](assets/palette.json). Muted text uses the font token with reduced opacity.
+The English GPUI workspace uses a top menu and integrated **Savegames** → **Snapshots** → **Mods** columns. Clean mod surfaces have colored action/status fills without colored outlines. Workshop preview images are looked up from installed package IDs through Steam's [published-file API](https://partner.steamgames.com/doc/webapi/ISteamRemoteStorage), cached separately under `%LOCALAPPDATA%/NORYX/SavegameToolbox/workshop`, and loaded asynchronously. Missing images use a neutral package icon. Settings has its own category navigation for General, Game & mods, Save protection and About. Activity dialogs show the selected additions/removals and a prefilled checklist with a highlighted current step and bounded live detail from actual scanning, validation, backup, write and verification steps; no fake percentage is shown. Windows owns the native caption, drag/resize behavior, minimize, maximize/restore and system menu. The original NORYX symbol is embedded as a multi-resolution EXE resource and assigned to the window's title/taskbar icons. The primary color is **#0792f1**. Brand colors and interaction/status families follow the user-specified [Immortal color map](https://immo-brand-dashboard.vercel.app/colorMap); the source palette and appearance-specific readability tokens are stored in [assets/palette.json](assets/palette.json). Dark and light appearances use opaque readable text colors. System appearance is the default, with persistent Light/Dark overrides. Broader Savegames and Snapshots islands have draggable width handles; widths are remembered. Pending mod additions/removals use green/red card fills. Versions and equipment-use status have separate readable text and badges.
 
 Save rows display Uptime's saved **note/title** (or `Day N`), scenario, location and balance. Group selection uses real thread IDs and names. New variants receive a distinct NORYX Modded title automatically; existing titles and source metadata are not overwritten.
 
@@ -57,7 +57,7 @@ Save rows display Uptime's saved **note/title** (or `Day N`), scenario, location
 
 Open **New sandbox** in the top menu. Maps, native EDD profiles and line options are read from your installed game's SDK runner. Choose a map and EDD, enter a title, starting cash and seed, then select **Create sandbox**. Selecting an EDD automatically fills its native start line and the faster lines its WAN ports support.
 
-The creator starts an isolated native sandbox at time zero. It contains no customers, servers, switches or workloads; fixed map infrastructure and the EDD remain. The EDD profile includes its actual ports, power connection and progression binding, so it survives native reload. Current native profiles include Residential ONT, Business ONT, Aggregation EDD and Metro EDD; these are discovered at runtime. The Metro profile starts at 25 Gb/s, supports 100/200 Gb/s upgrades and rejects 400 Gb/s natively.
+The creator starts an isolated native sandbox at time zero. It contains no customers, servers, switches or workloads; fixed map infrastructure and the EDD remain. The EDD profile includes its actual ports, power connection and progression binding, so it survives native reload. Native profiles include Residential ONT, Business ONT, Aggregation EDD, Metro EDD, Carrier EDD and MMR EDD; their actual data is read at runtime. The Metro profile starts at 25 Gb/s, supports 100/200 Gb/s upgrades and rejects 400 Gb/s natively.
 
 Every world is loaded and saved again by the native runner before a new `noryx-sandbox-<UUID>.save` and matching metadata are written directly to Uptime's save directory. A creation receipt and the previous run-index backup accompany it. Its new run name is registered without replacing existing entries. Existing world files are never used as creator inputs. Custom worlds remain marked as modded. Starting cash is limited to 0–1,000,000,000 USD.
 
@@ -73,7 +73,7 @@ Install the stable Rust toolchain, Visual Studio C++ Build Tools and the Windows
 ./build.ps1
 ```
 
-This runs formatting, strict Clippy, tests, a complete optimized build and portable packaging. The fixed local test executable is `target/release/noryx-savegame-toolbox.exe`; each successful release build refreshes it. Start that EXE directly without extracting a ZIP. Versioned portable packages remain under `dist/`. No installation or publishing happens during a build.
+This runs formatting, strict Clippy, tests, a complete optimized build and portable packaging. The fixed local test executable is `target/release/noryx-uptime-tools.exe`; each successful release build refreshes it. Start that EXE directly without extracting a ZIP. Versioned portable packages remain under `dist/`. No installation or publishing happens during a build.
 
 The source is MIT licensed, except the adapted GPUI text-input component, which retains Apache-2.0 licensing. GPUI is Apache-2.0 licensed; third-party license notices accompany portable packages.
 
@@ -97,3 +97,7 @@ Use absolute paths. Separate multiple mod roots with `;`. Use `--remove=PACK_ID`
 `--verify-assets` loads the executable's embedded NORYX icons without opening the GUI. The full build checks those resources and the Windows product/version metadata.
 
 This is an independent community utility, not an official Uptime product.
+
+The previous fixed path `target/release/noryx-savegame-toolbox.exe` remains a byte-identical compatibility alias, refreshed by the build. The local project directory remains stable.
+
+Native EDD discovery includes Carrier EDD and **MMR EDD (16×400G QSFP-DD, 2U)**. MMR requires a full-depth map rack (Data Center or Campus in Uptime 0.1.87). Choosing it automatically uses its native Metro Ethernet start line and compatible 100/200/400G upgrades. All device/port specifications are read from native SDK-generated templates; discovery packages stay in a private cache and are never installed or added as final sandbox dependencies.

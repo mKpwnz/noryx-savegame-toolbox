@@ -46,11 +46,11 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "CompanyName", "NORYX\0"
-   VALUE "FileDescription", "NORYX Savegame Toolbox\0"
-   VALUE "ProductName", "NORYX Savegame Toolbox\0"
+   VALUE "FileDescription", "NORYX | Uptime Tools\0"
+   VALUE "ProductName", "NORYX | Uptime Tools\0"
    VALUE "FileVersion", "{version}\0"
    VALUE "ProductVersion", "{version}\0"
-   VALUE "OriginalFilename", "noryx-savegame-toolbox.exe\0"
+   VALUE "OriginalFilename", "noryx-uptime-tools.exe\0"
   END
  END
  BLOCK "VarFileInfo"

@@ -119,7 +119,7 @@ fn cli(args: &[String]) -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Some("--help") => println!(
-            "NORYX Savegame Toolbox\n\nNo arguments: GPUI desktop app.\n--discover\n--inspect SAVE\n--dry-run SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage-auto SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage SAVE MODS_FOLDERS SDK_EXE OUTPUT.save PACK_ID...\n\nUse --remove=PACK_ID instead of a package ID for unused hardware removal.\nOriginals are never overwritten."
+            "NORYX | Uptime Tools\n\nNo arguments: GPUI desktop app.\n--discover\n--inspect SAVE\n--dry-run SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage-auto SAVE MODS_FOLDERS SDK_EXE PACK_ID...\n--stage SAVE MODS_FOLDERS SDK_EXE OUTPUT.save PACK_ID...\n\nUse --remove=PACK_ID instead of a package ID for unused hardware removal.\nOriginals are never overwritten."
         ),
         _ => bail!("Invalid arguments. Use --help."),
     }

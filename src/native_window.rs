@@ -54,19 +54,6 @@ pub fn configure(window: &Window) -> Result<()> {
             ensure!(!icon.is_null(), "Cannot load NORYX window icon");
             SendMessageW(hwnd, WM_SETICON, kind as usize, icon as isize);
         }
-        let dark: i32 = 1;
-        let caption: u32 = 0x001C1717; // COLORREF: #17171c.
-        let text: u32 = 0x00F1EFEF;
-        let border: u32 = 0x00342B2A;
-        // Older Windows builds may ignore color attributes; native controls still work.
-        for (attribute, value) in [
-            (20, &dark as *const _ as *const _),
-            (35, &caption as *const _ as *const _),
-            (36, &text as *const _ as *const _),
-            (34, &border as *const _ as *const _),
-        ] {
-            let _ = DwmSetWindowAttribute(hwnd, attribute, value, size_of::<u32>() as u32);
-        }
         ensure!(
             SetWindowPos(
                 hwnd,
@@ -96,10 +83,40 @@ pub fn asset_report() -> Result<serde_json::Value> {
     );
     ensure!(icons_available(), "EXE icon resources could not be loaded");
     Ok(
-        serde_json::json!({"product":"NORYX Savegame Toolbox", "version":env!("CARGO_PKG_VERSION"),
+        serde_json::json!({"product":"NORYX | Uptime Tools", "version":env!("CARGO_PKG_VERSION"),
         "icon_frames":u16::from_le_bytes([bytes[4], bytes[5]]), "exe_icon_resource":true,
         "caption":"native_windows", "style_contract":true}),
     )
+}
+
+pub fn appearance(window: &Window, dark: bool, background: u32, foreground: u32) -> Result<()> {
+    let RawWindowHandle::Win32(handle) = HasWindowHandle::window_handle(window)
+        .map_err(|error| anyhow::anyhow!("Cannot access native window: {error:?}"))?
+        .as_raw()
+    else {
+        anyhow::bail!("Windows window required");
+    };
+    let colorref = |rgb: u32| ((rgb >> 16) & 255) | (rgb & 0x00FF00) | ((rgb & 255) << 16);
+    let dark = i32::from(dark);
+    let background = colorref(background);
+    let foreground = colorref(foreground);
+    // SAFETY: this HWND belongs to the GPUI window and the attribute values have the required 32-bit layout.
+    unsafe {
+        for (attribute, value) in [
+            (20, &dark as *const _ as *const _),
+            (35, &background as *const _ as *const _),
+            (34, &background as *const _ as *const _),
+            (36, &foreground as *const _ as *const _),
+        ] {
+            let _ = DwmSetWindowAttribute(
+                handle.hwnd.get() as HWND,
+                attribute,
+                value,
+                size_of::<u32>() as u32,
+            );
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

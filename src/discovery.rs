@@ -69,7 +69,11 @@ fn registry_steam() -> Option<PathBuf> {
     Some(PathBuf::from(String::from_utf16_lossy(&data[..end])))
 }
 
-pub fn from_libraries(roots: &[PathBuf], appdata: &Path) -> Discovery {
+fn from_libraries_with_progress(
+    roots: &[PathBuf],
+    appdata: &Path,
+    progress: crate::progress::Reporter<'_>,
+) -> Discovery {
     let saves_dir = appdata.join("Uptime/saves");
     let mut found = Discovery {
         saves_dir: saves_dir.clone(),
@@ -124,11 +128,25 @@ pub fn from_libraries(roots: &[PathBuf], appdata: &Path) -> Discovery {
             found.game = Some(game);
         }
     }
+    crate::progress::phase(
+        progress,
+        "library",
+        "Reading snapshots and their thread metadata",
+    );
     found.saves = list_saves(&saves_dir).unwrap_or_default();
     found
 }
 
 pub fn detect() -> Discovery {
+    detect_with_progress(&|_| {})
+}
+
+pub fn detect_with_progress(progress: crate::progress::Reporter<'_>) -> Discovery {
+    crate::progress::phase(
+        progress,
+        "discover",
+        "Detecting Steam libraries and the Uptime installation",
+    );
     let mut roots = Vec::new();
     #[cfg(windows)]
     if let Some(root) = registry_steam() {
@@ -150,7 +168,7 @@ pub fn detect() -> Discovery {
     let appdata = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_default();
-    from_libraries(&roots, &appdata)
+    from_libraries_with_progress(&roots, &appdata, progress)
 }
 
 pub fn list_saves(directory: &Path) -> Result<Vec<SaveEntry>> {

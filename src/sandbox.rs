@@ -1,4 +1,6 @@
 //! Creates only new sandbox worlds from native SDK templates. Existing saves are never inputs.
+mod profiles;
+
 use crate::{native::Session, progress::Reporter, save};
 use anyhow::{Context, Result, ensure};
 use rmpv::Value as Msg;
@@ -15,6 +17,8 @@ pub struct Site {
     pub id: String,
     pub name: String,
     pub default_edd: String,
+    pub rack_depth_m: f64,
+    pub rack_capacity_u: u64,
     pub template: PathBuf,
 }
 
@@ -22,6 +26,8 @@ pub struct Site {
 pub struct Edd {
     pub name: String,
     pub wan_ports: u64,
+    pub chassis_depth_m: f64,
+    pub rack_units: u64,
     pub max_gbps: u64,
     pub starting_line: String,
     pub starting_gbps: f64,
@@ -111,7 +117,11 @@ fn boot_overrides(site: &str, cash: f64) -> Value {
 
 pub fn options(game: &Path, cache: &Path, progress: Reporter<'_>) -> Result<Options> {
     let folder = workspace(cache)?;
-    progress("Reading native sandbox maps and line catalog");
+    crate::progress::phase(
+        progress,
+        "catalog",
+        "Reading native sandbox maps and line catalog",
+    );
     let mut discovery = Session::start(game, &folder)?;
     let catalog = discovery.boot(Value::Null, 7)?;
     let game_version = discovery.hello["engine_version"]
@@ -133,6 +143,11 @@ pub fn options(game: &Path, cache: &Path, progress: Reporter<'_>) -> Result<Opti
         edds: Vec::new(),
         game_version,
     };
+    crate::progress::phase(
+        progress,
+        "templates",
+        "Reading starter EDD templates for each native map",
+    );
     for (index, site) in sites.iter().enumerate() {
         let id = site["id"].as_str().context("Native site ID missing")?;
         let name = site["display_name"].as_str().unwrap_or(id).to_owned();
@@ -151,12 +166,24 @@ pub fn options(game: &Path, cache: &Path, progress: Reporter<'_>) -> Result<Opti
             id: id.into(),
             name,
             default_edd: edd.name.clone(),
+            rack_depth_m: number(field(
+                &field(&data, "racks")?.as_array().context("Racks missing")?[0],
+                "depth_m",
+            )?)?,
+            rack_capacity_u: field(
+                &field(&data, "racks")?.as_array().context("Racks missing")?[0],
+                "capacity_u",
+            )?
+            .as_u64()
+            .context("Rack height missing")?,
             template,
         });
         if !result.edds.iter().any(|old| old.name == edd.name) {
             result.edds.push(edd);
         }
     }
+    crate::progress::phase(progress, "extra", "Reading additional native EDDs");
+    profiles::additional(game, &folder, lines, &mut result, progress)?;
     Ok(result)
 }
 
@@ -207,6 +234,13 @@ fn profile(data: &Msg, template: PathBuf, lines: &[Value]) -> Result<Edd> {
             .context("EDD name missing")?
             .into(),
         wan_ports,
+        chassis_depth_m: number(field(sku, "chassis_depth_m")?)?,
+        rack_units: field(sku, "form")
+            .ok()
+            .and_then(|form| field(form, "Rack").ok())
+            .and_then(|rack| field(rack, "u_size").ok())
+            .and_then(Msg::as_u64)
+            .unwrap_or(1),
         max_gbps,
         starting_line: field(uplink, "name")?
             .as_str()
@@ -224,6 +258,10 @@ fn fresh(value: &Msg) -> Result<()> {
             && field(value, "now")?.as_u64() == Some(0),
         "Only a new native sandbox can be customized"
     );
+    fresh_equipment(value)
+}
+
+fn fresh_equipment(value: &Msg) -> Result<()> {
     for name in ["customers", "units", "switches", "gateways", "deliveries"] {
         ensure!(
             matches!(field(value, name)?, Msg::Array(values) if values.is_empty())
@@ -256,7 +294,7 @@ fn fresh(value: &Msg) -> Result<()> {
 
 fn configure_edd(target: &mut Msg, profile_world: &Msg, edd: &Edd, all: &Options) -> Result<()> {
     fresh(target)?;
-    fresh(profile_world)?;
+    fresh_equipment(profile_world)?;
     let old = first_edd(target)?.clone();
     let mut replacement = first_edd(profile_world)?.clone();
     set(
@@ -274,6 +312,24 @@ fn configure_edd(target: &mut Msg, profile_world: &Msg, edd: &Edd, all: &Options
         number(field(field(&replacement, "sku")?, "chassis_depth_m")?)? <= depth + 0.00001,
         "EDD does not fit the map fixture"
     );
+    let capacity = field(fixture, "capacity_u")?
+        .as_u64()
+        .context("Rack capacity missing")?;
+    ensure!(
+        edd.rack_units > 0 && edd.rack_units <= capacity,
+        "EDD exceeds rack height"
+    );
+    let mut placement = field(&replacement, "placement")?.clone();
+    if let Ok(rack) = field(&placement, "Rack") {
+        let mut rack = rack.clone();
+        set(
+            &mut rack,
+            "start_u",
+            Msg::from(capacity - edd.rack_units + 1),
+        )?;
+        set(&mut placement, "Rack", rack)?;
+        set(&mut replacement, "placement", placement)?;
+    }
     let mut ports = field(profile_world, "ports")?.clone();
     let power = map_mut(&mut ports)
         .context("Ports missing")?
@@ -429,12 +485,21 @@ pub fn create(
         .find(|edd| edd.name == request.edd)
         .context("Choose a current native EDD")?;
     let job = workspace(cache)?;
-    progress("Creating a new empty native sandbox with the chosen map and starting cash");
+    crate::progress::phase(
+        progress,
+        "create",
+        "Creating a new empty native sandbox with the chosen map and starting cash",
+    );
     let mut session = Session::start(game, &job)?;
     session.boot(boot_overrides(&site.id, request.cash), request.seed)?;
     let original = job.join("native.save");
     session.save(&original)?;
     let mut data = world(&original)?;
+    crate::progress::phase(
+        progress,
+        "configure",
+        "Applying the selected EDD, start line and compatible upgrades",
+    );
     configure_edd(&mut data, &world(&edd.template)?, edd, options)?;
     bind_progression(&mut data, &site.id, edd)?;
     let thread = uuid::Uuid::new_v4().to_string();
@@ -453,9 +518,19 @@ pub fn create(
         edd.upgrades.len()
     ));
     let verified = job.join("verified.save");
+    crate::progress::phase(
+        progress,
+        "reload",
+        "Reloading the configured sandbox in the native engine",
+    );
     session.reload_and_save(&configured, &verified)?;
     verify(&world(&verified)?, request, edd)?;
     progress("Native reload passed: empty world, cash, EDD ports and upgrade limits verified");
+    crate::progress::phase(
+        progress,
+        "publish",
+        "Writing the new native save, title and receipt",
+    );
     fs::create_dir_all(saves)?;
     save::regular_path(saves)?;
     let slot = format!("noryx-sandbox-{thread}");
@@ -471,13 +546,18 @@ pub fn create(
         &output.with_extension("meta.json"),
         &serde_json::to_vec_pretty(&metadata)?,
     )?;
-    let receipt = json!({"tool":"NORYX Savegame Toolbox","version":env!("CARGO_PKG_VERSION"),"request":request,
+    let receipt = json!({"tool":"NORYX | Uptime Tools","version":env!("CARGO_PKG_VERSION"),"request":request,
         "edd":edd.name,"starting_line":edd.starting_line,"upgrades":edd.upgrades,"game_version":options.game_version,
         "native_reload_verified":true,"existing_saves_untouched":true,"fixed_map_fixtures_retained":true,"output_sha256":save::hash(&fs::read(&output)?)});
     write_new(
         &output.with_extension("creation.json"),
         &serde_json::to_vec_pretty(&receipt)?,
     )?;
+    crate::progress::phase(
+        progress,
+        "register",
+        "Backing up the run index and registering the new sandbox",
+    );
     register_thread(saves, &output, &thread, &request.title, timestamp)?;
     progress("New sandbox saved and ready to load in Uptime");
     Ok(output)
@@ -582,7 +662,7 @@ mod tests {
 
     #[test]
     fn edd_profile_derives_only_faster_compatible_lines() {
-        let data = rmpv::ext::to_value(json!({"edds":[{"sku":{"name":"Test EDD","ports":[{"role":"Wan","count":4,"link_capacity_gbps":200}]},
+        let data = rmpv::ext::to_value(json!({"edds":[{"sku":{"name":"Test EDD","chassis_depth_m":0.4,"form":{"Rack":{"u_size":1}},"ports":[{"role":"Wan","count":4,"link_capacity_gbps":200}]},
             "uplinks":[{"name":"Metro Ethernet","link_capacity_gbps":25}]}]})).unwrap();
         let lines = vec![
             json!({"name":"Slow","link_capacity_gbps":10}),

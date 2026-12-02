@@ -1,4 +1,3 @@
-use super::views::{heading, meta};
 use super::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -20,65 +19,121 @@ impl Section {
     }
 }
 
-fn row(title: &str, description: impl Into<SharedString>, control: impl IntoElement) -> Div {
-    div()
-        .p_4()
-        .mb_2()
-        .rounded_lg()
-        .bg(rgb(SURFACE))
-        .flex()
-        .items_center()
-        .gap_6()
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .child(
-                    label(SharedString::from(title.to_owned()), TEXT, 13.)
-                        .font_weight(FontWeight::MEDIUM),
-                )
-                .child(meta(description).mt_2().text_size(px(11.))),
-        )
-        .child(control)
-}
-
 impl Manager {
     fn general_settings(&self, cx: &Context<Self>) -> Div {
-        let enabled = self.avatars_enabled;
-        div().child(row("Appearance", "The workspace uses the NORYX dark palette.", badge("Dark", false)))
-            .child(row("Language", "Application language", badge("English", false)))
-            .child(row("Workshop previews", "Display Steam Workshop avatars. Images are cached locally; unavailable previews use a neutral icon.",
-                button("toggle-avatars", if enabled { "On" } else { "Off" }, enabled, !self.is_busy()).h(px(30.))
+        let ui = self.ui;
+        let mut appearance = div()
+            .flex()
+            .gap_1()
+            .p_1()
+            .rounded_lg()
+            .bg(ui.rgb(ui.input()));
+        for (index, mode, text) in [
+            (0, theme::Mode::System, "System"),
+            (1, theme::Mode::Light, "Light"),
+            (2, theme::Mode::Dark, "Dark"),
+        ] {
+            let selected = self.preferences.appearance == mode;
+            appearance = appearance.child(
+                ui.button(
+                    SharedString::from(format!("appearance-{index}")),
+                    text,
+                    selected,
+                    !self.is_busy(),
+                )
+                .h(px(32.))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if this.is_busy() {
+                        return;
+                    }
+                    this.preferences.appearance = mode;
+                    this.sync_theme(window, cx);
+                    this.remember_preferences();
+                    cx.notify();
+                })),
+            );
+        }
+        div()
+            .child(ui.label("PREFERENCES", MUTED, 11.).mb_3())
+            .child(ui.row(
+                "Appearance",
+                "System follows your Windows light or dark preference.",
+                appearance,
+            ))
+            .child(
+                ui.row(
+                    "Workshop previews",
+                    "Display cached Steam Workshop images beside mods.",
+                    ui.button(
+                        "toggle-avatars",
+                        if self.avatars_enabled { "On" } else { "Off" },
+                        self.avatars_enabled,
+                        !self.is_busy(),
+                    )
+                    .h(px(32.))
                     .on_click(cx.listener(|this, _, _, cx| {
-                        if this.is_busy() { return; }
+                        if this.is_busy() {
+                            return;
+                        }
                         this.avatars_enabled = !this.avatars_enabled;
-                        if this.avatars_enabled { this.load_avatars(cx); }
+                        this.remember_preferences();
+                        if this.avatars_enabled {
+                            this.load_avatars(cx);
+                        }
                         cx.notify();
-                    }))))
+                    })),
+                ),
+            )
+            .child(
+                ui.row(
+                    "Savegame columns",
+                    "Drag the handles between columns to resize them. Widths are remembered.",
+                    ui.button("reset-widths", "Reset widths", false, !self.is_busy())
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            if this.is_busy() {
+                                return;
+                            }
+                            this.preferences.savegames_width = 300.;
+                            this.preferences.snapshots_width = 300.;
+                            this.sync_theme(window, cx);
+                            this.remember_preferences();
+                            cx.notify();
+                        })),
+                ),
+            )
+            .child(
+                ui.label("INFORMATION · READ ONLY", MUTED, 11.)
+                    .mt_6()
+                    .mb_3(),
+            )
+            .child(ui.info_row("Language", "Application language", "English"))
     }
 
     fn installation_settings(&self, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
         let game = self
             .discovery
             .game
             .as_ref()
             .map_or_else(|| "Not detected".into(), |path| path.display().to_string());
-        let mut content = div().child(row(
-            "Uptime installation",
-            game,
-            button("choose-game", "Change", false, !self.is_busy())
-                .h(px(30.))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    if !this.is_busy() {
-                        this.choose_folder(true, cx);
-                    }
-                })),
-        ));
+        let mut content = div().child(
+            ui.row(
+                "Uptime installation",
+                game,
+                ui.button("choose-game", "Change", false, !self.is_busy())
+                    .h(px(30.))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if !this.is_busy() {
+                            this.choose_folder(true, cx);
+                        }
+                    })),
+            ),
+        );
         for path in self.discovery.mods.iter().take(16) {
-            content = content.child(row(
+            content = content.child(ui.row(
                 "Mod search location",
                 path.display().to_string(),
-                badge("Detected", false),
+                ui.read_only("Detected"),
             ));
         }
         content.child(
@@ -87,56 +142,65 @@ impl Manager {
                 .flex()
                 .gap_2()
                 .child(
-                    button("add-mod-root", "Add mod location", false, !self.is_busy()).on_click(
-                        cx.listener(|this, _, _, cx| {
+                    ui.button("add-mod-root", "Add mod location", false, !self.is_busy())
+                        .on_click(cx.listener(|this, _, _, cx| {
                             if !this.is_busy() {
                                 this.choose_folder(false, cx);
                             }
-                        }),
-                    ),
+                        })),
                 )
                 .child(
-                    button("redetect-game", "Detect again", false, !self.is_busy())
+                    ui.button("redetect-game", "Detect again", false, !self.is_busy())
                         .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
                 ),
         )
     }
 
     fn save_settings(&self) -> Div {
-        div().child(row("Save library", self.discovery.saves_dir.display().to_string(), badge(format!("{} snapshots", self.discovery.saves.len()), false)))
-            .child(row("Original saves", "Variants are created beside the original. Existing files are never overwritten.", badge("Protected", true)))
-            .child(row("Verified backups", "Each variant includes a verified source backup, preserved thread metadata and migration receipt.", badge("Always on", true)))
-            .child(row("Removal checks", "Equipment references, scenario ownership and dependencies block unsafe removal.", badge("Always on", true)))
+        let ui = self.ui;
+        div().child(ui.row("Save library", self.discovery.saves_dir.display().to_string(), ui.read_only(format!("{} snapshots", self.discovery.saves.len()))))
+            .child(ui.row("Original saves", "Variants are created beside the original. Existing files are never overwritten.", ui.read_only("Protected")))
+            .child(ui.row("Verified backups", "Each variant includes a verified source backup, preserved thread metadata and migration receipt.", ui.read_only("Always on")))
+            .child(ui.row("Removal checks", "Equipment references, scenario ownership and dependencies block unsafe removal.", ui.read_only("Always on")))
     }
 
     fn about_settings(&self) -> Div {
+        let ui = self.ui;
         div()
-            .child(row(
-                "NORYX Savegame Toolbox",
+            .child(ui.row(
+                "NORYX | Uptime Tools",
                 format!(
                     "Version {} · Rust + GPUI · Windows x64",
                     env!("CARGO_PKG_VERSION")
                 ),
-                badge("Community utility", false),
+                ui.read_only("Community utility"),
             ))
-            .child(row(
+            .child(ui.row(
                 "Local test executable",
                 "The same path receives every new release build.",
-                meta("target/release/noryx-savegame-toolbox.exe"),
+                ui.meta("target/release/noryx-uptime-tools.exe"),
             ))
-            .child(row(
+            .child(ui.row(
                 "Sandbox creator",
                 "Create a new empty native world with map, starting cash, seed and automatic EDD/line profiles.",
-                badge("Available", true),
+                ui.read_only("Available"),
             ))
     }
 
     pub(super) fn settings_page(&self, cx: &Context<Self>) -> Div {
-        let mut categories = div().w(px(228.)).h_full().flex_shrink_0().p_4().child(
-            label("Settings", TEXT, 22.)
-                .font_weight(FontWeight::SEMIBOLD)
-                .mb_6(),
-        );
+        let ui = self.ui;
+        let mut categories = div()
+            .w(px(240.))
+            .h_full()
+            .flex_shrink_0()
+            .p_4()
+            .rounded_xl()
+            .bg(ui.rgb(BG))
+            .child(
+                ui.label("Settings", TEXT, 22.)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .mb_6(),
+            );
         for (index, section) in [
             Section::General,
             Section::Installation,
@@ -155,9 +219,9 @@ impl Manager {
                     .mb_1()
                     .rounded_md()
                     .cursor_pointer()
-                    .bg(rgb(if selected { SURFACE } else { BG }))
-                    .hover(|style| style.bg(rgb(SURFACE)))
-                    .child(label(
+                    .bg(ui.rgb(if selected { SURFACE } else { BG }))
+                    .hover(|style| style.bg(ui.rgb(SURFACE)))
+                    .child(ui.label(
                         section.name(),
                         if selected { ACCENT_TEXT } else { MUTED },
                         13.,
@@ -181,10 +245,14 @@ impl Manager {
             .min_w_0()
             .h_full()
             .flex()
+            .p_2()
+            .gap_2()
             .child(categories)
             .child(
                 div()
                     .id("settings-content")
+                    .rounded_xl()
+                    .bg(ui.rgb(BG))
                     .flex_1()
                     .min_w_0()
                     .h_full()
@@ -196,14 +264,14 @@ impl Manager {
                             .w_full()
                             .max_w(px(980.))
                             .child(
-                                meta(format!(
+                                ui.meta(format!(
                                     "SETTINGS / {}",
                                     self.settings_section.name().to_uppercase()
                                 ))
                                 .text_size(px(10.)),
                             )
                             .child(
-                                heading(
+                                ui.heading(
                                     self.settings_section.name(),
                                     "Configure your local workspace",
                                 )
@@ -213,5 +281,56 @@ impl Manager {
                             .child(content),
                     ),
             )
+    }
+}
+
+impl Ui {
+    pub(super) fn row(
+        &self,
+        title: &str,
+        description: impl Into<SharedString>,
+        control: impl IntoElement,
+    ) -> Div {
+        let ui = *self;
+        div()
+            .p_4()
+            .mb_2()
+            .rounded_lg()
+            .bg(ui.rgb(SURFACE))
+            .flex()
+            .items_center()
+            .gap_6()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(
+                        ui.label(SharedString::from(title.to_owned()), TEXT, 13.)
+                            .font_weight(FontWeight::MEDIUM),
+                    )
+                    .child(ui.meta(description).mt_2()),
+            )
+            .child(control)
+    }
+}
+
+impl Ui {
+    fn read_only(&self, value: impl Into<SharedString>) -> Div {
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap_1()
+            .max_w(px(360.))
+            .child(self.label(value, TEXT, 13.))
+            .child(self.label("Read only", MUTED, 11.))
+    }
+    fn info_row(
+        &self,
+        title: &str,
+        description: impl Into<SharedString>,
+        value: impl Into<SharedString>,
+    ) -> Div {
+        self.row(title, description, self.read_only(value))
     }
 }

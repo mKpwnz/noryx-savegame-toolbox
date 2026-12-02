@@ -433,6 +433,7 @@ impl Element for TextElement {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
+        let ui = super::Ui::get(cx);
         let input = self.input.read(cx);
         let content = input.content.clone();
         let selected_range = input.selected_range.clone();
@@ -494,7 +495,7 @@ impl Element for TextElement {
                         point(bounds.left() + cursor_pos, bounds.top()),
                         size(px(2.), bounds.bottom() - bounds.top()),
                     ),
-                    rgb(0x0792F1),
+                    ui.rgb(0x0792F1),
                 )),
             )
         } else {
@@ -559,8 +560,17 @@ impl Element for TextElement {
 }
 
 impl Render for TextInput {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let ui = super::Ui::get(cx);
         div()
+            .id("text-field")
+            .border_1()
+            .border_color(ui.rgb(if self.focus_handle.is_focused(window) {
+                super::ACCENT
+            } else {
+                super::BORDER
+            }))
+            .hover(|style| style.border_color(ui.rgb(super::ACCENT)))
             .flex()
             .key_context("TextInput")
             .track_focus(&self.focus_handle(cx))
@@ -582,8 +592,8 @@ impl Render for TextInput {
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
-            .bg(rgb(0x1E1F25))
-            .text_color(rgb(0xEFEFF1))
+            .bg(ui.rgb(ui.input()))
+            .text_color(ui.rgb(0xEFEFF1))
             .rounded_md()
             .overflow_hidden()
             .line_height(px(24.))
@@ -593,7 +603,7 @@ impl Render for TextInput {
                     .h(px(40.))
                     .w_full()
                     .p(px(8.))
-                    .bg(rgb(0x1E1F25))
+                    .bg(ui.rgb(ui.input()))
                     .child(TextElement { input: cx.entity() }),
             )
     }

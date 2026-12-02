@@ -1,4 +1,3 @@
-use super::views::meta;
 use super::*;
 use std::time::Duration;
 
@@ -13,6 +12,50 @@ pub(super) enum Operation {
 }
 
 impl Operation {
+    fn steps(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Self::Discover => &[
+                ("discover", "Detect Uptime, mod locations and savegames"),
+                ("library", "Read snapshots and group the library"),
+            ],
+            Self::Read => &[
+                ("read", "Read the snapshot and saved registrations"),
+                ("scan", "Scan installed mods"),
+                (
+                    "references",
+                    "Check equipment references and removal safety",
+                ),
+            ],
+            Self::Review => &[
+                ("read", "Read source save and metadata"),
+                ("removals", "Check selected removals"),
+                ("validate", "Validate package versions and hashes"),
+                ("dependencies", "Check dependencies"),
+                ("prepare", "Prepare changes and verify preserved save bytes"),
+            ],
+            Self::Save => &[
+                ("integrity", "Check source and destination"),
+                ("revalidate", "Revalidate selected packages"),
+                ("backup", "Create and verify the original backup"),
+                ("write", "Write the new variant"),
+                ("metadata", "Write title, metadata and receipt"),
+                ("verify", "Verify the original remains unchanged"),
+            ],
+            Self::Options => &[
+                ("catalog", "Read maps and available line upgrades"),
+                ("templates", "Read native starting equipment"),
+                ("extra", "Read additional native EDD profiles"),
+            ],
+            Self::Create => &[
+                ("create", "Create a fresh native sandbox"),
+                ("configure", "Apply map, cash and EDD profile"),
+                ("reload", "Reload and verify through the native game engine"),
+                ("publish", "Write the new sandbox and metadata"),
+                ("register", "Register the new savegame with an index backup"),
+            ],
+        }
+    }
+
     fn title(self) -> &'static str {
         match self {
             Self::Discover => "Refreshing library",
@@ -33,8 +76,7 @@ impl Manager {
     ) -> async_channel::Sender<String> {
         self.operation = Some(operation);
         self.activity_id = self.activity_id.wrapping_add(1);
-        self.activity_log.clear();
-        self.activity_log.push_back("Starting…".into());
+        self.activity = crate::progress::Checklist::new(operation.steps());
         let serial = self.activity_id;
         let (sender, receiver) = async_channel::bounded::<String>(4096);
         cx.spawn(async move |this, cx| {
@@ -46,11 +88,7 @@ impl Manager {
                     if this.activity_id != serial || this.operation.is_none() {
                         return false;
                     }
-                    if this.activity_log.len() >= 6 {
-                        this.activity_log.pop_front();
-                    }
-                    this.activity_log
-                        .push_back(message.chars().take(280).collect());
+                    this.activity.accept(&message);
                     cx.notify();
                     true
                 });
@@ -84,59 +122,89 @@ impl Manager {
     }
 
     fn planned_changes(&self) -> Div {
-        let mut changes = div().mt_4().p_3().bg(rgb(BG)).rounded_lg();
-        for id in self.additions.iter().take(128) {
-            changes = changes.child(label(format!("+ {}", pretty_id(id)), 0x5BEBA3, 11.).py_1());
+        let ui = self.ui;
+        let mut changes = div().mt_4().p_3().bg(ui.rgb(BG)).rounded_lg();
+        for id in self.additions.iter().take(5) {
+            changes = changes.child(
+                ui.label(format!("+ {}", pretty_id(id)), 0x5BEBA3, 11.)
+                    .py_1(),
+            );
         }
-        for id in self.removals.iter().take(128) {
-            changes = changes.child(label(format!("− {}", pretty_id(id)), 0xF59290, 11.).py_1());
+        for id in self.removals.iter().take(5) {
+            changes = changes.child(
+                ui.label(format!("− {}", pretty_id(id)), 0xF59290, 11.)
+                    .py_1(),
+            );
+        }
+        if self.additions.len() > 5 || self.removals.len() > 5 {
+            changes = changes.child(ui.meta(format!(
+                "{} additions · {} removals in total",
+                self.additions.len(),
+                self.removals.len()
+            )));
         }
         changes
     }
 
     pub(super) fn loading_overlay(&self, operation: Operation) -> Stateful<Div> {
+        let ui = self.ui;
         let spinner = svg()
             .path("spinner.svg")
             .size(px(24.))
-            .text_color(rgb(ACCENT))
+            .text_color(ui.rgb(ACCENT))
             .with_animation(
                 "loading-spinner",
                 Animation::new(Duration::from_secs(1)).repeat(),
                 |icon, phase| icon.with_transformation(Transformation::rotate(percentage(phase))),
             );
         let mut activity = div().mt_4().flex().flex_col().gap_2();
-        for (index, line) in self.activity_log.iter().enumerate().take(6) {
+        for (index, (_, title)) in self.activity.steps.iter().enumerate().take(12) {
+            let current = index == self.activity.current;
+            let done = index < self.activity.current;
             activity = activity.child(
                 div()
                     .flex()
-                    .gap_2()
+                    .gap_3()
+                    .items_center()
+                    .p_2()
+                    .rounded_md()
+                    .bg(ui.rgb(if current { ACCENT_BG } else { SIDEBAR }))
                     .child(
-                        label(
-                            if index + 1 == self.activity_log.len() {
+                        ui.label(
+                            if done {
+                                "✓"
+                            } else if current {
                                 "›"
                             } else {
-                                "✓"
+                                "○"
                             },
-                            ACCENT_TEXT,
-                            12.,
-                        )
-                        .w(px(12.)),
-                    )
-                    .child(
-                        label(
-                            line.clone(),
-                            if index + 1 == self.activity_log.len() {
-                                TEXT
+                            if done {
+                                0x5BEBA3
+                            } else if current {
+                                ACCENT_TEXT
                             } else {
                                 MUTED
                             },
-                            11.,
+                            14.,
                         )
-                        .flex_1()
-                        .min_w_0(),
+                        .w(px(16.)),
+                    )
+                    .child(
+                        ui.label(*title, if current { TEXT } else { MUTED }, 13.)
+                            .flex_1()
+                            .min_w_0(),
                     ),
             );
         }
+        activity = activity.child(
+            div()
+                .mt_2()
+                .p_3()
+                .rounded_lg()
+                .bg(ui.rgb(BG))
+                .child(ui.label("CURRENT ACTIVITY", MUTED, 10.))
+                .child(ui.label(self.activity.detail.clone(), TEXT, 12.).mt_2()),
+        );
         div()
             .id("loading-overlay")
             .absolute()
@@ -149,18 +217,21 @@ impl Manager {
             .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
             .child(
                 div()
+                    .id("activity-dialog-scroll")
+                    .overflow_y_scroll()
                     .w(px(620.))
                     .max_w_full()
                     .max_h(relative(0.9))
                     .p_6()
                     .rounded_xl()
-                    .bg(rgb(SIDEBAR))
+                    .bg(ui.rgb(SIDEBAR))
                     .shadow_lg()
-                    .flex()
-                    .flex_col()
-                    .child(div().flex().items_center().gap_3().child(spinner).child(
-                        label(operation.title(), TEXT, 19.).font_weight(FontWeight::SEMIBOLD),
-                    ))
+                    .child(
+                        div().flex().items_center().gap_3().child(spinner).child(
+                            ui.label(operation.title(), TEXT, 19.)
+                                .font_weight(FontWeight::SEMIBOLD),
+                        ),
+                    )
                     .when(
                         matches!(operation, Operation::Review | Operation::Save),
                         |dialog| {
@@ -173,10 +244,10 @@ impl Manager {
                             )
                         },
                     )
-                    .child(meta("LIVE ACTIVITY").mt_5().text_size(px(9.)))
+                    .child(ui.meta("OPERATION CHECKLIST").mt_5().text_size(px(9.)))
                     .child(activity)
                     .child(
-                        meta("Original save preserved · This closes automatically")
+                        ui.meta("Existing saves preserved · This closes automatically")
                             .mt_5()
                             .text_size(px(10.)),
                     ),

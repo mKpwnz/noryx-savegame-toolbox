@@ -10,6 +10,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
 };
+use theme::Ui;
 
 // Tokens from the user's Immortal color map. Muted text is the font token at 65% opacity.
 const BG: u32 = 0x0D0D10;
@@ -21,14 +22,6 @@ const MUTED: u32 = 0xEFEFF1A6;
 const ACCENT: u32 = 0x0792F1;
 const ACCENT_TEXT: u32 = 0x5BB9FA;
 const ACCENT_BG: u32 = 0x011A2A;
-
-fn color(value: u32) -> Hsla {
-    if value > 0xFFFFFF {
-        rgba(value).into()
-    } else {
-        rgb(value).into()
-    }
-}
 
 struct Assets;
 impl AssetSource for Assets {
@@ -80,7 +73,7 @@ struct Manager {
     plan: Option<plan::Plan>,
     operation: Option<loading::Operation>,
     activity_id: u64,
-    activity_log: std::collections::VecDeque<String>,
+    activity: crate::progress::Checklist,
     avatars: BTreeMap<String, PathBuf>,
     avatars_enabled: bool,
     settings_section: settings::Section,
@@ -90,58 +83,12 @@ struct Manager {
     after_load_notice: Option<String>,
     focus: FocusHandle,
     creator: creator::Creator,
-}
-
-fn label(text: impl Into<SharedString>, color: u32, size: f32) -> Div {
-    div()
-        .text_size(px(size))
-        .text_color(self::color(color))
-        .child(text.into())
-}
-
-fn button(
-    id: impl Into<ElementId>,
-    text: impl Into<SharedString>,
-    primary: bool,
-    enabled: bool,
-) -> Stateful<Div> {
-    div()
-        .id(id)
-        .flex()
-        .items_center()
-        .justify_center()
-        .px_4()
-        .h(px(36.))
-        .rounded_md()
-        .text_size(px(13.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .bg(rgb(if primary && enabled { ACCENT } else { SURFACE }))
-        .text_color(rgb(if primary && enabled {
-            BG
-        } else if enabled {
-            TEXT
-        } else {
-            0x535566
-        }))
-        .border_1()
-        .border_color(rgb(if primary && enabled { ACCENT } else { BORDER }))
-        .when(enabled, |b| {
-            b.cursor_pointer()
-                .hover(|s| s.bg(rgb(if primary { 0x1FA0F8 } else { 0x30313B })))
-        })
-        .child(text.into())
-}
-
-fn badge(text: impl Into<SharedString>, accent: bool) -> Div {
-    div()
-        .px_2()
-        .py_1()
-        .rounded_sm()
-        .text_size(px(10.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .bg(rgb(if accent { ACCENT_BG } else { 0x2C2C32 }))
-        .text_color(color(if accent { ACCENT_TEXT } else { MUTED }))
-        .child(text.into())
+    ui: Ui,
+    preferences: theme::Preferences,
+    applied_caption: Option<bool>,
+    savegames_width: f32,
+    snapshots_width: f32,
+    resizing: Option<layout::Resize>,
 }
 
 fn money(value: Option<f64>) -> String {
@@ -200,7 +147,12 @@ impl Manager {
         self.operation.is_some()
     }
 
-    fn new(cx: &mut Context<Self>) -> Self {
+    fn new(cx: &mut Context<Self>, appearance: WindowAppearance) -> Self {
+        let preferences = theme::Preferences::load();
+        let ui = Ui {
+            dark: preferences.appearance.dark(appearance),
+        };
+        cx.set_global(ui);
         let mut manager = Self {
             discovery: Discovery::default(),
             selected_save: None,
@@ -213,9 +165,9 @@ impl Manager {
             plan: None,
             operation: None,
             activity_id: 0,
-            activity_log: std::collections::VecDeque::new(),
+            activity: crate::progress::Checklist::default(),
             avatars: BTreeMap::new(),
-            avatars_enabled: true,
+            avatars_enabled: preferences.avatars,
             settings_section: settings::Section::General,
             status: "Finding Uptime and your save library…".into(),
             error: false,
@@ -223,6 +175,12 @@ impl Manager {
             after_load_notice: None,
             focus: cx.focus_handle(),
             creator: creator::Creator::new(cx),
+            ui,
+            preferences,
+            applied_caption: None,
+            savegames_width: 300.,
+            snapshots_width: 300.,
+            resizing: None,
         };
         manager.refresh(cx);
         manager
@@ -238,7 +196,9 @@ impl Manager {
         self.plan = None;
         let task = cx.background_spawn(async move {
             drop(progress.try_send("Detecting Steam libraries, Uptime and saved snapshots".into()));
-            let result = discovery::detect();
+            let result = discovery::detect_with_progress(&|message| {
+                drop(progress.try_send(message.to_owned()));
+            });
             drop(progress.try_send(format!(
                 "Found {} snapshots and {} mod locations",
                 result.saves.len(),
@@ -294,12 +254,33 @@ impl Manager {
         let roots = self.discovery.mods.clone();
         let task = cx.background_spawn(async move {
             drop(progress.try_send("Reading saved mod registrations and world summary".into()));
+            crate::progress::phase(
+                &|message| {
+                    drop(progress.try_send(message.to_owned()));
+                },
+                "read",
+                "Reading saved registrations",
+            );
             let save = save::read(&path)?;
+            crate::progress::phase(
+                &|message| {
+                    drop(progress.try_send(message.to_owned()));
+                },
+                "scan",
+                "Scanning installed packages",
+            );
             let installed = packs::scan_roots_with_progress(&roots, &|message| {
                 drop(progress.try_send(message.to_owned()));
             });
             let mut blocks = BTreeMap::new();
             if let Ok(packs) = &installed {
+                crate::progress::phase(
+                    &|message| {
+                        drop(progress.try_send(message.to_owned()));
+                    },
+                    "references",
+                    "Checking saved equipment references",
+                );
                 for active in &save.active {
                     drop(progress.try_send(format!("Checking saved references: {}", active.id)));
                     let result = packs
@@ -525,23 +506,36 @@ impl Manager {
 
 mod creator;
 mod input;
+mod layout;
 mod library_view;
 mod loading;
 mod mod_cards;
 mod settings;
+mod theme;
 mod views;
 impl Render for Manager {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_theme(window, cx);
+        let ui = self.ui;
         div()
             .id("toolbox")
             .relative()
             .size_full()
             .flex()
             .flex_col()
-            .bg(rgb(BG))
-            .text_color(rgb(TEXT))
+            .bg(ui.rgb(SIDEBAR))
+            .text_color(ui.rgb(TEXT))
             .font_family("Segoe UI")
             .track_focus(&self.focus)
+            .on_mouse_move(cx.listener(Self::move_divider))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.finish_resize(cx)),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.finish_resize(cx)),
+            )
             .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
             .on_action(cx.listener(|this, _: &Preview, _, cx| {
                 if this.page == Page::ModManager {
@@ -590,19 +584,25 @@ pub fn run() -> Result<()> {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     window_min_size: Some(size(px(1120.), px(640.))),
                     titlebar: Some(TitlebarOptions {
-                        title: Some("NORYX Savegame Toolbox".into()),
+                        title: Some("NORYX | Uptime Tools".into()),
                         appears_transparent: false,
                         ..Default::default()
                     }),
                     is_movable: true,
                     is_minimizable: true,
                     is_resizable: true,
-                    app_id: Some("NORYX.SavegameToolbox".into()),
+                    app_id: Some("NORYX.UptimeTools".into()),
                     ..Default::default()
                 },
                 |window, cx| {
                     cx.new(|cx| {
-                        let view = Manager::new(cx);
+                        let view = Manager::new(cx, window.appearance());
+                        cx.observe_window_appearance(window, |this, window, cx| {
+                            this.applied_caption = None;
+                            this.sync_theme(window, cx);
+                            cx.notify();
+                        })
+                        .detach();
                         view.focus.focus(window);
                         view
                     })
@@ -610,7 +610,12 @@ pub fn run() -> Result<()> {
             );
             let configured = opened.and_then(|handle| {
                 handle
-                    .update(cx, |_, window, _| crate::native_window::configure(window))
+                    .update(cx, |this, window, cx| {
+                        crate::native_window::configure(window)?;
+                        this.applied_caption = None;
+                        this.sync_theme(window, cx);
+                        Ok(())
+                    })
                     .and_then(|value| value)
             });
             if let Err(failure) = configured {
