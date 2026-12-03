@@ -153,11 +153,11 @@ impl Manager {
             )
             .child(
                 self.ui
-                    .label(label, ACCENT_TEXT, 12.)
+                    .label(label, ACCENT_TEXT, noryx_ui::FONT_META)
                     .font_weight(FontWeight::MEDIUM),
             )
             .on_click(cx.listener(move |this, _, window, cx| {
-                if header && this.header_dragged {
+                if header && this.header.dragged {
                     return;
                 }
                 this.request_update(window, cx);
@@ -188,9 +188,12 @@ impl Manager {
                     .h(px(14.))
                     .flex()
                     .items_center()
-                    .child(self.ui.label("Update available", ACCENT_TEXT, 9.))
+                    .child(
+                        self.ui
+                            .label("Update available", ACCENT_TEXT, noryx_ui::FONT_SMALL),
+                    )
                     .on_click(cx.listener(|this, _, window, cx| {
-                        if !this.header_dragged {
+                        if !this.header.dragged {
                             this.request_update(window, cx);
                         }
                     })),

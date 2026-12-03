@@ -20,7 +20,7 @@ impl Manager {
             header = header
                 .child(
                     ui.meta(format!("MOD MANAGER  /  {}", entry.thread_name))
-                        .text_size(px(10.)),
+                        .text_size(px(noryx_ui::FONT_SMALL)),
                 )
                 .child(
                     div()
@@ -53,7 +53,7 @@ impl Manager {
                         .child(ui.meta(entry.scenario.clone()))
                         .child(ui.meta(format!("Map: {}", entry.site)))
                         .child(ui.meta(format!("Day {}", entry.day.unwrap_or(1))))
-                        .child(ui.label(money(cash), TEXT, 12.)),
+                        .child(ui.label(money(cash), TEXT, noryx_ui::FONT_META)),
                 );
         } else {
             header = header.child(ui.heading(
@@ -73,7 +73,7 @@ impl Manager {
             .flex_shrink_0()
             .when(self.error, |footer| {
                 footer.child(
-                    ui.label(self.status.clone(), 0xF59290, 11.)
+                    ui.label(self.status.clone(), 0xF59290, noryx_ui::FONT_SMALL)
                         .max_h(px(48.))
                         .overflow_hidden()
                         .mb_3(),
@@ -96,14 +96,14 @@ impl Manager {
                                         self.removals.len()
                                     ),
                                     TEXT,
-                                    12.,
+                                    noryx_ui::FONT_META,
                                 )
                                 .font_weight(FontWeight::SEMIBOLD),
                             )
                             .child(
                                 ui.meta("Automatic variant + verified backup")
                                     .mt_1()
-                                    .text_size(px(10.)),
+                                    .text_size(px(noryx_ui::FONT_SMALL)),
                             ),
                     )
                     .child(
@@ -156,47 +156,19 @@ impl Manager {
                 continue;
             }
             let selected = self.page == page;
-            navigation = navigation.child(
-                div()
-                    .id(id)
-                    .h(px(34.))
-                    .px_3()
-                    .rounded(px(4.))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .cursor_pointer()
-                    .bg(ui.rgb(if selected { SURFACE } else { SIDEBAR }))
-                    .map(|element| {
-                        motion::background(
-                            element,
-                            ui.rgb(if selected { SURFACE } else { SIDEBAR }),
-                            ui.rgb(SURFACE),
-                            0.,
-                        )
-                    })
-                    .child(
-                        svg()
-                            .path(icon)
-                            .size(px(14.))
-                            .text_color(ui.color(if selected { ACCENT_TEXT } else { MUTED })),
-                    )
-                    .child(
-                        ui.label(name, if selected { TEXT } else { MUTED }, 12.)
-                            .font_weight(FontWeight::MEDIUM),
-                    )
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        if this.is_busy() || this.header_dragged {
-                            return;
-                        }
-                        this.focus.focus(window);
-                        this.open_page(page);
-                        if page == Page::Sandbox && !this.creator.is_loaded() {
-                            this.load_sandbox_options(cx);
-                        }
-                        cx.notify();
-                    })),
-            );
+            navigation = navigation.child(ui.navigation_item(id, name, icon, selected).on_click(
+                cx.listener(move |this, _, window, cx| {
+                    if this.is_busy() || this.header.dragged {
+                        return;
+                    }
+                    this.focus.focus(window);
+                    this.open_page(page);
+                    if page == Page::Sandbox && !this.creator.is_loaded() {
+                        this.load_sandbox_options(cx);
+                    }
+                    cx.notify();
+                }),
+            ));
         }
         div()
             .h(px(HEADER_HEIGHT))
@@ -285,58 +257,6 @@ impl Manager {
                 )
                 .child(self.changes_footer(cx)),
         )
-    }
-}
-
-impl Ui {
-    pub(super) fn heading(
-        &self,
-        title: impl Into<SharedString>,
-        subtitle: impl Into<SharedString>,
-    ) -> Div {
-        let ui = *self;
-        div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(ui.label(title, TEXT, 20.).font_weight(FontWeight::SEMIBOLD))
-            .child(ui.label(subtitle, MUTED, 12.))
-    }
-    pub(super) fn section_title(&self, title: &str, count: usize, action: Option<Control>) -> Div {
-        let ui = *self;
-        ui.island()
-            .h(px(48.))
-            .px_4()
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .justify_between()
-            .child(
-                ui.label(SharedString::from(title.to_owned()), TEXT, 13.)
-                    .font_weight(FontWeight::SEMIBOLD),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(ui.label(count.to_string(), MUTED, 11.))
-                    .children(action),
-            )
-    }
-    pub(super) fn meta(&self, text: impl Into<SharedString>) -> Div {
-        let ui = *self;
-        ui.label(text, MUTED, 12.)
-    }
-    pub(super) fn column(&self, width: f32, id: &'static str) -> Stateful<Div> {
-        div()
-            .id(id)
-            .w(px(width))
-            .h_full()
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .gap_2()
     }
 }
 

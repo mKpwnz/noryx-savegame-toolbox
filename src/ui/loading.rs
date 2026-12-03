@@ -1,5 +1,7 @@
 use super::*;
-use std::time::Duration;
+
+mod timing;
+pub(super) use timing::{SNAPSHOT_MINIMUM_DISPLAY, present_snapshot};
 
 #[derive(Clone, Copy)]
 pub(super) enum Operation {
@@ -134,14 +136,22 @@ impl Manager {
         let mut changes = div().bg(ui.rgb(SURFACE)).rounded(px(4.));
         for id in self.additions.iter().take(5) {
             changes = changes.child(
-                ui.label(format!("+ {}", pretty_id(id)), 0x5BEBA3, 11.)
-                    .py_1(),
+                ui.label(
+                    format!("+ {}", pretty_id(id)),
+                    0x5BEBA3,
+                    noryx_ui::FONT_SMALL,
+                )
+                .py_1(),
             );
         }
         for id in self.removals.iter().take(5) {
             changes = changes.child(
-                ui.label(format!("− {}", pretty_id(id)), 0xF59290, 11.)
-                    .py_1(),
+                ui.label(
+                    format!("− {}", pretty_id(id)),
+                    0xF59290,
+                    noryx_ui::FONT_SMALL,
+                )
+                .py_1(),
             );
         }
         if self.additions.len() > 5 || self.removals.len() > 5 {
@@ -175,8 +185,8 @@ impl Manager {
             .flex()
             .flex_col()
             .gap_3()
-            .child(ui.label("SUMMARY", MUTED, 10.))
-            .child(ui.label(description, TEXT, 12.));
+            .child(ui.label("SUMMARY", MUTED, noryx_ui::FONT_SMALL))
+            .child(ui.label(description, TEXT, noryx_ui::FONT_META));
         if matches!(
             operation,
             Operation::Read | Operation::Review | Operation::Save
@@ -188,7 +198,7 @@ impl Manager {
         {
             summary = summary
                 .child(
-                    ui.label(save_name(entry), TEXT, 13.)
+                    ui.label(save_name(entry), TEXT, noryx_ui::FONT_BODY)
                         .font_weight(FontWeight::SEMIBOLD),
                 )
                 .child(ui.meta(format!("{} · {}", entry.thread_name, entry.site)));
@@ -202,7 +212,7 @@ impl Manager {
                         self.removals.len()
                     ),
                     TEXT,
-                    12.,
+                    noryx_ui::FONT_META,
                 ))
                 .child(self.planned_changes());
         }
@@ -216,7 +226,7 @@ impl Manager {
                     release.version
                 ),
                 TEXT,
-                13.,
+                noryx_ui::FONT_BODY,
             ));
         }
         summary
@@ -243,14 +253,14 @@ impl Manager {
                     .items_center()
                     .justify_between()
                     .mb_2()
-                    .child(ui.label("TO DO", MUTED, 10.))
+                    .child(ui.label("TO DO", MUTED, noryx_ui::FONT_SMALL))
                     .child(
                         ui.meta(format!(
                             "{} / {} complete",
                             self.activity.current,
                             self.activity.steps.len()
                         ))
-                        .text_size(px(10.)),
+                        .text_size(px(noryx_ui::FONT_SMALL)),
                     ),
             )
             .child(ui.checklist(&self.activity));
@@ -324,7 +334,7 @@ impl Manager {
                         } else {
                             "Existing saves preserved · Closes automatically when finished"
                         })
-                        .text_size(px(10.))
+                        .text_size(px(noryx_ui::FONT_SMALL))
                         .flex_shrink_0(),
                     ),
             )
@@ -332,19 +342,6 @@ impl Manager {
 }
 
 impl Ui {
-    pub(super) fn spinner(&self) -> Div {
-        let ui = *self;
-        let spinner = svg()
-            .path("spinner.svg")
-            .size(px(24.))
-            .text_color(ui.rgb(ACCENT))
-            .with_animation(
-                "loading-spinner",
-                Animation::new(Duration::from_secs(1)).repeat(),
-                |icon, phase| icon.with_transformation(Transformation::rotate(percentage(phase))),
-            );
-        div().size(px(24.)).child(spinner)
-    }
     pub(super) fn checklist(&self, plan: &crate::progress::Checklist) -> Div {
         let ui = *self;
         let mut activity = div().flex().flex_col().gap(px(2.));
@@ -376,14 +373,18 @@ impl Ui {
                             } else {
                                 MUTED
                             },
-                            12.,
+                            noryx_ui::FONT_META,
                         )
                         .w(px(16.)),
                     )
                     .child(
-                        ui.label(*title, if current { TEXT } else { MUTED }, 12.)
-                            .flex_1()
-                            .min_w_0(),
+                        ui.label(
+                            *title,
+                            if current { TEXT } else { MUTED },
+                            noryx_ui::FONT_META,
+                        )
+                        .flex_1()
+                        .min_w_0(),
                     ),
             );
         }
@@ -393,8 +394,11 @@ impl Ui {
                 .p_2()
                 .rounded(px(4.))
                 .bg(ui.rgb(BG))
-                .child(ui.label("CURRENT ACTIVITY", MUTED, 10.))
-                .child(ui.label(plan.detail.clone(), TEXT, 12.).mt_1()),
+                .child(ui.label("CURRENT ACTIVITY", MUTED, noryx_ui::FONT_SMALL))
+                .child(
+                    ui.label(plan.detail.clone(), TEXT, noryx_ui::FONT_META)
+                        .mt_1(),
+                ),
         );
         activity
     }

@@ -79,16 +79,19 @@ try {
     }
     [Environment]::SetEnvironmentVariable('NORYX_NOTICES_FILE', $noticePath, 'Process')
     if (-not $SkipChecks) {
-        & cargo fmt --check
+        & cargo fmt --all --check
         if ($LASTEXITCODE -ne 0) { throw 'Formatting failed.' }
-        & cargo clippy --all-targets --locked -- -D warnings
+        & cargo clippy --workspace --all-targets --locked -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy failed.' }
-        & cargo test --locked
+        & cargo test --workspace --locked
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
     }
     Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
     & cargo build --release --locked
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+    Preserve-LockedExecutable 'target/release/noryx-component-lab.exe'
+    & cargo build -p noryx-component-lab --release --locked
+    if ($LASTEXITCODE -ne 0) { throw 'Component Lab release build failed.' }
     $assetOutput = Join-Path $PSScriptRoot 'target/asset-verification.json'
     $assetError = Join-Path $PSScriptRoot 'target/asset-verification.stderr.txt'
     $assetProcess = Start-Process -FilePath (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe') -ArgumentList '--verify-assets' -WindowStyle Hidden -RedirectStandardOutput $assetOutput -RedirectStandardError $assetError -PassThru

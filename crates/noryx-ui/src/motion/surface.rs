@@ -8,17 +8,18 @@ struct State {
     hovered: bool,
 }
 
-pub(crate) struct Control {
+pub struct Control {
     element: Option<Stateful<Div>>,
     id: ElementId,
     base: Hsla,
     hover: Hsla,
     border: bool,
+    forced_hover: bool,
     #[cfg(all(test, target_os = "linux"))]
     probe: Option<Rc<RefCell<Probe>>>,
 }
 impl Control {
-    pub(super) fn new(element: Stateful<Div>, base: Hsla, hover: Hsla, border: bool) -> Self {
+    pub fn new(element: Stateful<Div>, base: Hsla, hover: Hsla, border: bool) -> Self {
         let id = Element::id(&element).expect("Controls require stable IDs");
         Self {
             id,
@@ -26,9 +27,15 @@ impl Control {
             base,
             hover,
             border,
+            forced_hover: false,
             #[cfg(all(test, target_os = "linux"))]
             probe: None,
         }
+    }
+    /// Freeze the actual hover rendering for component-state galleries.
+    pub fn preview_hover(mut self) -> Self {
+        self.forced_hover = true;
+        self
     }
     fn root(&mut self) -> &mut Stateful<Div> {
         self.element
@@ -93,9 +100,11 @@ impl Element for Control {
                 }))
             });
             let (amount, active) = state.borrow().tween.value(now);
-            if active && state.borrow().tween.from != state.borrow().tween.to {
+            if !self.forced_hover && active && state.borrow().tween.from != state.borrow().tween.to
+            {
                 window.request_animation_frame();
             }
+            let amount = if self.forced_hover { 1. } else { amount };
             let color = self.base.blend(self.hover.opacity(amount));
             #[cfg(all(test, target_os = "linux"))]
             if let Some(probe) = &self.probe {

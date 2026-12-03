@@ -1,25 +1,6 @@
 use super::*;
 
-#[derive(Clone, Copy)]
-pub(super) enum Tone {
-    Neutral,
-    Primary,
-    Success,
-    Warning,
-    Removal,
-}
-
-impl Tone {
-    pub(super) fn colors(self) -> (u32, u32) {
-        match self {
-            Self::Neutral => (0x2C2C32, MUTED),
-            Self::Primary => (ACCENT, 0xFFFFFF),
-            Self::Success => (0x06351D, 0x5BEBA3),
-            Self::Warning => (0x352700, 0xFFDB7E),
-            Self::Removal => (0x400706, 0xF59290),
-        }
-    }
-}
+pub(super) use noryx_ui::Tone;
 
 fn list(id: &'static str) -> Stateful<Div> {
     div()
@@ -42,7 +23,6 @@ impl Manager {
         action: Control,
     ) -> Div {
         let ui = self.ui;
-        let (_, foreground) = tone.colors();
         let image = self.avatars_enabled.then(|| self.avatars.get(id)).flatten();
         let avatar = if let Some(path) = image {
             img(path.clone())
@@ -54,90 +34,7 @@ impl Manager {
         } else {
             ui.fallback().into_any_element()
         };
-        div()
-            .w_full()
-            .min_w_0()
-            .p_3()
-            .rounded(px(4.))
-            .bg(ui.rgb(match tone {
-                Tone::Success => 0x042113,
-                Tone::Removal => 0x290404,
-                _ => SURFACE,
-            }))
-            .flex_shrink_0()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .child(div().size(px(44.)).flex_shrink_0().child(avatar))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                ui.label(pretty_id(id), TEXT, 14.)
-                                    .w_full()
-                                    .whitespace_normal()
-                                    .font_weight(FontWeight::SEMIBOLD),
-                            )
-                            .child(ui.label(format!("Version {version}"), MUTED, 12.).mt_1()),
-                    )
-                    .child(action.flex_shrink_0()),
-            )
-            .child({
-                let (state, explanation, status_tone) =
-                    if let Some(text) = note.strip_prefix("In use · ") {
-                        ("In use", text, Tone::Warning)
-                    } else if let Some(text) = note.strip_prefix("Unused hardware · ") {
-                        ("Unused hardware", text, Tone::Neutral)
-                    } else if matches!(tone, Tone::Success) {
-                        ("Pending addition", note.as_str(), Tone::Success)
-                    } else if matches!(tone, Tone::Removal) {
-                        ("Pending removal", note.as_str(), Tone::Removal)
-                    } else {
-                        ("", note.as_str(), Tone::Neutral)
-                    };
-                let (background, text) = status_tone.colors();
-                div()
-                    .w_full()
-                    .min_w_0()
-                    .mt_3()
-                    .flex()
-                    .flex_wrap()
-                    .items_start()
-                    .gap_2()
-                    .when(!state.is_empty(), |row| {
-                        row.child(
-                            div()
-                                .px_2()
-                                .h(px(24.))
-                                .line_height(px(24.))
-                                .flex_shrink_0()
-                                .rounded(px(4.))
-                                .bg(ui.rgb(background))
-                                .child(ui.label(state, text, 12.).font_weight(FontWeight::MEDIUM)),
-                        )
-                    })
-                    .when(explanation != state, |row| {
-                        row.child(
-                            ui.label(
-                                explanation.to_owned(),
-                                if matches!(tone, Tone::Success | Tone::Removal) {
-                                    foreground
-                                } else {
-                                    MUTED
-                                },
-                                12.,
-                            )
-                            .line_height(px(24.))
-                            .flex_1()
-                            .min_w(px(140.))
-                            .max_w_full()
-                            .whitespace_normal(),
-                        )
-                    })
-            })
+        ui.0.mod_card(pretty_id(id), version, note, tone, action, avatar)
     }
 
     fn installed_card(&self, pack: &Pack, existing: bool, cx: &Context<Self>) -> Div {
@@ -287,88 +184,5 @@ impl Manager {
             "Current registrations and planned changes",
             self.scroller(scrollbars::Area::Registered, list, cx),
         )
-    }
-}
-
-impl Ui {
-    pub(super) fn action(&self, id: String, text: &str, tone: Tone, enabled: bool) -> Control {
-        let ui = *self;
-        let (background, foreground) = tone.colors();
-        div()
-            .id(SharedString::from(id))
-            .h(px(CONTROL_HEIGHT))
-            .px_3()
-            .rounded(px(4.))
-            .flex()
-            .items_center()
-            .justify_center()
-            .text_size(px(12.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .bg(ui.rgb(background))
-            .text_color(ui.color(if matches!(tone, Tone::Primary) && ui.dark {
-                SIDEBAR
-            } else {
-                foreground
-            }))
-            .when(enabled, |button| button.cursor_pointer())
-            .map(|element| {
-                let base = ui.rgb(background);
-                motion::background(
-                    element,
-                    base,
-                    if enabled {
-                        base.blend(ui.rgb(TEXT).opacity(0.08))
-                    } else {
-                        base
-                    },
-                    0.,
-                )
-            })
-            .child(SharedString::from(text.to_owned()))
-    }
-    pub(super) fn fallback(&self) -> Div {
-        let ui = *self;
-        div()
-            .size(px(44.))
-            .rounded(px(4.))
-            .bg(ui.rgb(0x2C2C32))
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(
-                svg()
-                    .path("mods.svg")
-                    .size(px(21.))
-                    .text_color(ui.color(MUTED)),
-            )
-    }
-    pub(super) fn panel(&self, title: &str, count: usize, subtitle: &str, list: Div) -> Div {
-        let ui = *self;
-        div()
-            .flex_1()
-            .min_w_0()
-            .min_h_0()
-            .flex()
-            .flex_col()
-            .child(
-                div()
-                    .px_1()
-                    .pb_3()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        ui.label(SharedString::from(title.to_owned()), TEXT, 14.)
-                            .font_weight(FontWeight::SEMIBOLD),
-                    )
-                    .child(ui.badge(count.to_string(), false)),
-            )
-            .child(
-                ui.meta(SharedString::from(subtitle.to_owned()))
-                    .px_1()
-                    .pb_4()
-                    .text_size(px(12.)),
-            )
-            .child(list)
     }
 }

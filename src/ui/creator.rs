@@ -223,7 +223,7 @@ impl Manager {
                     .items_center()
                     .justify_between()
                     .child(
-                        ui.label("Maps", TEXT, 13.)
+                        ui.label("Maps", TEXT, noryx_ui::FONT_BODY)
                             .font_weight(FontWeight::SEMIBOLD),
                     )
                     .child(
@@ -295,7 +295,7 @@ impl Manager {
                             edd.starting_line, edd.starting_gbps
                         ),
                         TEXT,
-                        13.,
+                        noryx_ui::FONT_BODY,
                     )
                     .font_weight(FontWeight::SEMIBOLD),
                 )
@@ -304,7 +304,7 @@ impl Manager {
                         .mt_2(),
                 )
                 .child(
-                    ui.label("Available line upgrades", TEXT, 12.)
+                    ui.label("Available line upgrades", TEXT, noryx_ui::FONT_META)
                         .mt_4()
                         .font_weight(FontWeight::MEDIUM),
                 );
@@ -352,7 +352,7 @@ impl Manager {
                 ui.label(
                     "Your new sandbox is available in Mod manager and in Uptime's save list.",
                     0x5BEBA3,
-                    12.,
+                    noryx_ui::FONT_META,
                 )
                 .mt_5(),
             );
@@ -396,7 +396,7 @@ impl Manager {
                         ui.label(
                             self.status.clone(),
                             if self.error { 0xF59290 } else { MUTED },
-                            11.,
+                            noryx_ui::FONT_SMALL,
                         )
                         .flex_1()
                         .min_w_0(),
@@ -438,42 +438,6 @@ impl Manager {
             .gap_2()
             .child(self.creator_maps(cx))
             .child(workspace)
-    }
-}
-
-impl Ui {
-    pub(super) fn choice(
-        &self,
-        id: String,
-        title: String,
-        description: String,
-        selected: bool,
-    ) -> Control {
-        let ui = *self;
-        ui.selection(SharedString::from(id), selected)
-            .p_4()
-            .w(px(210.))
-            .child(
-                ui.label(title, if selected { ACCENT_TEXT } else { TEXT }, 13.)
-                    .font_weight(FontWeight::SEMIBOLD),
-            )
-            .child(ui.meta(description).mt_2().text_size(px(11.)))
-    }
-    pub(super) fn input_field(&self, title: &str, hint: &str, field: Entity<TextInput>) -> Div {
-        let ui = *self;
-        div()
-            .flex_1()
-            .min_w_0()
-            .child(
-                ui.label(SharedString::from(title.to_owned()), TEXT, 12.)
-                    .font_weight(FontWeight::MEDIUM),
-            )
-            .child(div().mt_2().child(field))
-            .child(
-                ui.meta(SharedString::from(hint.to_owned()))
-                    .mt_2()
-                    .text_size(px(10.)),
-            )
     }
 }
 

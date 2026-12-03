@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) const SIDEBAR_WIDTH: f32 = 300.;
+pub(super) const SIDEBAR_WIDTH: f32 = noryx_ui::SIDEBAR_WIDTH;
 pub(super) const LIBRARY_HEADER_WIDTH: f32 = SIDEBAR_WIDTH + 8.;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
@@ -27,9 +27,9 @@ impl Manager {
 
     pub(super) fn sync_theme(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let dark = self.preferences.appearance.dark(window.appearance());
-        if dark != self.ui.dark {
-            self.ui = Ui { dark };
-            cx.set_global(self.ui);
+        if dark != self.ui.dark || self.ui.typography != noryx_ui::Typography::Exo2 {
+            self.ui = Ui(noryx_ui::Theme::new(dark, noryx_ui::Accent::Blue));
+            self.ui.install(cx);
         }
         if self.applied_caption != Some(dark) {
             // Color attributes are optional on older Windows; native controls remain OS-owned.
@@ -101,24 +101,10 @@ impl Manager {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if event.button != MouseButton::Left
-            || !header_drag_point(event.position, window.viewport_size().width / px(1.))
-        {
-            return;
-        }
-        self.header_dragged = false;
-        if event.click_count > 0 && event.click_count.is_multiple_of(2) {
-            self.header_press = None;
-            self.header_dragged = true;
-            if let Err(error) = crate::native_window::request_action(
-                window,
-                crate::native_window::Action::ToggleMaximize,
-            ) {
-                self.fail(error);
-            }
-            cx.stop_propagation();
-        } else {
-            self.header_press = Some(event.position);
+        match self.header.press(event, window) {
+            Ok(true) => cx.stop_propagation(),
+            Ok(false) => {}
+            Err(error) => self.fail(error),
         }
     }
     pub(super) fn move_header(
@@ -127,33 +113,16 @@ impl Manager {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(origin) = self.header_press else {
-            return;
-        };
-        if event.pressed_button != Some(MouseButton::Left) {
-            self.header_press = None;
-            return;
+        match self.header.move_pointer(event, window) {
+            Ok(true) => cx.stop_propagation(),
+            Ok(false) => {}
+            Err(error) => self.fail(error),
         }
-        let delta = event.position - origin;
-        if (delta.x / px(1.)).powi(2) + (delta.y / px(1.)).powi(2) < 16. {
-            return;
-        }
-        self.header_press = None;
-        self.header_dragged = true;
-        if let Err(error) = crate::native_window::request_move(window) {
-            self.fail(error);
-        }
-        cx.stop_propagation();
     }
 }
-
-/// All header whitespace and content are draggable; caption buttons are click targets.
-pub(super) fn header_drag_point(point: Point<Pixels>, width: f32) -> bool {
-    let (x, y) = (point.x / px(1.), point.y / px(1.));
-    width.is_finite()
-        && (0. ..width).contains(&x)
-        && (0. ..HEADER_HEIGHT).contains(&y)
-        && !(x >= width - 138. && y < 32.)
+#[cfg(test)]
+fn header_drag_point(point: Point<Pixels>, width: f32) -> bool {
+    noryx_ui::header::HeaderGesture::hit_test(point, width)
 }
 
 #[cfg(test)]

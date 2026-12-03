@@ -28,6 +28,10 @@ use std::path::Path;
 
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        #[cfg(windows)]
+        Some("--ui-layout-check") if args.len() == 2 => {
+            ui::run_layout_check(args[1].clone().into())?
+        }
         Some("--licenses") if args.len() == 1 => println!("{}", licensing::NOTICES),
         Some("--check-update") if args.len() == 1 => {
             println!("{}", serde_json::to_string_pretty(&update::check()?)?)

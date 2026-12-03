@@ -1,11 +1,11 @@
 //! Ease discrete wheel steps; preserve native precise scrolling and direct thumb dragging.
 use super::{Area, ScrollState};
-use crate::ui::motion;
+use crate::motion;
 use gpui::*;
 use std::time::Instant;
 
 impl ScrollState {
-    pub(super) fn smooth(&self, area: Area, hitbox: Hitbox, window: &mut Window) {
+    pub(crate) fn smooth(&self, area: Area, hitbox: Hitbox, window: &mut Window) {
         let wheel = self.clone();
         let line_height = window.line_height();
         window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {

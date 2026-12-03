@@ -2,10 +2,10 @@
 use super::*;
 const DURATION: Duration = Duration::from_millis(220);
 
-pub(in crate::ui) fn active(start: Option<Instant>) -> bool {
+pub fn active(start: Option<Instant>) -> bool {
     start.is_some_and(|start| start.elapsed() < DURATION)
 }
-pub(in crate::ui) fn crossfade(
+pub fn crossfade(
     old: Option<AnyElement>,
     new: AnyElement,
     start: Option<Instant>,

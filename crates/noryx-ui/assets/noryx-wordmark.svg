@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="494" height="176" viewBox="0 0 494 176" role="img" aria-labelledby="title description">
+  <title id="title">NORYX Systems — Wordmark</title>
+  <desc id="description">NORYX Systems. Transparent background. Cyan #08D3E7, ivory #F3F1E7. All artwork and lettering are editable vector paths; no fonts or raster images are required.</desc>
+  <g transform="translate(-66 -527.5)">
+  <g id="wordmark" fill="#F3F1E7" fill-rule="evenodd" aria-label="NORYX SYSTEMS">
+    <path id="noryx-lettering" d="M98 560 H117 L158 598 V560 H177 V621 H158 L117 583 V621 H98 Z
+M209 560 H255 C265 560 273 568 273 578 V603 C273 613 265 621 255 621 H209 C199 621 191 613 191 603 V578 C191 568 199 560 209 560 Z
+M214 575 C211 575 210 576 210 579 V602 C210 605 211 606 214 606 H250 C253 606 254 605 254 602 V579 C254 576 253 575 250 575 Z
+M287 560 H339 C351 560 359 567 359 579 V582 C359 593 354 600 342 601 L361 621 H339 L321 602 H305 V621 H287 Z
+M305 574 V588 H336 Q342 588 342 582 V580 Q342 574 336 574 Z
+M361 560 H384 L403 582 L422 560 H445 L412 597 V621 H394 V597 Z
+M445 560 H469 L486 579 L503 560 H527 L498 590 L527 621 H503 L485 602 L468 621 H444 L474 590 Z"/>
+    <g id="systems-lettering"><path id="systems-1" transform="translate(157 645.5)" d="M5 0 H15 Q20 0 20 5 V7 H16 V5 Q16 4 15 4 H5 Q4 4 4 5 V9 Q4 10 5 10 H15 Q20 10 20 15 V20 Q20 25 15 25 H5 Q0 25 0 20 V18 H4 V20 Q4 21 5 21 H15 Q16 21 16 20 V15 Q16 14 15 14 H5 Q0 14 0 9 V5 Q0 0 5 0 Z"/>
+    <path id="systems-2" transform="translate(205 645.5)" d="M0 0 H4.8 L11.5 10.3 L18.2 0 H23 L13.5 14.2 V25 H9.5 V14.2 Z"/>
+    <path id="systems-3" transform="translate(253 645.5)" d="M5 0 H15 Q20 0 20 5 V7 H16 V5 Q16 4 15 4 H5 Q4 4 4 5 V9 Q4 10 5 10 H15 Q20 10 20 15 V20 Q20 25 15 25 H5 Q0 25 0 20 V18 H4 V20 Q4 21 5 21 H15 Q16 21 16 20 V15 Q16 14 15 14 H5 Q0 14 0 9 V5 Q0 0 5 0 Z"/>
+    <path id="systems-4" transform="translate(301 645.5)" d="M0 0 H20 V4 H12 V25 H8 V4 H0 Z"/>
+    <path id="systems-5" transform="translate(349 645.5)" d="M0 0 H18 V4 H4 V10.5 H16 V14.5 H4 V21 H18 V25 H0 Z"/>
+    <path id="systems-6" transform="translate(397 645.5)" d="M0 0 H5 L12.5 19 L20 0 H25 V25 H21 V6 L14 25 H11 L4 6 V25 H0 Z"/>
+    <path id="systems-7" transform="translate(455 645.5)" d="M5 0 H15 Q20 0 20 5 V7 H16 V5 Q16 4 15 4 H5 Q4 4 4 5 V9 Q4 10 5 10 H15 Q20 10 20 15 V20 Q20 25 15 25 H5 Q0 25 0 20 V18 H4 V20 Q4 21 5 21 H15 Q16 21 16 20 V15 Q16 14 15 14 H5 Q0 14 0 9 V5 Q0 0 5 0 Z"/></g>
+  </g>
+  </g>
+</svg>

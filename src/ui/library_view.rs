@@ -92,11 +92,12 @@ impl Manager {
             let id = group.id.clone();
             let selected = self.selected_run.as_ref() == Some(&id);
             list = list.child(
-                ui.selection(SharedString::from(format!("group-{id}")), selected)
-                    .p_3()
-                    .flex_shrink_0()
-                    .child(ui.run_summary(group, selected))
-                    .on_click(cx.listener(move |this, _, _, cx| this.select_group(id.clone(), cx))),
+                ui.entry_card(
+                    SharedString::from(format!("group-{id}")),
+                    &run_entry(group),
+                    selected,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| this.select_group(id.clone(), cx))),
             );
         }
         if groups.is_empty() {
@@ -136,38 +137,28 @@ impl Manager {
         for (index, entry) in &entries {
             let selected = self.selected_save.as_ref() == Some(&entry.path);
             let path = entry.path.clone();
+            let card = noryx_ui::EntryCard {
+                kind: noryx_ui::EntryKind::Snapshot,
+                corner_badge: Some(format!("Day {}", entry.day.unwrap_or(1)).into()),
+                title: save_name(entry).into(),
+                subtitle: entry.scenario.clone().into(),
+                detail: None,
+                balance: money(entry.cash).into(),
+                badge: library::snapshot_status(
+                    library::snapshot_kind(entry),
+                    entry.modded,
+                    self.mod_status_pending.contains(&entry.path),
+                )
+                .into(),
+                badge_accent: entry.modded == Some(true),
+            };
             list = list.child(
-                ui.selection(SharedString::from(format!("snapshot-{index}")), selected)
-                    .p_3()
-                    .flex_shrink_0()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                ui.label(
-                                    save_name(entry),
-                                    if selected { ACCENT_TEXT } else { TEXT },
-                                    12.,
-                                )
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .flex_1()
-                                .min_w_0(),
-                            )
-                            .child(ui.snapshot_badge(
-                                library::snapshot_kind(entry),
-                                entry.modded,
-                                self.mod_status_pending.contains(&entry.path),
-                            )),
-                    )
-                    .child(ui.meta(entry.scenario.clone()).mt_2())
-                    .child(
-                        ui.meta(format!("{} · Day {}", entry.site, entry.day.unwrap_or(1)))
-                            .mt_1(),
-                    )
-                    .child(ui.label(money(entry.cash), TEXT, 12.).mt_2())
-                    .on_click(cx.listener(move |this, _, _, cx| this.select(path.clone(), cx))),
+                ui.entry_card(
+                    SharedString::from(format!("snapshot-{index}")),
+                    &card,
+                    selected,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| this.select(path.clone(), cx))),
             );
         }
         ui.column(layout::SIDEBAR_WIDTH, "snapshots-panel")
@@ -188,10 +179,15 @@ impl Manager {
         let group = library::groups(&self.discovery.saves)
             .into_iter()
             .find(|group| Some(&group.id) == self.selected_run.as_ref());
-        ui.island().p_3().flex_shrink_0().child(match group {
-            Some(group) => ui.run_summary(&group, false),
-            None => ui.meta("Savegame details unavailable."),
-        })
+        ui.island()
+            .flex()
+            .flex_col()
+            .p_3()
+            .flex_shrink_0()
+            .child(match group {
+                Some(group) => ui.run_summary(&group, false),
+                None => ui.meta("Savegame details unavailable."),
+            })
     }
 
     fn library_back_button(&self, cx: &Context<Self>) -> Control {
@@ -222,42 +218,51 @@ impl Manager {
             .cursor_pointer()
             .map(|element| motion::background(element, ui.rgb(SIDEBAR), ui.rgb(SURFACE), 0.))
             .child(arrow)
-            .child(ui.label("Back to savegames", MUTED, 12.))
+            .child(ui.label("Back to savegames", MUTED, noryx_ui::FONT_META))
             .on_click(cx.listener(|this, _, _, cx| {
-                this.browse_library(layout::LibraryPage::Savegames, cx);
+                this.leave_savegame(cx);
             }))
     }
 }
 
+fn run_entry(group: &library::RunGroup) -> noryx_ui::EntryCard {
+    noryx_ui::EntryCard {
+        kind: noryx_ui::EntryKind::Savegame,
+        corner_badge: None,
+        title: group.name.clone().into(),
+        subtitle: group.scenario.clone().into(),
+        detail: Some(group.site.clone().into()),
+        balance: money(group.cash).into(),
+        badge: group.count.to_string().into(),
+        badge_accent: false,
+    }
+}
 impl Ui {
     fn run_summary(&self, group: &library::RunGroup, selected: bool) -> Div {
-        div()
-            .w_full()
-            .min_w_0()
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .items_start()
-                    .child(
-                        self.label(
-                            group.name.clone(),
-                            if selected { ACCENT_TEXT } else { TEXT },
-                            12.,
-                        )
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .flex_1()
-                        .min_w_0()
-                        .whitespace_normal(),
-                    )
-                    .child(self.badge(group.count.to_string(), false).flex_shrink_0()),
-            )
-            .child(
-                self.meta(format!("{} \u{00b7} {}", group.scenario, group.site))
-                    .w_full()
-                    .whitespace_normal()
-                    .mt_2(),
-            )
-            .child(self.meta(money(group.cash)).mt_1())
+        self.entry_summary(&run_entry(group), selected)
+    }
+}
+
+impl Manager {
+    pub(super) fn leave_savegame(&mut self, cx: &mut Context<Self>) {
+        if self.is_busy() {
+            return;
+        }
+        self.selected_run = None;
+        self.selected_save = None;
+        self.loaded = None;
+        self.installed.clear();
+        self.additions.clear();
+        self.removals.clear();
+        self.removal_blocks.clear();
+        self.plan = None;
+        self.mod_status_generation = self.mod_status_generation.wrapping_add(1);
+        self.mod_status_pending.clear();
+        self.library_page = layout::LibraryPage::Savegames;
+        self.previous_library = None;
+        self.library_started = None;
+        self.status = "Choose a savegame to view its snapshots.".into();
+        self.error = false;
+        cx.notify();
     }
 }

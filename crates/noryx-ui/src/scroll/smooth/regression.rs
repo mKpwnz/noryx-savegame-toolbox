@@ -1,5 +1,5 @@
 //! Exercise real GPUI wheel dispatch on its in-memory platform, without game data or a desktop.
-use crate::ui::scrollbars::{Area, ScrollState};
+use crate::scroll::{Area, ScrollState};
 use gpui::{
     Context, HitboxBehavior, Modifiers, Render, ScrollDelta, ScrollWheelEvent, TestAppContext,
     Window, canvas, div, point, prelude::*, px, size,

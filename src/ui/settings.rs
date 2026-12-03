@@ -24,7 +24,7 @@ impl Manager {
         let ui = self.ui;
         let appearance = self.select_button(select::Target::Appearance, cx);
         div()
-            .child(ui.label("PREFERENCES", MUTED, 11.).mb_3())
+            .child(ui.label("PREFERENCES", MUTED, noryx_ui::FONT_SMALL).mb_3())
             .child(ui.row(
                 "Appearance",
                 "System follows the light or dark preference of your device.",
@@ -34,28 +34,22 @@ impl Manager {
                 ui.row(
                     "Workshop previews",
                     "Display cached Steam Workshop images beside mods.",
-                    ui.button(
-                        "toggle-avatars",
-                        if self.avatars_enabled { "On" } else { "Off" },
-                        self.avatars_enabled,
-                        !self.is_busy(),
-                    )
-                    .h(px(32.))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if this.is_busy() {
-                            return;
-                        }
-                        this.avatars_enabled = !this.avatars_enabled;
-                        this.remember_preferences();
-                        if this.avatars_enabled {
-                            this.load_avatars(cx);
-                        }
-                        cx.notify();
-                    })),
+                    ui.switch("toggle-avatars", self.avatars_enabled, !self.is_busy())
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            if this.is_busy() {
+                                return;
+                            }
+                            this.avatars_enabled = !this.avatars_enabled;
+                            this.remember_preferences();
+                            if this.avatars_enabled {
+                                this.load_avatars(cx);
+                            }
+                            cx.notify();
+                        })),
                 ),
             )
             .child(
-                ui.label("INFORMATION · READ ONLY", MUTED, 11.)
+                ui.label("INFORMATION · READ ONLY", MUTED, noryx_ui::FONT_SMALL)
                     .mt_6()
                     .mb_3(),
             )
@@ -69,7 +63,7 @@ impl Manager {
             .game
             .as_ref()
             .map_or_else(|| "Not detected".into(), |path| path.display().to_string());
-        let mut content = div().child(
+        let mut content = div().flex().flex_col().gap_2().child(
             ui.row(
                 "Uptime installation",
                 game,
@@ -80,14 +74,18 @@ impl Manager {
                             this.choose_folder(true, cx);
                         }
                     })),
-            ),
+            )
+            .mb_0(),
         );
         for path in self.discovery.mods.iter().take(16) {
-            content = content.child(ui.row(
-                "Mod search location",
-                path.display().to_string(),
-                ui.read_only("Detected"),
-            ));
+            content = content.child(
+                ui.row(
+                    "Mod search location",
+                    path.display().to_string(),
+                    ui.read_only("Detected"),
+                )
+                .mb_0(),
+            );
         }
         content.child(
             div()
@@ -232,57 +230,6 @@ impl Manager {
                 .rounded(px(8.))
                 .bg(ui.rgb(BG)),
             )
-    }
-}
-
-impl Ui {
-    pub(super) fn row(
-        &self,
-        title: &str,
-        description: impl Into<SharedString>,
-        control: impl IntoElement,
-    ) -> Div {
-        let ui = *self;
-        div()
-            .p_4()
-            .mb_2()
-            .rounded(px(4.))
-            .bg(ui.rgb(SURFACE))
-            .flex()
-            .items_center()
-            .gap_6()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(
-                        ui.label(SharedString::from(title.to_owned()), TEXT, 13.)
-                            .font_weight(FontWeight::MEDIUM),
-                    )
-                    .child(ui.meta(description).mt_2()),
-            )
-            .child(control)
-    }
-}
-
-impl Ui {
-    fn read_only(&self, value: impl Into<SharedString>) -> Div {
-        div()
-            .flex()
-            .flex_col()
-            .items_end()
-            .gap_1()
-            .max_w(px(360.))
-            .child(self.label(value, TEXT, 13.))
-            .child(self.label("Read only", MUTED, 11.))
-    }
-    pub(super) fn info_row(
-        &self,
-        title: &str,
-        description: impl Into<SharedString>,
-        value: impl Into<SharedString>,
-    ) -> Div {
-        self.row(title, description, self.read_only(value))
     }
 }
 

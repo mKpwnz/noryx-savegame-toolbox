@@ -1,3 +1,9 @@
+[workspace]
+members = ["crates/noryx-ui", "apps/noryx-component-lab"]
+default-members = ["."]
+exclude = ["tools/notices"]
+resolver = "3"
+
 [package]
 name = "noryx-uptime-tools"
 version = "0.1.1"
@@ -14,6 +20,7 @@ default = []
 preview-tools = []
 
 [dependencies]
+noryx-ui = { path = "crates/noryx-ui" }
 anyhow = "1.0.105"
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
 rmp = "0.8.15"
