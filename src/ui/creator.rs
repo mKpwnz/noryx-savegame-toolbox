@@ -174,28 +174,72 @@ impl Manager {
         cx.notify();
     }
 
+    fn creator_maps(&self, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
+        let mut maps = div().id("sandbox-maps-scroll").overflow_y_scroll().p_2();
+        if let Some(options) = &self.creator.options {
+            for (index, site) in options.sites.iter().enumerate().take(32) {
+                let id = site.id.clone();
+                let edd = site.default_edd.clone();
+                maps = maps.child(
+                    ui.choice(
+                        format!("sandbox-map-{index}"),
+                        site.name.clone(),
+                        format!("Default: {}", site.default_edd),
+                        self.creator.site == site.id,
+                    )
+                    .w_full()
+                    .mb_2()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if !this.is_busy() {
+                            this.creator.site = id.clone();
+                            this.creator.edd = edd.clone();
+                            this.creator.created = None;
+                            cx.notify();
+                        }
+                    })),
+                );
+            }
+        } else {
+            maps = maps.child(ui.meta("Read native options to choose a map.").p_3());
+        }
+        div()
+            .w(px(self.savegames_width))
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                ui.island()
+                    .px_4()
+                    .h(px(48.))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        ui.label("Maps", TEXT, 13.)
+                            .font_weight(FontWeight::SEMIBOLD),
+                    )
+                    .child(
+                        ui.meta(
+                            self.creator
+                                .options
+                                .as_ref()
+                                .map_or(0, |o| o.sites.len())
+                                .to_string(),
+                        ),
+                    ),
+            )
+            .child(
+                self.scroller(scrollbars::Area::Maps, maps, cx)
+                    .rounded(px(8.))
+                    .bg(ui.rgb(BG)),
+            )
+    }
+
     fn creator_options(&self, options: &sandbox::Options, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut maps = div().flex().flex_wrap().gap_3();
-        for (index, site) in options.sites.iter().enumerate().take(32) {
-            let id = site.id.clone();
-            let edd = site.default_edd.clone();
-            maps = maps.child(
-                ui.choice(
-                    format!("sandbox-map-{index}"),
-                    site.name.clone(),
-                    format!("Default: {}", site.default_edd),
-                    self.creator.site == site.id,
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    if !this.is_busy() {
-                        this.creator.site = id.clone();
-                        this.creator.edd = edd.clone();
-                        cx.notify();
-                    }
-                })),
-            );
-        }
         let mut edds = div().id("edd-row").flex().gap_2().overflow_x_scroll();
         for (index, edd) in options.edds.iter().enumerate().take(32) {
             let name = edd.name.clone();
@@ -269,16 +313,16 @@ impl Manager {
                 );
             }
         }
-        div().child(ui.label("Map", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mb_3()).child(maps)
-            .child(div().mt_6().flex().gap_4()
+        div().tab_group()
+            .child(div().flex().gap_4()
                 .child(ui.input_field("Save title", "A new run is created; existing worlds are untouched.", self.creator.title.clone()))
                 .child(ui.input_field("Starting cash (USD)", "0–1000000000 · use digits and an optional decimal point", self.creator.cash.clone()))
                 .child(ui.input_field("Seed", "Use the same seed for repeatable starts.", self.creator.seed.clone())))
-            .child(ui.label("EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3()).child(self.scroller(scrollbars::Area::Edds, edds, cx))
+            .child(ui.label("EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3())
+            .child(self.scroller(scrollbars::Area::Edds, edds, cx))
             .child(div().mt_4().child(lines))
             .child(ui.meta("Empty sandbox: no customers, servers or switches. Fixed map fixtures and the EDD remain. Custom worlds are marked modded.").mt_5())
     }
-
     pub(super) fn creator_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let mut content = div().w_full().max_w(px(1120.)).p_6();
@@ -305,25 +349,41 @@ impl Manager {
                 .mt_5(),
             );
         }
-        div()
+        let workspace = div()
             .flex_1()
             .min_w_0()
-            .min_h_0().flex().flex_col().gap_2()
-            .child(ui.island().p_5().flex_shrink_0().child(ui.heading("New sandbox", "Choose a map and EDD. Start line and compatible upgrades are filled automatically.")))
-            .child(self.scroller(scrollbars::Area::Creator, div()
-                    .id("creator-scroll").rounded(px(8.)).bg(ui.rgb(BG))
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .child(content), cx).rounded(px(8.)).bg(ui.rgb(BG)))
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(ui.island().p_5().flex_shrink_0().child(ui.heading(
+                "New sandbox",
+                "Choose an EDD. Start line and compatible upgrades are filled automatically.",
+            )))
             .child(
-                ui.island().flex_shrink_0()
+                self.scroller(
+                    scrollbars::Area::Creator,
+                    div()
+                        .id("creator-scroll")
+                        .rounded(px(8.))
+                        .bg(ui.rgb(BG))
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .child(content),
+                    cx,
+                )
+                .rounded(px(8.))
+                .bg(ui.rgb(BG)),
+            )
+            .child(
+                ui.island()
+                    .flex_shrink_0()
                     .px_5()
                     .py_4()
                     .flex()
                     .items_center()
                     .gap_4()
-
                     .child(
                         ui.label(
                             self.status.clone(),
@@ -361,7 +421,15 @@ impl Manager {
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.create_sandbox(cx))),
                     ),
-            )
+            );
+        div()
+            .flex_1()
+            .min_w_0()
+            .min_h_0()
+            .flex()
+            .gap_2()
+            .child(self.creator_maps(cx))
+            .child(workspace)
     }
 }
 

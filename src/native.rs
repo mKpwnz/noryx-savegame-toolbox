@@ -68,7 +68,7 @@ impl Session {
     }
 
     fn launch(game: &Path, work: &Path, profile: Option<(&Path, &str, &str)>) -> Result<Self> {
-        let executable = game.join("bin/x86_64-pc-windows-gnu/sim-runner.exe");
+        let executable = crate::platform::runner(game);
         crate::save::regular_path(&executable)?;
         fs::create_dir_all(work.join("appdata"))?;
         let log = work.join("runner.log");
@@ -77,6 +77,8 @@ impl Session {
             .arg("--stdio")
             .current_dir(work)
             .env("APPDATA", work.join("appdata"))
+            .env("XDG_DATA_HOME", work.join("appdata"))
+            .env("XDG_CONFIG_HOME", work.join("appdata/config"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(fs::File::create(&log)?);

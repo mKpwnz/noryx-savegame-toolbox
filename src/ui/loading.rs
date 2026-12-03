@@ -9,11 +9,17 @@ pub(super) enum Operation {
     Read,
     Review,
     Save,
+    Update,
 }
 
 impl Operation {
     fn steps(self) -> &'static [(&'static str, &'static str)] {
         match self {
+            Self::Update => &[
+                ("download", "Download the new version"),
+                ("verify", "Verify the download"),
+                ("install", "Install and restart"),
+            ],
             Self::Discover => &[
                 ("discover", "Detect Uptime, mod locations and savegames"),
                 ("library", "Read snapshots and group the library"),
@@ -64,6 +70,7 @@ impl Operation {
             Self::Read => "Reading snapshot",
             Self::Review => "Reviewing changes",
             Self::Save => "Creating modded variant",
+            Self::Update => "Updating Uptime Tools",
         }
     }
 }
@@ -150,6 +157,9 @@ impl Manager {
     fn activity_summary(&self, operation: Operation) -> Div {
         let ui = self.ui;
         let description = match operation {
+            Operation::Update => {
+                "Download the latest verified executable, replace this app and restart. Your savegames are preserved."
+            }
             Operation::Discover => "Find Uptime, installed mod locations and saved snapshots.",
             Operation::Options => "Read maps, native EDD profiles and compatible line upgrades.",
             Operation::Create => {
@@ -195,6 +205,19 @@ impl Manager {
                     12.,
                 ))
                 .child(self.planned_changes());
+        }
+        if matches!(operation, Operation::Update)
+            && let Some(release) = &self.updater.available
+        {
+            summary = summary.child(ui.label(
+                format!(
+                    "Version {} → {}",
+                    env!("CARGO_PKG_VERSION"),
+                    release.version
+                ),
+                TEXT,
+                13.,
+            ));
         }
         summary
     }
@@ -246,9 +269,9 @@ impl Manager {
             .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
             .child(
                 div()
-                    .w(px(920.))
+                    .w(px(1120.))
                     .max_w(relative(0.94))
-                    .h(px(360.))
+                    .h(px(600.))
                     .max_h(relative(0.9))
                     .p_4()
                     .rounded(px(8.))
@@ -296,9 +319,13 @@ impl Manager {
                             ),
                     )
                     .child(
-                        ui.meta("Existing saves preserved · Closes automatically when finished")
-                            .text_size(px(10.))
-                            .flex_shrink_0(),
+                        ui.meta(if matches!(operation, Operation::Update) {
+                            "Your savegames stay unchanged · Restarts when ready"
+                        } else {
+                            "Existing saves preserved · Closes automatically when finished"
+                        })
+                        .text_size(px(10.))
+                        .flex_shrink_0(),
                     ),
             )
     }

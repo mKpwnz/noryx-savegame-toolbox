@@ -1,27 +1,37 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-#[cfg(windows)]
 mod avatars;
 #[cfg(windows)]
 mod diagnostics;
 mod discovery;
 mod library;
+mod licensing;
 mod native;
 #[cfg(windows)]
+mod native_capture;
+#[cfg(windows)]
+mod native_window;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "native_window_desktop.rs"]
 mod native_window;
 mod packs;
 mod plan;
+mod platform;
 mod progress;
 mod sandbox;
 mod save;
-#[cfg(windows)]
 mod ui;
+mod update;
 
 use anyhow::{Context, Result, bail};
 use std::path::Path;
 
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        Some("--licenses") if args.len() == 1 => println!("{}", licensing::NOTICES),
+        Some("--check-update") if args.len() == 1 => {
+            println!("{}", serde_json::to_string_pretty(&update::check()?)?)
+        }
         #[cfg(windows)]
         Some("--diagnose-save") if args.len() == 2 => {
             println!(
@@ -36,14 +46,12 @@ fn cli(args: &[String]) -> Result<()> {
                 serde_json::to_string_pretty(&diagnostics::rest_sample(args[1].parse()?)?)?
             );
         }
-        #[cfg(windows)]
         Some("--verify-assets") if args.len() == 1 => {
             println!(
                 "{}",
                 serde_json::to_string_pretty(&native_window::asset_report()?)?
             );
         }
-        #[cfg(windows)]
         Some("--verify-workshop") if args.len() == 3 => {
             let roots = vec![std::path::PathBuf::from(&args[1])];
             let installed = packs::scan_roots(&roots)?;
@@ -145,11 +153,19 @@ fn cli(args: &[String]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).take(271).collect();
     anyhow::ensure!(args.len() <= 270, "Too many arguments");
-    if args.is_empty() {
-        #[cfg(windows)]
+    if args.first().map(String::as_str) == Some("--restart-after-update") {
+        anyhow::ensure!(args.len() == 3, "Invalid update restart arguments");
+        update::wait_for_parent(args[1].parse()?, args[2].parse()?)?;
         return ui::run();
-        #[cfg(not(windows))]
-        bail!("The GUI requires Windows. Use --help for CLI commands.");
+    }
+    if args.first().map(String::as_str) == Some("--update-test") {
+        anyhow::ensure!(args.len() <= 2, "Use --update-test [LOCAL_EXECUTABLE]");
+        let root = update::test_mode::launch(args.get(1).map(Path::new))?;
+        println!("{}", root.display());
+        return Ok(());
+    }
+    if args.is_empty() {
+        return ui::run();
     }
     cli(&args).context("No original save was modified")
 }

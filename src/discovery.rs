@@ -123,8 +123,8 @@ fn from_libraries_with_progress(
             continue;
         }
         let game = library.join("steamapps/common").join(folder);
-        let sdk = game.join("ModSDK/bin/uptime-mod.exe");
-        if game.join("Uptime.exe").is_file() && sdk.is_file() && found.game.is_none() {
+        let sdk = crate::platform::validator(&game);
+        if crate::platform::game_present(&game) && sdk.is_file() && found.game.is_none() {
             found.sdk = Some(sdk);
             found.game = Some(game);
         }
@@ -148,7 +148,7 @@ pub fn detect_with_progress(progress: crate::progress::Reporter<'_>) -> Discover
         "discover",
         "Detecting Steam libraries and the Uptime installation",
     );
-    let mut roots = Vec::new();
+    let mut roots = crate::platform::steam_roots();
     #[cfg(windows)]
     if let Some(root) = registry_steam() {
         roots.push(root);
@@ -166,9 +166,11 @@ pub fn detect_with_progress(progress: crate::progress::Reporter<'_>) -> Discover
             }
         }
     }
-    let appdata = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let appdata = crate::platform::data_home();
+    let roots: Vec<_> = roots
+        .into_iter()
+        .filter_map(|path| path.canonicalize().ok())
+        .collect();
     from_libraries_with_progress(&roots, &appdata, progress)
 }
 

@@ -71,24 +71,16 @@ impl Manager {
             .px_5()
             .py_3()
             .flex_shrink_0()
-            .child(
-                ui.label(
-                    self.status.clone(),
-                    if self.error {
-                        0xF59290
-                    } else if self.plan.is_some() {
-                        0x5BEBA3
-                    } else {
-                        MUTED
-                    },
-                    11.,
+            .when(self.error, |footer| {
+                footer.child(
+                    ui.label(self.status.clone(), 0xF59290, 11.)
+                        .max_h(px(48.))
+                        .overflow_hidden()
+                        .mb_3(),
                 )
-                .max_h(px(48.))
-                .overflow_hidden(),
-            )
+            })
             .child(
                 div()
-                    .mt_3()
                     .flex()
                     .items_center()
                     .gap_3()
@@ -228,9 +220,10 @@ impl Manager {
                     this.header_press = Some(event.position);
                 }
             }))
-            .child(ui.brand(self.savegames_width + 8.))
+            .child(self.header_brand(cx))
             .child(navigation)
             .child(div().flex_1().h_full())
+            .children(self.menu_update(cx))
             .child(
                 div()
                     .h_full()

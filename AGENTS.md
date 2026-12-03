@@ -25,3 +25,5 @@
 
 - Public versioning starts at 0.1.0 by explicit user choice. Future updates increment only the patch number (0.1.1, 0.1.2, ...), unless the user explicitly changes this policy. Earlier 0.2-0.6 artifacts are internal previews; preserve their history and do not use them as the public sequence.
 - Public builds hide Diagnostics and Components. Default Cargo features are empty; only the opt-in preview-tools feature exposes those pages and starts the diagnostics UI timer. build.ps1 must keep that feature off for public packages. Do not re-enable the pages without user authorization.
+
+- Sign every new development commit with the configured GPG key. Never bypass signing with commit.gpgsign=false. Verify GitHub reports the pushed commit as Verified; preserve existing published history without rewriting it.

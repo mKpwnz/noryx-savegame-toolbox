@@ -1,6 +1,6 @@
 [package]
 name = "noryx-uptime-tools"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "A NORYX-branded GPUI toolbox for safe Uptime savegame variants."
@@ -15,6 +15,7 @@ preview-tools = []
 
 [dependencies]
 anyhow = "1.0.105"
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
 rmp = "0.8.15"
 rmpv = { version = "1.3.1", features = ["with-serde"] }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -22,13 +23,23 @@ serde_json = "1.0.154"
 sha2 = "0.10.9"
 semver = "1.0.28"
 raw-window-handle = "0.6.2"
+self-replace = "=1.5.1"
 async-channel = "2.5.0"
 uuid = { version = "1.29.3", features = ["v4"] }
 http = { package = "zed-reqwest", version = "=0.12.15-zed", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
-gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
+
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# GPUI 0.2.2 -> xattr 0.2.3 still requires libc::ENOATTR (upstream gpui issue 12).
+libc = "=0.2.186"
+gpui = { version = "=0.2.2", default-features = false, features = ["wayland", "x11"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui = { version = "=0.2.2", default-features = false, features = ["font-kit"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls_Dialogs", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Memory", "Win32_System_Threading", "Win32_Storage_FileSystem"] }
+gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls_Dialogs", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Memory", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_Storage_Xps"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
