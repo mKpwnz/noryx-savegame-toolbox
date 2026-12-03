@@ -16,6 +16,35 @@ function Preserve-LockedExecutable([string]$RelativePath) {
         Write-Output ('Preserved running build at ' + $preservedPath)
     }
 }
+function Remove-ObsoleteBuilds {
+    $releaseRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'target/release'))
+    $obsoleteNames = @(
+        'uptime-save-mod-manager.exe', 'uptime-save-mod-manager.d',
+        'uptime-save-mod-manager-gpui.exe', 'uptime-save-mod-manager-gpui.d',
+        'uptime_save_mod_manager.pdb', 'uptime_save_mod_manager_gpui.pdb',
+        'noryx-savegame-toolbox.d', 'noryx_savegame_toolbox.pdb'
+    )
+    $files = @(Get-ChildItem -LiteralPath $releaseRoot -File)
+    if ($files.Count -gt 128) { throw 'Unexpected release directory contents; cleanup stopped.' }
+    foreach ($file in $files) {
+        $isRunningCopy = $file.Name -match '^noryx-(uptime-tools|savegame-toolbox)-running-[a-zA-Z0-9.-]+\.exe$'
+        if ($file.Name -notin $obsoleteNames -and -not $isRunningCopy) { continue }
+        $candidate = [System.IO.Path]::GetFullPath($file.FullName)
+        if ((Split-Path -Parent $candidate) -ne $releaseRoot -or ($file.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            throw 'Unsafe obsolete artifact path; cleanup stopped.'
+        }
+        try {
+            $stream = [System.IO.File]::Open($candidate, 'Open', 'ReadWrite', 'None')
+            $stream.Dispose()
+            Remove-Item -LiteralPath $candidate -ErrorAction Stop
+            Write-Output ('Removed obsolete app build: ' + $file.Name)
+        } catch [System.IO.IOException] {
+            Write-Output ('Kept running/locked app build until it is closed: ' + $file.Name)
+        } catch [System.UnauthorizedAccessException] {
+            Write-Output ('Kept app build that could not be removed: ' + $file.Name)
+        }
+    }
+}
 Push-Location $PSScriptRoot
 $previousNotices = [Environment]::GetEnvironmentVariable('NORYX_NOTICES_FILE', 'Process')
 try {
@@ -78,6 +107,7 @@ try {
     @{version=$package.version; sha256=$binaryHash; asset='noryx-uptime-tools.exe'; standalone=$true; embedded_notices=$true} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'target/release-delivery.json') -Encoding utf8
     Preserve-LockedExecutable 'target/release/noryx-savegame-toolbox.exe'
     Copy-Item -LiteralPath 'target/release/noryx-uptime-tools.exe' -Destination 'target/release/noryx-savegame-toolbox.exe' -Force
+    Remove-ObsoleteBuilds
     Write-Output ('Latest test executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
     Write-Output ('Built standalone release: ' + (Join-Path $destination 'noryx-uptime-tools.exe'))
 } finally {

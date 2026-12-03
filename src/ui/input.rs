@@ -19,6 +19,8 @@ actions!(
         Paste,
         Cut,
         Copy,
+        NextInput,
+        PreviousInput,
     ]
 );
 
@@ -35,6 +37,14 @@ pub(super) struct TextInput {
 }
 
 impl TextInput {
+    fn next_input(&mut self, _: &NextInput, window: &mut Window, _: &mut Context<Self>) {
+        window.focus_next();
+    }
+
+    fn previous_input(&mut self, _: &PreviousInput, window: &mut Window, _: &mut Context<Self>) {
+        window.focus_prev();
+    }
+
     fn left(&mut self, _: &Left, _: &mut Window, cx: &mut Context<Self>) {
         if self.selected_range.is_empty() {
             self.move_to(self.previous_boundary(self.cursor_offset()), cx);
@@ -576,6 +586,7 @@ impl Render for TextInput {
             .flex()
             .key_context("TextInput")
             .track_focus(&self.focus_handle(cx))
+            .tab_index(0)
             .cursor(CursorStyle::IBeam)
             .on_action(cx.listener(Self::backspace))
             .on_action(cx.listener(Self::delete))
@@ -590,6 +601,8 @@ impl Render for TextInput {
             .on_action(cx.listener(Self::paste))
             .on_action(cx.listener(Self::cut))
             .on_action(cx.listener(Self::copy))
+            .on_action(cx.listener(Self::next_input))
+            .on_action(cx.listener(Self::previous_input))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
@@ -640,6 +653,8 @@ impl TextInput {
 
 pub(super) fn bind(cx: &mut App) {
     cx.bind_keys([
+        KeyBinding::new("tab", NextInput, Some("TextInput")),
+        KeyBinding::new("shift-tab", PreviousInput, Some("TextInput")),
         KeyBinding::new("backspace", Backspace, Some("TextInput")),
         KeyBinding::new("delete", Delete, Some("TextInput")),
         KeyBinding::new("left", Left, Some("TextInput")),

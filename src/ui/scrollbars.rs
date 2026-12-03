@@ -15,6 +15,7 @@ pub(super) enum Area {
     Tasks,
     Edds,
     Diagnostics,
+    Maps,
 }
 
 impl Area {
@@ -34,6 +35,7 @@ impl Area {
             Self::Tasks => "tasks",
             Self::Edds => "edds",
             Self::Diagnostics => "diagnostics",
+            Self::Maps => "sandbox-maps",
         }
     }
 }

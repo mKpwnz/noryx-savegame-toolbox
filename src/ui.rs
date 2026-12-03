@@ -124,7 +124,7 @@ struct Manager {
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 11],
+    scrolls: [scrollbars::ScrollState; 12],
     diagnostics: diagnostics_ui::State,
     scroll_drag: Option<scrollbars::Drag>,
     select: select::State,

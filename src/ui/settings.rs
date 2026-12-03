@@ -140,7 +140,7 @@ impl Manager {
             .child(ui.row(
                 "NORYX | Uptime Tools",
                 format!(
-                    "Version {} · Rust + GPUI · Windows x64",
+                    "Version {} · Windows 64-bit",
                     env!("CARGO_PKG_VERSION")
                 ),
                 ui.read_only("Community utility"),

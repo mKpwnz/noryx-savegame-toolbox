@@ -15,3 +15,7 @@ Additional initial sandbox settings such as starting reputation, optional equipm
 ## Planned — Linux build
 
 Provide a native Linux build. Validate GPUI window integration, Steam/Uptime discovery, SDK runner compatibility, packaging and updates on Linux before claiming support. Windows remains the currently supported platform.
+
+## Planned — cursor-free release screenshots
+
+Replace provisional UI captures with clean app-only screenshots without a mouse cursor or Computer Use highlight. Refresh README and Discord images together after the layout is final.
