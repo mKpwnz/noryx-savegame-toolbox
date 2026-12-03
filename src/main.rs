@@ -155,6 +155,8 @@ fn cli(args: &[String]) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    #[cfg(target_os = "linux")]
+    platform::launcher::restore_environment();
     let args: Vec<_> = std::env::args().skip(1).take(271).collect();
     anyhow::ensure!(args.len() <= 270, "Too many arguments");
     if args.first().map(String::as_str) == Some("--restart-after-update") {

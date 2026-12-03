@@ -1,5 +1,7 @@
 //! Desktop platform definitions. macOS paths/backends are prepared, not release-certified.
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
+pub(crate) mod launcher;
 
 #[derive(Clone, Copy)]
 pub enum DesktopOs {

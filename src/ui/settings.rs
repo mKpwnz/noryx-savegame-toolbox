@@ -69,9 +69,9 @@ impl Manager {
                 game,
                 ui.button("choose-game", "Change", false, !self.is_busy())
                     .h(px(30.))
-                    .on_click(cx.listener(|this, _, _, cx| {
+                    .on_click(cx.listener(|this, _, window, cx| {
                         if !this.is_busy() {
-                            this.choose_folder(true, cx);
+                            this.choose_folder(true, window, cx);
                         }
                     })),
             )
@@ -87,6 +87,9 @@ impl Manager {
                 .mb_0(),
             );
         }
+        content = content.when(self.error, |content| {
+            content.child(ui.label(self.status.clone(), 0xF59290, noryx_ui::FONT_META))
+        });
         content.child(
             div()
                 .mt_3()
@@ -94,9 +97,9 @@ impl Manager {
                 .gap_2()
                 .child(
                     ui.button("add-mod-root", "Add mod location", false, !self.is_busy())
-                        .on_click(cx.listener(|this, _, _, cx| {
+                        .on_click(cx.listener(|this, _, window, cx| {
                             if !this.is_busy() {
-                                this.choose_folder(false, cx);
+                                this.choose_folder(false, window, cx);
                             }
                         })),
                 )

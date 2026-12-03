@@ -26,6 +26,8 @@
 - Fixed inconsistent sidebar spacing, clipped descriptions and unreliable control hover feedback.
 - Ordered EDD choices by capacity.
 - Linux windows use rounded corners in normal window mode.
+- Linux startup preserves the system graphics stack while providing bundled library fallbacks.
+- Linux folder selection uses an integrated browser; folder-dialog errors are visible.
 
 ## Compatibility
 

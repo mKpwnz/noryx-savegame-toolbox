@@ -170,3 +170,46 @@ fn snapshot_read_waits_on_failure_and_cannot_finish_a_newer_activity(cx: &mut Te
         });
     }
 }
+
+#[gpui::test]
+fn portable_folder_dialog_renders_navigates_and_cancels_without_portal(cx: &mut TestAppContext) {
+    use gpui::{IntoElement, point, px, size};
+    cx.update(|cx| {
+        cx.bind_keys([gpui::KeyBinding::new(
+            "escape",
+            super::CancelFolder,
+            Some("FolderPicker"),
+        )])
+    });
+    let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+    std::fs::create_dir_all(root.join("child directory")).unwrap();
+    let executor = cx.executor();
+    executor.allow_parking();
+    let (view, cx) = cx.add_window_view(|_, cx| {
+        Manager::with_preferences(cx, WindowAppearance::Dark, Preferences::default())
+    });
+    cx.update(|window, cx| {
+        view.update(cx, |this, cx| {
+            this.discovery.mods = vec![root.clone()];
+            this.open_folder_picker(false, window, cx);
+            assert!(this.is_busy());
+        });
+    });
+    executor.run_until_parked();
+    view.update(cx, |this, _| {
+        let picker = this.folder_picker.as_ref().unwrap();
+        assert!(!picker.busy && picker.error.is_none());
+        assert_eq!(picker.folders.len(), 1);
+    });
+    cx.draw(point(px(0.), px(0.)), size(px(1440.), px(900.)), |_, _| {
+        view.clone().into_any_element()
+    });
+    assert!(cx.debug_bounds("noryx-folder-dialog").is_some());
+    cx.simulate_keystrokes("escape");
+    view.update(cx, |this, _| {
+        assert!(this.folder_picker.is_none());
+        assert!(!this.is_busy());
+        assert_eq!(this.discovery.mods, vec![root.clone()]);
+    });
+    std::fs::remove_dir_all(root).unwrap();
+}

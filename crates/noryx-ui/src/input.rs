@@ -622,6 +622,15 @@ impl TextInput {
         }
     }
 
+    pub fn set_value(&mut self, value: &str, cx: &mut Context<Self>) {
+        self.content = value.to_owned().into();
+        self.selected_range = value.len()..value.len();
+        self.marked_range = None;
+        self.last_layout = None;
+        self.last_bounds = None;
+        cx.notify();
+    }
+
     pub fn value(&self) -> &str {
         self.content.as_ref()
     }

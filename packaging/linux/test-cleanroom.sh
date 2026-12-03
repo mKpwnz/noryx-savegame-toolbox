@@ -22,6 +22,7 @@ done
 install -m 755 /lib64/ld-linux-x86-64.so.2 "$root/lib64/ld-linux-x86-64.so.2"
 : > "$root/dev/null"
 unshare -Ur -m -p -f -- bash "$project_root/packaging/linux/test-cleanroom.sh" --inside "$root" > "$root/result.json"
+grep -q '"launcher_environment_restored": true' "$root/result.json"
 cat "$root/result.json"
 printf 'Cleanroom (C runtime only, no host desktop libraries): %s\n' "$root"
 cat "$root/tmp/raw.stderr"
