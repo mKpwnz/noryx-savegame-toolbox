@@ -270,3 +270,15 @@ The headless Rust renderer helper uses the same Blade 0.7.1 ContextDesc (present
 Linux folder buttons no longer depend on a portal FileChooser request that could fail silently. The integrated browser uses bounded off-UI-thread enumeration, shared input/buttons/scrollbar styling, canonical paths, stale-completion guards, Parent/Open/Use/Cancel controls, Escape handling and visible validation errors. The same confirmation logic preserves native-platform SDK validation. Windows keeps the native chooser and now reports errors rather than dropping them. Tests exercise real fixture directories and actual in-memory Manager dialog rendering/listing/Escape cancellation; no user folder, native window or desktop-control workflow is used.
 
 Full Windows/Linux builds passed strict Clippy and 59 Windows / 66 Linux workspace tests. The standalone Rust graphics helper also passes strict Clippy and a complete release build. Existing proc-macro-error2 future-compatibility notice remains external. Graphics/loader evidence is in check-launch-policy.log, host-first-gpu-context.log, host-first-resolution.log and host-first-cleanroom.log. Native user screenshot capture remains declined and was not restarted.
+
+## Final v0.1.1 release preparation
+
+Full Windows and Linux builds pass formatting, strict Clippy and all 59/66 workspace tests. Both platform public delivery folders contain exactly one Tools executable; UI library and Component Lab remain development-only. Build scripts also refresh fixed primary-checkout dev paths and version/hash manifests. Temporary tracked test downloads are removed without rewriting historical commits.
+
+Four fresh unedited native Windows app-client captures show the final v0.1.1 interface using isolated demonstration data, without foreground activation, input takeover or desktop locking. The progress image captures the real synthetic snapshot-read operation. Screenshots do not certify new native migrations. Existing native end-to-end/SDK evidence and its original artifact hashes above remain historical. The user confirmed AppImage startup in the Ubuntu VM; native Linux game/SDK integration remains unverified. The current AppImage also passes CLI startup in the minimal C-runtime-only namespace/chroot using bundled library fallback.
+
+The full monorepo and local-directory rename are explicitly deferred until after v0.1.1. Discord posts fit below 2,000 UTF-16 units and are prepared only; publication is reserved for the user.
+
+## Local-only release policy
+
+After the final local 59/66-test Windows/Linux builds and four native screenshots passed, the user explicitly requested removal of CI. The automatic remote full builds were cancelled, their workflow was removed and repository Actions was disabled. Local quality gates remain mandatory; the exact locally checked EXE/AppImage and uploaded SHA-256 digests are unchanged by this workflow/documentation-only follow-up. Previous remote build records above remain historical evidence, not a requirement for new deliveries.

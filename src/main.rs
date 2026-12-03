@@ -29,6 +29,10 @@ use std::path::Path;
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
         #[cfg(windows)]
+        Some("--release-screenshots") if args.len() == 3 => {
+            ui::run_release_capture(args[1].clone().into(), args[2].clone().into())?
+        }
+        #[cfg(windows)]
         Some("--ui-layout-check") if args.len() == 2 => {
             ui::run_layout_check(args[1].clone().into())?
         }

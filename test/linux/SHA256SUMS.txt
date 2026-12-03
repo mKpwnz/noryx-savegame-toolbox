@@ -1,1 +1,0 @@
-11f888836b3b0c120a71fd4e39844f92ab965caec9b0d7ba4eea917019f41475  noryx-uptime-tools-linux-x64.AppImage

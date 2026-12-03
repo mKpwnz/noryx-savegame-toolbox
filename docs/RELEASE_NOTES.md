@@ -15,7 +15,8 @@
 - Smoother hover feedback, page fades and wheel scrolling, with room beside visible scrollbars.
 - A larger progress window shows planned changes and the full checklist before work starts, with live activity updates.
 - Snapshot loading stays visible briefly so fast reads do not flash the progress window.
-- Clearer getting-started instructions and screenshots in the README.
+- Clearer getting-started instructions and current screenshots in the README.
+- Internal project and development-delivery cleanup.
 
 ## Fixes
 

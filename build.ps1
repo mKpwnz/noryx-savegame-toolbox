@@ -124,7 +124,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher formatting failed.' }
     & rustc --edition 2024 -D warnings -O tools/update-test.rs -o (Join-Path $testDirectory 'noryx-uptime-tools-update-test.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher build failed.' }
-    Write-Output ('Latest test executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
+    . (Join-Path $PSScriptRoot 'build-support/dev-output.ps1')
+    Export-DevBuild $package.version $PSScriptRoot
+    Write-Output ('Cargo build executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
     Write-Output ('Built standalone release: ' + (Join-Path $destination 'noryx-uptime-tools.exe'))
 } finally {
     [Environment]::SetEnvironmentVariable('NORYX_NOTICES_FILE', $previousNotices, 'Process')

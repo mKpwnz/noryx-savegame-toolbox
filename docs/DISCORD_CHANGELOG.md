@@ -21,4 +21,4 @@
 - Fixed unreliable hover feedback, clipping and spacing; EDD choices follow capacity. Linux normal windows have rounded corners.
 
 ## ⚠️ Compatibility
-Tested with Uptime 0.1.87 on Windows. The Linux build targets Ubuntu 24.04 / glibc 2.39+ with Vulkan; VM and native game integration testing are still pending. Existing-save changes support compatible hardware, with in-use packs protected and original saves preserved. Custom worlds/variants stay modded. MMR EDD (16×400G) remains unavailable because of an in-game issue.
+Tested with Uptime 0.1.87 on Windows. The Linux build targets Ubuntu 24.04 / glibc 2.39+ with Vulkan; Ubuntu VM startup is confirmed; native Linux game integration is unverified. Existing-save changes support compatible hardware, with in-use packs protected and original saves preserved. Custom worlds/variants stay modded. MMR EDD (16×400G) remains unavailable because of an in-game issue.

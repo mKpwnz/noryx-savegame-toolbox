@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Site {
     pub id: String,
     pub name: String,
@@ -22,7 +22,7 @@ pub struct Site {
     pub template: PathBuf,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Edd {
     pub name: String,
     pub wan_ports: u64,
@@ -35,14 +35,14 @@ pub struct Edd {
     pub template: PathBuf,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Line {
     pub name: String,
     pub gbps: f64,
     pub monthly_dollars: f64,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Options {
     pub sites: Vec<Site>,
     pub edds: Vec<Edd>,

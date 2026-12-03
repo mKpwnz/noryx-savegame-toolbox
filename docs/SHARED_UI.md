@@ -8,7 +8,7 @@ The snapshot fix explicitly constrains the entry and title row to the viewport w
 
 Workshop previews uses the shared 44x26 px switch with a 20 px thumb and 120 ms transition. Installation/search-location rows use one flex-column 8 px gap and zero individual row margins. Uptime Tools always uses Exo 2, matching the model-brand guide; no font selector or persisted font preference remains. Component Lab alone may compare it with System UI. Its font bytes, OFL license and upstream SHA-256 provenance are embedded/included; no Windows font installation is performed.
 
-Build scripts now lint/test the full workspace and produce both standalone executables for Windows/Linux. Native macOS definitions remain prepared but no native macOS build has been verified. Tests use synthetic data and GPUI's in-memory platform. No live desktop automation or visual parity claim was made. Existing README screenshots show their earlier capture build and have not been retouched or replaced.
+Build scripts now lint/test the full workspace and produce both standalone executables for Windows/Linux. Native macOS definitions remain prepared but no native macOS build has been verified. Tests use synthetic data and GPUI's in-memory platform. No live desktop automation or visual parity claim was made. Current README screenshots are fresh, unedited v0.1.1 app-owned captures with isolated demonstration data; see SCREENSHOTS.md.
 
 All current changes remain local until the user's combined hands-on test. Do not sign, push, update the PR or publish release artifacts after each edit.
 
