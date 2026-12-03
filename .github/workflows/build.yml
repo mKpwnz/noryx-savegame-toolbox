@@ -19,6 +19,7 @@ jobs:
             - uses: actions/upload-artifact@v4
               with:
                   name: noryx-uptime-tools-windows-x64
+                  if-no-files-found: error
                   path: dist/*/noryx-uptime-tools.exe
     linux:
         runs-on: ubuntu-24.04
@@ -35,4 +36,5 @@ jobs:
             - uses: actions/upload-artifact@v4
               with:
                   name: noryx-uptime-tools-linux-x64
+                  if-no-files-found: error
                   path: dist/*/noryx-uptime-tools-linux-x64

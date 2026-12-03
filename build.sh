@@ -19,6 +19,15 @@ version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
 destination="dist/noryx-uptime-tools-$version-linux-x64"
 mkdir -p "$destination" target/linux/release
 install -m 755 "$binary" "$destination/noryx-uptime-tools-linux-x64"
+verify_delivery() (
+    shopt -s nullglob dotglob
+    entries=("$1"/*)
+    if [[ ${#entries[@]} -ne 1 || "${entries[0]}" != "$1/noryx-uptime-tools-linux-x64" || ! -f "${entries[0]}" || -L "${entries[0]}" ]]; then
+        printf '%s\n' 'Public delivery must contain only noryx-uptime-tools-linux-x64. Keep Component Lab and library files in developer output.' >&2
+        exit 1
+    fi
+)
+verify_delivery "$destination"
 install -m 755 "$binary" target/linux/release/noryx-uptime-tools-linux-x64
 install -m 755 "$CARGO_TARGET_DIR/release/noryx-component-lab" target/linux/release/noryx-component-lab
 sha256sum "$destination/noryx-uptime-tools-linux-x64" > target/linux/SHA256SUMS.txt

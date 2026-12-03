@@ -1,34 +1,34 @@
-# 🛠️ NORYX | Uptime Tools — v0.1.1
+# 🛠️ NORYX | Uptime Tools
 
 ## 📌 Overview
 **What does this project do?**
-Add hardware mods to existing runs, remove unused packs, or create a sandbox with your choice of map, starting money, seed and EDD. Connection upgrades follow the EDD automatically.
+Add hardware mods to an existing run, remove unused packs, or create a sandbox with your choice of map, starting money, seed and EDD. EDD upgrades are filled automatically.
 
 **Who is it useful for?**
-Uptime players who want to customize a run or start their own sandbox.
+Players customizing a run or starting a sandbox.
 
 ## 🔗 Links
 **Source Code:** [GitHub](<https://github.com/mKpwnz/noryx-uptime-tools>)
-**Documentation:** [README](<https://github.com/mKpwnz/noryx-uptime-tools#readme>)
+**Documentation:** [Guide](<https://github.com/mKpwnz/noryx-uptime-tools#readme>)
 **Download / Release:** [Releases](<https://github.com/mKpwnz/noryx-uptime-tools/releases>)
 
 ## 🎮 Compatibility
 **Supported Game Branch:** Early Access — public branch
 **Supported Game Version:** Tested with Uptime 0.1.87
-**Platform:** Windows x64 / Linux x86-64 (Ubuntu 24.04 build)
+**Platforms:** Windows x64 / Linux x86-64 (VM test pending).
 
 ## 🚀 Usage
-1. Download the Windows EXE or Linux binary and run it.
-2. Choose a savegame and snapshot, select your mod changes, then review and create a separate variant.
-3. Or open **New sandbox**, choose a map and your settings, and create your world.
+1. Download your platform's executable and run it.
+2. Select a savegame and snapshot, choose mod changes, then review and create a separate variant.
+3. Or open **New sandbox** and choose your map and settings.
 
-Review updates in the main menu; confirm the target version and changes.
+Review updates in the menu, then confirm **Update and restart**.
 
 ## ⚠️ Important Notes
-- Requires installed Uptime and matching platform tools. Linux game integration still needs verification.
-- Original saves are preserved; new variants include backups.
-- Hardware changes only in existing runs. In-use packs are protected. Enable matching mods in Uptime before loading.
-- New worlds/variants are marked modded. MMR 16×400G is temporarily unavailable.
+- Requires Uptime and its matching platform tools. Linux needs glibc 2.39+ and Vulkan; native game integration is not yet verified.
+- Originals stay untouched; new variants include backups.
+- Existing-run changes support hardware. In-use packs are protected. Enable matching mods in Uptime before loading.
+- Custom worlds/variants are modded. MMR 16×400G is temporarily unavailable.
 
 ## 📄 License
 **License:** MIT. Third-party notices are included in the app.

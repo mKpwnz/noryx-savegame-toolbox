@@ -109,6 +109,10 @@ try {
     $destination = Join-Path $PSScriptRoot ('dist/' + $deliveryName)
     New-Item -ItemType Directory -Force $destination | Out-Null
     Copy-Item -LiteralPath 'target/release/noryx-uptime-tools.exe' -Destination (Join-Path $destination 'noryx-uptime-tools.exe') -Force
+    $deliveryFiles = @(Get-ChildItem -LiteralPath $destination -Force)
+    if ($deliveryFiles.Count -ne 1 -or $deliveryFiles[0].Name -ne 'noryx-uptime-tools.exe' -or $deliveryFiles[0].PSIsContainer -or ($deliveryFiles[0].Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+        throw 'Public delivery must contain only noryx-uptime-tools.exe. Keep Component Lab and library files in developer output.'
+    }
     $binaryHash = (Get-FileHash -LiteralPath (Join-Path $destination 'noryx-uptime-tools.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     @{version=$package.version; sha256=$binaryHash; asset='noryx-uptime-tools.exe'; standalone=$true; embedded_notices=$true} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'target/release-delivery.json') -Encoding utf8
     Preserve-LockedExecutable 'target/release/noryx-savegame-toolbox.exe'
