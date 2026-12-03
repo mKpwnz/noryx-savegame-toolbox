@@ -13,6 +13,8 @@ Uptime Tools finds your game, installed mods and savegames automatically. Choose
 - Review your changes before saving a separate variant.
 - Keep your original save, money, equipment, customers and progress.
 
+![Manage hardware mods in a separate save variant](docs/screenshots/01-mod-manager.png)
+
 ## Create your own sandbox
 
 Choose a map from the sidebar, then set the save title, starting money, seed and EDD. The starting connection and available upgrades follow your selected EDD automatically.
@@ -33,6 +35,8 @@ Or open **New sandbox** to create a fresh world. There is no need to choose save
 ## Follow your changes
 
 Reviewing and saving show the full checklist, the changes you selected and the current activity. Added packs are green; packs selected for removal are red.
+
+![Reviewing planned changes with live progress](docs/screenshots/02-review-progress.png)
 
 Choose **System**, **Light** or **Dark** appearance in Settings. Resize the savegame columns to suit your screen. In the sandbox form, use **Tab** and **Shift+Tab** to move between inputs.
 
