@@ -37,7 +37,7 @@
 
 - Snapshot reads have a nonblocking 650 ms minimum dialog lifetime. Start that timer alongside the read, preserve real progress, close on success/error and reject a completion whose activity ID has been superseded. Do not add a further delay to reads that already take longer. The user has authorized preparation of v0.1.1 and removal of the temporary tracked test downloads; keep v0.1.0 live and do not publish v0.1.1 without the final approval.
 
-- Public delivery folders, GitHub Actions artifacts and release assets contain only the Uptime Tools executable for their platform. Shared noryx-ui sources and Component Lab stay in the development workspace; never attach a separate UI library or Lab executable to Uptime Tools releases. Reject extra delivery entries rather than silently packaging them. Current Discord thread/changelog sources are docs/DISCORD_POST.md and docs/DISCORD_CHANGELOG.md; keep each below 2,000 characters. The user renewed permission for final v0.1.1 app-owned captures with isolated demo data, without activation, input takeover or desktop locking. Do not treat this as authorization for other applications or real player data.
+- Public delivery folders and release assets contain only the Uptime Tools executable for their platform. Shared noryx-ui sources and Component Lab stay in the development workspace; never attach a separate UI library or Lab executable to Uptime Tools releases. Reject extra delivery entries rather than silently packaging them. Current Discord thread/changelog sources are docs/DISCORD_POST.md and docs/DISCORD_CHANGELOG.md; keep each below 2,000 characters. The user renewed permission for final v0.1.1 app-owned captures with isolated demo data, without activation, input takeover or desktop locking. Do not treat this as authorization for other applications or real player data.
 
 - The user approved the Windows client and authorized the tested release-preparation branch to merge into main on 2026-12-03. Do not switch/reset the active development worktree. Keep the v0.1.1 release as an unpublished draft pending final publication approval; the user confirmed Linux AppImage startup in the VM.
 
@@ -47,3 +47,5 @@
 
 - New feature branches use `dev/`. Preserve existing branches/worktrees. The user deferred the complete Rust monorepo/folder rename until after v0.1.1.
 - Final v0.1.1 screenshots are authorized with isolated demo data, capturing only the app-owned window without activation/input takeover/desktop locking.
+
+- The user explicitly requires local-only builds and validation. GitHub Actions is disabled and CI workflow files are removed. Do not add CI, remote builds, automatic artifact publishing or remote-build dependencies without a new explicit request. Run full local Windows/Linux builds and checks, upload only verified Tools executables to the unpublished release draft, and preserve explicit publication approval.

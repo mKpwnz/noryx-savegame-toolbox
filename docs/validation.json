@@ -169,7 +169,7 @@
     "updater_test_in_normal_settings": false,
     "updater_status_badges": "right_aligned_column_in_logo_header",
     "updater_test_launcher_interaction": "passed_actual_separate_launcher_owned_profile",
-    "windows_ci_followup": "passed_prior_main_run_47170668504_final_batch_CI_required",
+    "windows_ci_followup": "disabled_by_user_local_full_platform_validation_required",
     "commit_signing": "GPG_enabled_registered_key_first_pushed_commit_GitHub_verified",
     "first_verified_development_commit": "d8ce3ed58b69bba8e2c1e489b1d4b04975d97851",
     "sidebar_scrollbar": "overlay_8px_gutter_4px_thumb_no_reserved_column",
@@ -186,5 +186,6 @@
     "linux_public_payload": "single_AppImage_host_first_bundled_fallback",
     "tracked_test_downloads": false,
     "development_output": "primary_checkout/dev",
-    "monorepo_restructure": "explicitly_deferred_until_after_v0.1.1"
+    "monorepo_restructure": "explicitly_deferred_until_after_v0.1.1",
+    "release_delivery_policy": "local_builds_and_checks_only_verified_executables_uploaded_to_GitHub_release_draft"
 }

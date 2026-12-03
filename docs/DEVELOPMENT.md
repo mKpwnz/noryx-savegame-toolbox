@@ -12,7 +12,7 @@ Default features hide Diagnostics and Components. `preview-tools` is an explicit
 
 ## Linux build
 
-Run `bash ./build.sh` on Ubuntu 24.04 after installing the dependencies listed in .github/workflows/build.yml. The script runs formatting, strict Clippy, tests, optimized compilation and embedded notices verification. The fixed Linux development download is `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. CI uploads only the Tools AppImage. Cargo compilation uses an XDG-cache target directory to avoid slow mounted-drive builds.
+Run `bash ./build.sh` on Ubuntu 24.04 after installing the build dependencies below. The script runs formatting, strict Clippy, tests, optimized compilation and embedded notices verification. The fixed Linux development download is `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. Upload only the checked Tools AppImage to the release draft. Cargo compilation uses an XDG-cache target directory to avoid slow mounted-drive builds.
 
 GPUI 0.2.2 uses xattr 0.2.3, which requires a libc constant removed in newer releases. The Linux libc dependency is pinned to 0.2.186. Rust 1.100.1 additionally reports an upstream proc-macro-error2 2.0.1 future-compatibility warning; strict project Clippy still passes. Track upstream before changing the compiler/dependency pins.
 
@@ -64,7 +64,7 @@ New development commits must be signed. This checkout uses the existing GitHub-r
 
 ## Public delivery boundary
 
-The workspace builds and tests the UI library and Component Lab for development. Public dist folders and GitHub release assets contain only noryx-uptime-tools.exe or noryx-uptime-tools-linux-x64.AppImage. Both build scripts reject extra files/directories in the platform delivery folder; CI uploads only the Tools executable and fails when it is missing. The application includes the shared UI internally, without a separate library or Lab download.
+The workspace builds and tests the UI library and Component Lab for development. Public dist folders and GitHub release assets contain only noryx-uptime-tools.exe or noryx-uptime-tools-linux-x64.AppImage. Both local build scripts reject extra files/directories in the platform delivery folder. The application includes the shared UI internally, without a separate library or Lab download.
 
 Linux packaging is defined by packaging/linux/build-appimage.sh and tools.lock. The private namespace cleanroom test never opens a window. Linux update replacement targets the outer AppImage; the raw ELF remains developer-only under target/linux/release.
 
@@ -73,3 +73,16 @@ The Linux AppRun library policy is host-first with bundled fallback. src/platfor
 ## Isolated release screenshots
 
 On Windows, `--release-screenshots ABSOLUTE_DEMO_ASSETS EMPTY_OUTPUT_DIRECTORY` renders the actual client with synthetic save data and supplied demo-only cached Workshop images/options. It disables discovery/update timers and never invokes the native SDK. Capture uses only this process's own window, without activation or input injection. Set APPDATA/LOCALAPPDATA only on the child process to an isolated profile. Capture reports identify the version and generated files; the progress shot captures a real synthetic snapshot read. This development CLI is never a separate public payload.
+
+## Local-only validation and releases
+
+GitHub Actions is disabled for this repository at the user's request. There are no CI workflows, automatic remote builds or CI artifact downloads. Every delivery must pass the complete local platform build: formatting, strict Clippy, workspace tests, optimized compilation and platform asset/notices checks. Preserve the checked artifact hashes and attach those exact files to the unpublished GitHub release draft. Verify GitHub's uploaded asset digests before marking the draft ready. Publishing remains a separate explicit user action.
+
+Windows: `./build.ps1`. Linux: `bash ./build.sh`. These scripts refresh the fixed `dev` paths and prepare the Tools-only `dist` folders. Component Lab stays in development output. Sign and push only after local testing/review, then integrate the tested feature branch into main; do not wait for remote CI.
+
+Ubuntu 24.04 build dependencies (for development, not AppImage users):
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential pkg-config clang cmake libfontconfig1-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev libxcb-randr0-dev libxcb-xinput-dev libxcb-cursor-dev libxcb-xkb-dev libasound2-dev libssl-dev libvulkan-dev
+```

@@ -278,3 +278,7 @@ Full Windows and Linux builds pass formatting, strict Clippy and all 59/66 works
 Four fresh unedited native Windows app-client captures show the final v0.1.1 interface using isolated demonstration data, without foreground activation, input takeover or desktop locking. The progress image captures the real synthetic snapshot-read operation. Screenshots do not certify new native migrations. Existing native end-to-end/SDK evidence and its original artifact hashes above remain historical. The user confirmed AppImage startup in the Ubuntu VM; native Linux game/SDK integration remains unverified. The current AppImage also passes CLI startup in the minimal C-runtime-only namespace/chroot using bundled library fallback.
 
 The full monorepo and local-directory rename are explicitly deferred until after v0.1.1. Discord posts fit below 2,000 UTF-16 units and are prepared only; publication is reserved for the user.
+
+## Local-only release policy
+
+After the final local 59/66-test Windows/Linux builds and four native screenshots passed, the user explicitly requested removal of CI. The automatic remote full builds were cancelled, their workflow was removed and repository Actions was disabled. Local quality gates remain mandatory; the exact locally checked EXE/AppImage and uploaded SHA-256 digests are unchanged by this workflow/documentation-only follow-up. Previous remote build records above remain historical evidence, not a requirement for new deliveries.
