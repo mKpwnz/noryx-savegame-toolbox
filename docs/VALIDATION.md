@@ -167,3 +167,8 @@ Full Windows/Linux builds passed strict Clippy and 52/41 tests. Sidebar widths a
 ## Single folder-style library navigation
 
 The library now replaces Savegames with Snapshots inside one fixed 300 px sidebar. The compact rail was removed. Back to savegames changes only library navigation, preserving the selected group/snapshot, loaded mods and planned changes; reopening the same group does not reset them. Both lists retain their persistent scroll handles. A one-shot 160 ms route animation adds a small clipped slide/fade, with a rotating back chevron. Header alignment follows the single sidebar. Full Windows/Linux builds passed strict Clippy and 52/41 tests. No desktop automation or new screenshots were taken; appearance, transition timing and pointer interaction require manual review of this new binary. Earlier captures and UI proofs retain their original scope. No save files or installed game content were changed, and no release was published.
+
+
+## Snapshot summary and mod text layout
+
+The selected savegame summary reuses exactly the Savegames-card detail component and grouped data, including its full title, scenario/map, balance and snapshot-count badge. Back to savegames is a separate fixed-height row between the summary and list islands. Mod titles and full eligibility explanations wrap within the card width; cards remain content-height and action buttons do not shrink. Package validation and error messages were not altered. Full Windows/Linux builds passed strict Clippy and 52/41 tests. These are presentation changes; no new tests mirror the layout. No desktop automation was performed, so final visual wrapping and placement remain manual checks. No player saves or installed mods changed; no release was published.

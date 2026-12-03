@@ -95,28 +95,7 @@ impl Manager {
                 ui.selection(SharedString::from(format!("group-{id}")), selected)
                     .p_3()
                     .flex_shrink_0()
-                    .child(
-                        div()
-                            .flex()
-                            .gap_2()
-                            .items_center()
-                            .child(
-                                ui.label(
-                                    group.name.clone(),
-                                    if selected { ACCENT_TEXT } else { TEXT },
-                                    12.,
-                                )
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .flex_1()
-                                .min_w_0(),
-                            )
-                            .child(ui.badge(group.count.to_string(), false)),
-                    )
-                    .child(
-                        ui.meta(format!("{} · {}", group.scenario, group.site))
-                            .mt_2(),
-                    )
-                    .child(ui.meta(money(group.cash)).mt_1())
+                    .child(ui.run_summary(group, selected))
                     .on_click(cx.listener(move |this, _, _, cx| this.select_group(id.clone(), cx))),
             );
         }
@@ -192,7 +171,8 @@ impl Manager {
             );
         }
         ui.column(layout::SIDEBAR_WIDTH, "snapshots-panel")
-            .child(self.snapshots_navigation(entries.len(), cx))
+            .child(self.snapshot_group_summary())
+            .child(self.library_back_button(cx))
             .child(
                 self.scroller(scrollbars::Area::Snapshots, list, cx)
                     .p_2()
@@ -203,16 +183,19 @@ impl Manager {
 }
 
 impl Manager {
-    fn snapshots_navigation(&self, count: usize, cx: &Context<Self>) -> Div {
+    fn snapshot_group_summary(&self) -> Div {
         let ui = self.ui;
-        let selected = self
-            .discovery
-            .saves
-            .iter()
-            .take(4096)
-            .find(|entry| Some(&entry.thread_id) == self.selected_run.as_ref())
-            .map(|entry| entry.thread_name.clone())
-            .unwrap_or_default();
+        let group = library::groups(&self.discovery.saves)
+            .into_iter()
+            .find(|group| Some(&group.id) == self.selected_run.as_ref());
+        ui.island().p_3().flex_shrink_0().child(match group {
+            Some(group) => ui.run_summary(&group, false),
+            None => ui.meta("Savegame details unavailable."),
+        })
+    }
+
+    fn library_back_button(&self, cx: &Context<Self>) -> Stateful<Div> {
+        let ui = self.ui;
         let arrow = svg()
             .path("chevron-down.svg")
             .size(px(16.))
@@ -226,44 +209,55 @@ impl Manager {
                     )))
                 },
             );
-        ui.island()
-            .p_2()
+        div()
+            .id("library-back-to-savegames")
+            .h(px(32.))
+            .w_full()
+            .px_3()
             .flex_shrink_0()
+            .rounded(px(4.))
+            .flex()
+            .items_center()
+            .gap_2()
+            .cursor_pointer()
+            .hover(|style| style.bg(ui.rgb(SURFACE)))
+            .child(arrow)
+            .child(ui.label("Back to savegames", MUTED, 12.))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.browse_library(layout::LibraryPage::Savegames, cx);
+            }))
+    }
+}
+
+impl Ui {
+    fn run_summary(&self, group: &library::RunGroup, selected: bool) -> Div {
+        div()
+            .w_full()
+            .min_w_0()
             .child(
                 div()
-                    .id("library-back-to-savegames")
-                    .h(px(32.))
-                    .w_full()
-                    .px_2()
-                    .rounded(px(4.))
                     .flex()
-                    .items_center()
                     .gap_2()
-                    .cursor_pointer()
-                    .hover(|style| style.bg(ui.rgb(SURFACE)))
-                    .child(arrow)
-                    .child(ui.label("Back to savegames", MUTED, 12.))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.browse_library(layout::LibraryPage::Savegames, cx);
-                    })),
+                    .items_start()
+                    .child(
+                        self.label(
+                            group.name.clone(),
+                            if selected { ACCENT_TEXT } else { TEXT },
+                            12.,
+                        )
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .flex_1()
+                        .min_w_0()
+                        .whitespace_normal(),
+                    )
+                    .child(self.badge(group.count.to_string(), false).flex_shrink_0()),
             )
             .child(
-                div()
-                    .px_2()
-                    .pt_2()
-                    .pb_1()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .child(
-                                ui.label("Snapshots", TEXT, 13.)
-                                    .font_weight(FontWeight::SEMIBOLD),
-                            )
-                            .child(ui.label(count.to_string(), MUTED, 11.)),
-                    )
-                    .child(ui.meta(selected).mt_1().truncate()),
+                self.meta(format!("{} \u{00b7} {}", group.scenario, group.site))
+                    .w_full()
+                    .whitespace_normal()
+                    .mt_2(),
             )
+            .child(self.meta(money(group.cash)).mt_1())
     }
 }

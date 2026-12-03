@@ -55,6 +55,8 @@ impl Manager {
             ui.fallback().into_any_element()
         };
         div()
+            .w_full()
+            .min_w_0()
             .p_3()
             .rounded(px(4.))
             .bg(ui.rgb(match tone {
@@ -75,11 +77,13 @@ impl Manager {
                             .min_w_0()
                             .child(
                                 ui.label(pretty_id(id), TEXT, 14.)
+                                    .w_full()
+                                    .whitespace_normal()
                                     .font_weight(FontWeight::SEMIBOLD),
                             )
                             .child(ui.label(format!("Version {version}"), MUTED, 12.).mt_1()),
                     )
-                    .child(action),
+                    .child(action.flex_shrink_0()),
             )
             .child({
                 let (state, explanation, status_tone) =
@@ -96,10 +100,12 @@ impl Manager {
                     };
                 let (background, text) = status_tone.colors();
                 div()
+                    .w_full()
+                    .min_w_0()
                     .mt_3()
                     .flex()
                     .flex_wrap()
-                    .items_center()
+                    .items_start()
                     .gap_2()
                     .when(!state.is_empty(), |row| {
                         row.child(
@@ -112,15 +118,21 @@ impl Manager {
                         )
                     })
                     .when(explanation != state, |row| {
-                        row.child(ui.label(
-                            explanation.to_owned(),
-                            if matches!(tone, Tone::Success | Tone::Removal) {
-                                foreground
-                            } else {
-                                MUTED
-                            },
-                            12.,
-                        ))
+                        row.child(
+                            ui.label(
+                                explanation.to_owned(),
+                                if matches!(tone, Tone::Success | Tone::Removal) {
+                                    foreground
+                                } else {
+                                    MUTED
+                                },
+                                12.,
+                            )
+                            .flex_1()
+                            .min_w(px(140.))
+                            .max_w_full()
+                            .whitespace_normal(),
+                        )
                     })
             })
     }
