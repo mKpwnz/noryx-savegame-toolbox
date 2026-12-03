@@ -154,6 +154,6 @@ The separate development launcher opened a new owned empty test profile. Full br
 The existing GPG key and verified committer email were already registered with GitHub. Repository signing is now explicit and required in AGENTS.md. New commit d8ce3ed was signed locally and GitHub reports verified=true/reason=valid. Published history was not rewritten. Linux GUI/native game integration and an actual future GitHub update remain outside this test scope.
 
 
-## Header/sidebar follow-up and native design source
+## Header/sidebar follow-up
 
-See UX_LAYOUT.md for this separate change. Full Windows/Linux builds passed49/40 tests. Current live window/scrollbar geometry remains unverified after the user requested desktop automation stop. The native FigCraft design is independently generated and checked; it is not an app screenshot or an implemented tool-hub page. The earlier complete UI/update proofs above retain their earlier binary/scope and do not stand in for this latest header/sidebar change.
+See UX_LAYOUT.md for this separate change. Full Windows/Linux builds passed49/40 tests. Current live window/scrollbar geometry remains unverified after the user requested desktop automation stop. The actual application remains the visual reference; no external tool-hub design is part of this change. The earlier complete UI/update proofs above retain their earlier binary/scope and do not stand in for this latest header/sidebar change.

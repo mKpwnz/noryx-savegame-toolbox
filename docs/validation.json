@@ -159,9 +159,7 @@
   "sidebar_content_inset_px": 8,
   "settings_sandbox_sidebar": "shared_sidebar_item_icons_header_body_islands",
   "settings_page_header": "compact_title_only_no_redundant_breadcrumb",
-  "design_source": "native_FigCraft_0.19.0_628_nodes_4_text_styles_11_color_variables",
-  "design_prototype": "eight_dark_light_tool_hub_screens_native_links_components_variants_icon_swap",
-  "design_roundtrip": "passed_native_to_json_to_native",
   "tool_hub_implemented": false,
-  "desktop_automation": "stopped_on_user_request_non_UI_builds_and_FigCraft_headless_only"
+  "desktop_automation": "stopped_on_user_request_non_UI_builds_and_FigCraft_headless_only",
+  "design_reference": "actual_application_and_implemented_components_external_redesign_requires_visual_parity"
 }
