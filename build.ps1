@@ -111,6 +111,12 @@ try {
     Preserve-LockedExecutable 'target/release/noryx-savegame-toolbox.exe'
     Copy-Item -LiteralPath 'target/release/noryx-uptime-tools.exe' -Destination 'target/release/noryx-savegame-toolbox.exe' -Force
     Remove-ObsoleteBuilds
+    $testDirectory = Join-Path $PSScriptRoot 'target/update-test'
+    New-Item -ItemType Directory -Force $testDirectory | Out-Null
+    & rustfmt --edition 2024 --check tools/update-test.rs
+    if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher formatting failed.' }
+    & rustc --edition 2024 -D warnings -O tools/update-test.rs -o (Join-Path $testDirectory 'noryx-uptime-tools-update-test.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher build failed.' }
     Write-Output ('Latest test executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
     Write-Output ('Built standalone release: ' + (Join-Path $destination 'noryx-uptime-tools.exe'))
 } finally {

@@ -102,7 +102,7 @@ unsafe fn pixels(hwnd: HWND) -> Result<(u32, u32, Vec<u8>)> {
             std::slice::from_raw_parts(data.cast::<u8>(), width as usize * height as usize * 4)
         }
         .to_vec();
-        for pixel in bytes.chunks_exact_mut(4) {
+        for pixel in bytes.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
             pixel[3] = 255;
         }

@@ -48,18 +48,19 @@ impl Ui {
     }
 
     pub(super) fn brand(&self, width: f32, notice: Option<AnyElement>) -> Div {
+        let compact = width < 280.;
         div()
             .w(px(width))
             .h_full()
             .flex_shrink_0()
-            .px_4()
+            .px(px(if compact { 8. } else { 16. }))
             .flex()
             .items_center()
-            .gap_2()
+            .gap(px(if compact { 4. } else { 8. }))
             .child(
                 div()
                     .relative()
-                    .size(px(32.))
+                    .size(px(if compact { 28. } else { 32. }))
                     .flex_shrink_0()
                     .child(
                         svg()
@@ -87,7 +88,7 @@ impl Ui {
                         .child(
                             svg()
                                 .path("noryx-lettering.svg")
-                                .w(px(104.))
+                                .w(px(if compact { 88. } else { 104. }))
                                 .h(px(15.))
                                 .text_color(self.rgb(TEXT)),
                         )
@@ -95,10 +96,14 @@ impl Ui {
                             div()
                                 .flex()
                                 .items_center()
-                                .gap_2()
+                                .gap(px(if compact { 4. } else { 8. }))
                                 .child(
-                                    self.label("Uptime Tools", TEXT, 11.)
-                                        .font_weight(FontWeight::MEDIUM),
+                                    self.label(
+                                        "Uptime Tools",
+                                        TEXT,
+                                        if compact { 9. } else { 11. },
+                                    )
+                                    .font_weight(FontWeight::MEDIUM),
                                 )
                                 .child(
                                     self.badge(format!("v{}", env!("CARGO_PKG_VERSION")), false)
@@ -106,10 +111,11 @@ impl Ui {
                                         .px_1()
                                         .py(px(1.)),
                                 ),
-                        )
-                        .children(notice),
+                        ),
                 )
             })
+            .child(div().flex_1().min_w_0())
+            .children(notice)
     }
 }
 

@@ -170,7 +170,7 @@ impl Manager {
             .map(|_| self.update_button("menu-review-update", true, cx))
     }
     pub(super) fn header_brand(&self, cx: &Context<Self>) -> Div {
-        let mut notices = div().flex().items_center().gap_1();
+        let mut notices = div().flex().flex_col().items_end().flex_shrink_0().gap_1();
         if crate::update::test_mode::active() {
             notices = notices.child(
                 self.ui
@@ -223,17 +223,9 @@ impl Manager {
                     }
                 }))
         };
-        div().child(self.ui.row("App updates", self.updater.status.clone(), control))
-            .when(!crate::update::test_mode::active(), |content| content.child(self.ui.row(
-                "Test updater locally", "Open an isolated app copy and test replacement/restart without publishing a release.",
-                self.ui.button("local-update-test", "Start local test", false, !self.is_busy())
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if this.is_busy() { return; }
-                        match crate::update::test_mode::launch(None) {
-                            Ok(_) => this.updater.status = "Opened isolated update test. Use its Review test update action in the main menu.".into(),
-                            Err(error) => this.updater.status = format!("Cannot open local test: {error:#}"),
-                        }
-                        cx.notify();
-                    })))))
+        div().child(
+            self.ui
+                .row("App updates", self.updater.status.clone(), control),
+        )
     }
 }

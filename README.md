@@ -38,7 +38,7 @@ Choose **System**, **Light** or **Dark** appearance in Settings. Resize the save
 
 ## Updates
 
-When a newer version is available, a subtle blue **Review update** action appears in the main menu, with an **Update available** badge by the logo. Either opens the target version and release changes. Confirm **Update and restart** to continue. You can also check in **Settings → About**, or download the latest app from Releases yourself. To try the updater without a new release, choose **Start local test** on that page. It opens a separate test copy; [see the short guide](docs/UPDATER_TESTING.md).
+When a newer version is available, a subtle blue **Review update** action appears in the main menu, with an **Update available** badge by the logo. Either opens the target version and release changes. Confirm **Update and restart** to continue. You can also check in **Settings → About**, or download the latest app from Releases yourself.
 
 ## Compatibility and important notes
 

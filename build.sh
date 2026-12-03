@@ -21,3 +21,6 @@ install -m 755 "$binary" "$destination/noryx-uptime-tools-linux-x64"
 install -m 755 "$binary" target/linux/release/noryx-uptime-tools-linux-x64
 sha256sum "$destination/noryx-uptime-tools-linux-x64" > target/linux/SHA256SUMS.txt
 printf 'Built Linux release: %s/%s/noryx-uptime-tools-linux-x64\n' "$project_root" "$destination"
+mkdir -p target/update-test
+rustfmt --edition 2024 --check tools/update-test.rs
+rustc --edition 2024 -D warnings -O tools/update-test.rs -o target/update-test/noryx-uptime-tools-update-test

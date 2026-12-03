@@ -2,7 +2,6 @@
 
 - Download the app as a single file for Windows or Linux x86-64.
 - Review new versions from the main menu or the **Update available** badge. See the target version and changes, then confirm **Update and restart**.
-- Try updating without publishing anything: **Settings → About → Start local test** opens an isolated copy for the exercise.
 - Choose your sandbox map from a dedicated sidebar, with automatic starting connection and upgrades for the selected EDD.
 - Move between sandbox inputs with **Tab** and **Shift+Tab**.
 - More room for mods with a compact footer, plus a larger progress window while reviewing and saving.

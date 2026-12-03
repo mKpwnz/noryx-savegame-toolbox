@@ -53,3 +53,6 @@ The updater checks stable releases from the fixed mKpwnz/noryx-uptime-tools repo
 build.ps1 embeds dependency license notices. Release compilation requires its generated notice bundle. Application sources are MIT except the adapted GPUI input component, which retains Apache-2.0 attribution. Original NORYX vector assets and assets/palette.json define the branding.
 
 The local updater test is restricted to a UUID-owned temporary profile and its own executable directory. No normal-target local-source override is accepted. Test receipts record the installer PID, new GUI process PID and hashes. The screenshot export shortcut Ctrl+Shift+F12 is active only when NORYX_CAPTURE_DIR is explicitly set; it captures only this process's app client surface without the OS cursor.
+
+
+The normal Settings UI contains no local updater-test entry. Full builds additionally compile `tools/update-test.rs` into `target/update-test/noryx-uptime-tools-update-test[.exe]`. This development-only launcher starts the current normal binary with `--update-test` and never enters release downloads. Both test-mode status badges align to the right of the logo header; the product lockup/version remain left. See UPDATER_TESTING.md.

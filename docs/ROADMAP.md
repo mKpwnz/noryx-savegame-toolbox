@@ -3,7 +3,7 @@
 ## v0.1.1
 
 - Native Linux x86-64 build and Windows/Linux CI artifacts.
-- Offline updater test through Settings → About, using an isolated temporary app.
+- Separate offline updater-test launcher using an isolated temporary app.
 - Cursor-free README and Discord screenshots from the actual application.
 - Sandbox Maps sidebar, compact mod footer and Tab/Shift+Tab input traversal.
 
