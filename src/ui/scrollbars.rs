@@ -22,12 +22,6 @@ pub(super) enum Area {
 }
 
 impl Area {
-    fn sidebar(self) -> bool {
-        matches!(
-            self,
-            Self::Groups | Self::Snapshots | Self::Maps | Self::SettingsNav
-        )
-    }
     fn horizontal(self) -> bool {
         matches!(self, Self::Edds)
     }
@@ -131,6 +125,8 @@ impl Manager {
     pub(super) fn scroller(&self, area: Area, content: Stateful<Div>, cx: &Context<Self>) -> Div {
         let state = &self.scrolls[area as usize];
         let handle = state.handle.clone();
+        let reserve = !area.horizontal() && handle.max_offset().height > px(0.5);
+        let observed = handle.clone();
         let track = state.track.clone();
         let painted_handle = handle.clone();
         let painted_track = track.clone();
@@ -192,14 +188,7 @@ impl Manager {
             .id(SharedString::from(format!("scrollbar-{}", area.name())))
             .flex_shrink_0()
             .when(area.horizontal(), |bar| bar.h(px(12.)).w_full())
-            .when(!area.horizontal(), |bar| {
-                let inset = if area.sidebar() { 8. } else { 0. };
-                bar.absolute()
-                    .right_0()
-                    .top(px(inset))
-                    .bottom(px(inset))
-                    .w(px(8.))
-            })
+            .when(!area.horizontal(), |bar| bar.w(px(8.)).h_full())
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, _, cx| {
@@ -224,7 +213,25 @@ impl Manager {
                     .min_h_0()
                     .on_scroll_wheel(|_, window, _| window.refresh()),
             )
-            .child(bar)
+            .when(reserve, |wrapper| wrapper.gap_2())
+            .when(area.horizontal() || reserve, |wrapper| wrapper.child(bar))
+            // Overflow is only known after layout. Re-render once when the gutter changes,
+            // including the first frame and when content/window dimensions change.
+            .child(
+                div().absolute().inset_0().child(
+                    canvas(
+                        |_, _, _| {},
+                        move |_, _, window, _| {
+                            if !area.horizontal()
+                                && (observed.max_offset().height > px(0.5)) != reserve
+                            {
+                                window.refresh();
+                            }
+                        },
+                    )
+                    .size_full(),
+                ),
+            )
     }
 
     fn begin_scrollbar(&mut self, area: Area, event: &MouseDownEvent, cx: &mut Context<Self>) {

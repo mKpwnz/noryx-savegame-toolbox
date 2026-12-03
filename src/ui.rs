@@ -135,9 +135,7 @@ struct Manager {
     ui: Ui,
     preferences: theme::Preferences,
     applied_caption: Option<bool>,
-    savegames_width: f32,
-    snapshots_width: f32,
-    resizing: Option<layout::Resize>,
+    library_sidebar: layout::Sidebar,
     component_input: Entity<input::TextInput>,
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
@@ -238,9 +236,7 @@ impl Manager {
             ui,
             preferences,
             applied_caption: None,
-            savegames_width: 300.,
-            snapshots_width: 300.,
-            resizing: None,
+            library_sidebar: layout::Sidebar::Savegames,
             component_input: cx.new(|cx| input::TextInput::new(cx, "My Sandbox")),
             component_choice: false,
             mod_status_pending: BTreeSet::new(),
@@ -296,6 +292,7 @@ impl Manager {
                 this.removal_blocks.clear();
                 this.selected_save = None;
                 this.selected_run = None;
+                this.library_sidebar = layout::Sidebar::Savegames;
                 this.status = "Choose a save from the library to manage its mods.".into();
                 if this.discovery.game.is_none() {
                     this.status =
@@ -319,6 +316,7 @@ impl Manager {
             .find(|e| e.path == path)
             .map(|e| e.thread_id.clone());
         self.selected_save = Some(path.clone());
+        self.library_sidebar = layout::Sidebar::Snapshots;
         self.loaded = None;
         self.additions.clear();
         self.removals.clear();
@@ -626,7 +624,6 @@ impl Render for Manager {
             .text_color(ui.rgb(TEXT))
             .font_family("Segoe UI")
             .track_focus(&self.focus)
-            .on_mouse_move(cx.listener(Self::move_divider))
             .on_mouse_move(cx.listener(Self::move_scrollbar))
             .capture_any_mouse_down(cx.listener(Self::press_header))
             .on_mouse_move(cx.listener(Self::move_header))
@@ -634,7 +631,6 @@ impl Render for Manager {
                 MouseButton::Left,
                 cx.listener(|this, _, _, cx| {
                     this.header_press = None;
-                    this.finish_resize(cx);
                     this.finish_scrollbar(cx);
                 }),
             )
@@ -642,7 +638,6 @@ impl Render for Manager {
                 MouseButton::Left,
                 cx.listener(|this, _, _, cx| {
                     this.header_press = None;
-                    this.finish_resize(cx);
                     this.finish_scrollbar(cx);
                 }),
             )

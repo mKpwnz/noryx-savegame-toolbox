@@ -209,7 +209,7 @@ impl Manager {
             maps = maps.child(ui.meta("Read native options to choose a map.").p_3());
         }
         div()
-            .w(px(self.savegames_width))
+            .w(px(layout::SIDEBAR_WIDTH))
             .flex_shrink_0()
             .flex()
             .flex_col()
@@ -247,7 +247,9 @@ impl Manager {
     fn creator_options(&self, options: &sandbox::Options, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let mut edds = div().id("edd-row").flex().gap_2().overflow_x_scroll();
-        for (index, edd) in options.edds.iter().enumerate().take(32) {
+        let mut choices: Vec<_> = options.edds.iter().take(32).collect();
+        choices.sort_by_key(|edd| (edd.max_gbps, edd.wan_ports, &edd.name));
+        for (index, edd) in choices.into_iter().enumerate() {
             let name = edd.name.clone();
             let fits = options
                 .sites

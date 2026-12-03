@@ -55,23 +55,6 @@ impl Manager {
                 ),
             )
             .child(
-                ui.row(
-                    "Savegame columns",
-                    "Drag the handles between columns to resize them. Widths are remembered.",
-                    ui.button("reset-widths", "Reset widths", false, !self.is_busy())
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            if this.is_busy() {
-                                return;
-                            }
-                            this.preferences.savegames_width = 300.;
-                            this.preferences.snapshots_width = 300.;
-                            this.sync_theme(window, cx);
-                            this.remember_preferences();
-                            cx.notify();
-                        })),
-                ),
-            )
-            .child(
                 ui.label("INFORMATION · READ ONLY", MUTED, 11.)
                     .mt_6()
                     .mb_3(),
@@ -211,7 +194,7 @@ impl Manager {
             .flex()
             .gap_2()
             .child(
-                ui.column(self.savegames_width, "settings-navigation")
+                ui.column(layout::SIDEBAR_WIDTH, "settings-navigation")
                     .child(ui.section_title("Settings", 4, None))
                     .child(
                         self.scroller(scrollbars::Area::SettingsNav, categories, cx)

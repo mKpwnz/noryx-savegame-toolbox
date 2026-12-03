@@ -1,15 +1,20 @@
 use super::*;
 
-#[derive(Clone, Copy)]
+pub(super) const SIDEBAR_WIDTH: f32 = 300.;
+pub(super) const RAIL_WIDTH: f32 = 56.;
+pub(super) const LIBRARY_HEADER_WIDTH: f32 = SIDEBAR_WIDTH + RAIL_WIDTH + 16.;
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub(super) enum Sidebar {
+    #[default]
     Savegames,
     Snapshots,
 }
 
-pub(super) struct Resize {
-    sidebar: Sidebar,
-    x: f32,
-    width: f32,
+impl Sidebar {
+    pub(super) fn available(self, has_savegame: bool) -> Self {
+        if has_savegame { self } else { Self::Savegames }
+    }
 }
 
 impl Manager {
@@ -37,79 +42,36 @@ impl Manager {
             ));
             self.applied_caption = Some(dark);
         }
-        (self.savegames_width, self.snapshots_width) = self
-            .preferences
-            .widths(window.viewport_size().width / px(1.));
     }
 
-    pub(super) fn divider(&self, sidebar: Sidebar, cx: &Context<Self>) -> Stateful<Div> {
+    pub(super) fn library_rail(&self, sidebar: Sidebar, cx: &Context<Self>) -> Stateful<Div> {
         let ui = self.ui;
-        div()
-            .id(match sidebar {
-                Sidebar::Savegames => "resize-savegames",
-                Sidebar::Snapshots => "resize-snapshots",
-            })
-            .w(px(8.))
-            .h_full()
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .justify_center()
-            .cursor(CursorStyle::ResizeLeftRight)
-            .child(div().w(px(2.)).h(px(32.)).rounded_full().bg(ui.rgb(BORDER)))
-            .hover(|style| style.bg(ui.rgb(ACCENT_BG)))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                    if this.is_busy() {
-                        return;
-                    }
-                    let width = match sidebar {
-                        Sidebar::Savegames => this.savegames_width,
-                        Sidebar::Snapshots => this.snapshots_width,
-                    };
-                    this.resizing = Some(Resize {
-                        sidebar,
-                        x: event.position.x / px(1.),
-                        width,
-                    });
-                    cx.stop_propagation();
-                    cx.notify();
-                }),
+        let enabled = sidebar == Sidebar::Savegames || self.selected_run.is_some();
+        let (id, name, icon) = match sidebar {
+            Sidebar::Savegames => ("savegames-rail", "Saves", "mods.svg"),
+            Sidebar::Snapshots => ("snapshots-rail", "Snaps", "mods.svg"),
+        };
+        ui.column(RAIL_WIDTH, id)
+            .child(
+                ui.selection(SharedString::from(format!("{id}-expand")), false)
+                    .h(px(48.))
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap_1()
+                    .opacity(if enabled { 1. } else { 0.45 })
+                    .child(svg().path(icon).size(px(16.)).text_color(ui.rgb(MUTED)))
+                    .child(ui.label(name, MUTED, 10.))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if enabled && !this.is_busy() {
+                            this.library_sidebar = sidebar;
+                            cx.notify();
+                        }
+                    })),
             )
-    }
-
-    pub(super) fn move_divider(
-        &mut self,
-        event: &MouseMoveEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(resize) = &self.resizing else {
-            return;
-        };
-        if event.pressed_button != Some(MouseButton::Left) {
-            self.finish_resize(cx);
-            return;
-        }
-        let other = match resize.sidebar {
-            Sidebar::Savegames => self.snapshots_width,
-            Sidebar::Snapshots => self.savegames_width,
-        };
-        let maximum = (window.viewport_size().width / px(1.) - other - 552.).clamp(220., 460.);
-        let width = (resize.width + event.position.x / px(1.) - resize.x).clamp(220., maximum);
-        match resize.sidebar {
-            Sidebar::Savegames => self.preferences.savegames_width = width,
-            Sidebar::Snapshots => self.preferences.snapshots_width = width,
-        }
-        cx.notify();
-    }
-
-    pub(super) fn finish_resize(&mut self, cx: &mut Context<Self>) {
-        if self.resizing.take().is_some() {
-            self.remember_preferences();
-            cx.notify();
-        }
+            .child(ui.island().flex_1().min_h_0())
     }
 }
 
@@ -177,7 +139,13 @@ pub(super) fn header_drag_point(point: Point<Pixels>, width: f32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::header_drag_point;
+    use super::{Sidebar, header_drag_point};
+    #[test]
+    fn snapshots_cannot_replace_the_savegame_list_without_a_selection() {
+        assert_eq!(Sidebar::Snapshots.available(false), Sidebar::Savegames);
+        assert_eq!(Sidebar::Snapshots.available(true), Sidebar::Snapshots);
+        assert_eq!(Sidebar::Savegames.available(true), Sidebar::Savegames);
+    }
     use gpui::{point, px};
     #[test]
     fn complete_header_drags_except_caption_buttons_and_content() {

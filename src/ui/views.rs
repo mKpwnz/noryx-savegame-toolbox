@@ -137,7 +137,6 @@ impl Manager {
         let mut navigation = div().min_w_0().flex().h_full().items_center().gap_1();
         for (page, id, name, icon) in [
             (Page::ModManager, "menu-mods", "Mod manager", "mods.svg"),
-            (Page::Settings, "menu-settings", "Settings", "settings.svg"),
             (Page::Sandbox, "menu-sandbox", "New sandbox", "mods.svg"),
             (
                 Page::Diagnostics,
@@ -151,6 +150,7 @@ impl Manager {
                 "Components",
                 "mods.svg",
             ),
+            (Page::Settings, "menu-settings", "Settings", "settings.svg"),
         ] {
             if !page.visible() {
                 continue;
@@ -246,18 +246,23 @@ impl Manager {
 
     pub(super) fn mod_manager_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut workspace = div()
+        let expanded = self.library_sidebar.available(self.selected_run.is_some());
+        let workspace = div()
             .flex()
+            .gap_2()
             .flex_1()
             .min_w_0()
             .h_full()
-            .child(self.groups_panel(cx))
-            .child(self.divider(layout::Sidebar::Savegames, cx));
-        if self.selected_run.is_some() {
-            workspace = workspace
-                .child(self.snapshots_panel(cx))
-                .child(self.divider(layout::Sidebar::Snapshots, cx));
-        }
+            .child(if expanded == layout::Sidebar::Savegames {
+                self.groups_panel(cx)
+            } else {
+                self.library_rail(layout::Sidebar::Savegames, cx)
+            })
+            .child(if expanded == layout::Sidebar::Snapshots {
+                self.snapshots_panel(cx)
+            } else {
+                self.library_rail(layout::Sidebar::Snapshots, cx)
+            });
         if self.selected_save.is_none() {
             return workspace.child(self.selection_placeholder());
         }

@@ -3,7 +3,12 @@ use crate::library;
 
 impl Manager {
     fn select_group(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.is_busy() || self.selected_run.as_ref() == Some(&id) {
+        if self.is_busy() {
+            return;
+        }
+        self.library_sidebar = layout::Sidebar::Snapshots;
+        if self.selected_run.as_ref() == Some(&id) {
+            cx.notify();
             return;
         }
         self.selected_run = Some(id);
@@ -120,7 +125,7 @@ impl Manager {
         let refresh = ui
             .refresh_button("refresh-library", !self.is_busy())
             .on_click(cx.listener(|this, _, _, cx| this.refresh(cx)));
-        ui.column(self.savegames_width, "groups-panel")
+        ui.column(layout::SIDEBAR_WIDTH, "groups-panel")
             .child(ui.section_title("Savegames", groups.len(), Some(refresh)))
             .child(
                 self.scroller(scrollbars::Area::Groups, list, cx)
@@ -185,7 +190,7 @@ impl Manager {
                     .on_click(cx.listener(move |this, _, _, cx| this.select(path.clone(), cx))),
             );
         }
-        ui.column(self.snapshots_width, "snapshots-panel")
+        ui.column(layout::SIDEBAR_WIDTH, "snapshots-panel")
             .child(ui.section_title("Snapshots", entries.len(), None))
             .child(
                 self.scroller(scrollbars::Area::Snapshots, list, cx)

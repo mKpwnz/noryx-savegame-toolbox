@@ -29,8 +29,6 @@ impl Mode {
 pub(super) struct Preferences {
     pub appearance: Mode,
     pub avatars: bool,
-    pub savegames_width: f32,
-    pub snapshots_width: f32,
 }
 
 impl Default for Preferences {
@@ -38,8 +36,6 @@ impl Default for Preferences {
         Self {
             appearance: Mode::System,
             avatars: true,
-            savegames_width: 300.,
-            snapshots_width: 300.,
         }
     }
 }
@@ -75,23 +71,6 @@ impl Preferences {
         drop(file);
         std::fs::rename(temporary, path)?;
         Ok(())
-    }
-
-    pub fn widths(&self, viewport: f32) -> (f32, f32) {
-        let clean = |value: f32| {
-            if value.is_finite() {
-                value.clamp(220., 460.)
-            } else {
-                300.
-            }
-        };
-        let first = clean(self.savegames_width);
-        let second = clean(self.snapshots_width);
-        let budget = (viewport - 552.).max(440.);
-        let excess = (first + second - budget).max(0.);
-        let first = (first - excess * 0.5).clamp(220., budget - 220.);
-        let second = second.min((budget - first).max(220.));
-        (first, second)
     }
 }
 
@@ -295,15 +274,17 @@ mod tests {
     }
 
     #[test]
-    fn panel_widths_reject_invalid_values_and_reserve_content_space() {
-        let mut preferences = Preferences {
-            savegames_width: f32::NAN,
-            snapshots_width: 900.,
-            ..Default::default()
-        };
-        let (first, second) = preferences.widths(1120.);
-        assert!(first >= 220. && second >= 220. && first + second <= 568.);
-        preferences.savegames_width = -100.;
-        assert_eq!(preferences.widths(1800.).0, 220.);
+    fn obsolete_column_sizes_do_not_affect_preferences() {
+        let preferences: Preferences = serde_json::from_str(
+            r#"{"savegames_width":460,"snapshots_width":220,"appearance":"light"}"#,
+        )
+        .unwrap();
+        assert_eq!(preferences.appearance, Mode::Light);
+        assert!(preferences.avatars);
+        assert!(
+            !serde_json::to_string(&preferences)
+                .unwrap()
+                .contains("width")
+        );
     }
 }

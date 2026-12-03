@@ -8,6 +8,8 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::*,
 };
 
+mod work_area;
+
 fn native_style(current: isize) -> isize {
     (current & !(WS_CAPTION as isize))
         | WS_SYSMENU as isize
@@ -38,8 +40,9 @@ pub fn configure(window: &Window) -> Result<()> {
         !hwnd.is_null() && icons_available(),
         "Native window or embedded NORYX icon is missing"
     );
-    // SAFETY: HWND belongs to this GPUI window. GPUI handles non-client hit tests; no subclassing is installed.
+    // SAFETY: HWND belongs to this GPUI window. GPUI retains non-client hit tests; the bounds hook only constrains maximization.
     unsafe {
+        work_area::install(hwnd)?;
         let style = native_style(GetWindowLongPtrW(hwnd, GWL_STYLE));
         SetLastError(0);
         let previous = SetWindowLongPtrW(hwnd, GWL_STYLE, style);

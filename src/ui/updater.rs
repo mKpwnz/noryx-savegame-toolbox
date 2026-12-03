@@ -198,7 +198,7 @@ impl Manager {
         }
         let show = crate::update::test_mode::active() || self.updater.available.is_some();
         self.ui.brand(
-            self.savegames_width + 8.,
+            layout::LIBRARY_HEADER_WIDTH,
             show.then(|| notices.into_any_element()),
         )
     }

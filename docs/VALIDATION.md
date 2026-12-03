@@ -157,3 +157,8 @@ The existing GPG key and verified committer email were already registered with G
 ## Header/sidebar follow-up
 
 See UX_LAYOUT.md for this separate change. Full Windows/Linux builds passed49/40 tests. Current live window/scrollbar geometry remains unverified after the user requested desktop automation stop. The actual application remains the visual reference; no external tool-hub design is part of this change. The earlier complete UI/update proofs above retain their earlier binary/scope and do not stand in for this latest header/sidebar change.
+
+
+## Fixed columns and work-area maximization follow-up
+
+Full Windows/Linux builds passed strict Clippy and 52/41 tests. Sidebar widths are now fixed; one library panel is open and the other is a compact rail. Old persisted width keys are safely ignored. Vertical scrollbars reserve a separate gap/track only when needed. Settings is the last navigation entry, and EDD display order follows capacity. Windows maximum bounds use the current monitor work area, preserving GPUI minimum tracking behavior. Automated geometry tests cover all taskbar edges, negative coordinates and invalid/overflowing rectangles. No desktop automation was performed. Live OS window behavior and final visual spacing remain manual checks; existing screenshots show the earlier captured UI. No player saves or installed mods were changed, and no release was published.
