@@ -1,0 +1,26 @@
+[
+  {
+    "free_icon": "Home01Icon.js",
+    "package": "@hugeicons/core-free-icons@4.4.0",
+    "source": "https://wiki.playuptime.com/maps",
+    "map": "garage"
+  },
+  {
+    "free_icon": "LayoutTable01Icon.js",
+    "package": "@hugeicons/core-free-icons@4.4.0",
+    "source": "https://wiki.playuptime.com/maps",
+    "map": "basement"
+  },
+  {
+    "free_icon": "Building06Icon.js",
+    "package": "@hugeicons/core-free-icons@4.4.0",
+    "source": "https://wiki.playuptime.com/maps",
+    "map": "colocation"
+  },
+  {
+    "free_icon": "Building06Icon.js",
+    "package": "@hugeicons/core-free-icons@4.4.0",
+    "source": "https://wiki.playuptime.com/maps",
+    "map": "campus"
+  }
+]

@@ -128,7 +128,7 @@ impl Manager {
         self.updater.confirmation = None;
         cx.notify();
     }
-    fn update_button(&self, id: &'static str, header: bool, cx: &Context<Self>) -> Stateful<Div> {
+    fn update_button(&self, id: &'static str, header: bool, cx: &Context<Self>) -> Control {
         let label = if crate::update::test_mode::active() {
             "Review test update".into()
         } else {
@@ -153,17 +153,17 @@ impl Manager {
             )
             .child(
                 self.ui
-                    .label(label, ACCENT_TEXT, 12.)
+                    .label(label, ACCENT_TEXT, noryx_ui::FONT_META)
                     .font_weight(FontWeight::MEDIUM),
             )
             .on_click(cx.listener(move |this, _, window, cx| {
-                if header && this.header_dragged {
+                if header && this.header.dragged {
                     return;
                 }
                 this.request_update(window, cx);
             }))
     }
-    pub(super) fn menu_update(&self, cx: &Context<Self>) -> Option<Stateful<Div>> {
+    pub(super) fn menu_update(&self, cx: &Context<Self>) -> Option<Control> {
         self.updater
             .available
             .as_ref()
@@ -188,9 +188,12 @@ impl Manager {
                     .h(px(14.))
                     .flex()
                     .items_center()
-                    .child(self.ui.label("Update available", ACCENT_TEXT, 9.))
+                    .child(
+                        self.ui
+                            .label("Update available", ACCENT_TEXT, noryx_ui::FONT_SMALL),
+                    )
                     .on_click(cx.listener(|this, _, window, cx| {
-                        if !this.header_dragged {
+                        if !this.header.dragged {
                             this.request_update(window, cx);
                         }
                     })),
@@ -198,7 +201,7 @@ impl Manager {
         }
         let show = crate::update::test_mode::active() || self.updater.available.is_some();
         self.ui.brand(
-            self.savegames_width + 8.,
+            layout::LIBRARY_HEADER_WIDTH,
             show.then(|| notices.into_any_element()),
         )
     }

@@ -6,6 +6,7 @@ use crate::{
 };
 use anyhow::Result;
 use gpui::{prelude::*, *};
+use motion::Control;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
@@ -13,66 +14,9 @@ use std::{
 use theme::Ui;
 
 // Tokens from the user's Immortal color map. Muted text is the font token at 65% opacity.
-const HEADER_HEIGHT: f32 = 64.;
-const CONTROL_HEIGHT: f32 = 36.;
-const CONTROL_RADIUS: f32 = 4.;
+use noryx_ui::tokens::*;
 
-const BG: u32 = 0x0D0D10;
-const SIDEBAR: u32 = 0x17171C;
-const SURFACE: u32 = 0x1E1F25;
-const BORDER: u32 = 0x2A2B34;
-const TEXT: u32 = 0xEFEFF1;
-const MUTED: u32 = 0xEFEFF1A6;
-const ACCENT: u32 = 0x0792F1;
-const ACCENT_TEXT: u32 = 0x5BB9FA;
-const ACCENT_BG: u32 = 0x011A2A;
-
-struct Assets;
-impl AssetSource for Assets {
-    fn load(&self, path: &str) -> Result<Option<std::borrow::Cow<'static, [u8]>>> {
-        let bytes: &[u8] = match path {
-            "noryx-symbol-accent.svg" => include_bytes!("../assets/noryx-symbol-accent.svg"),
-            "noryx-symbol-light.svg" => include_bytes!("../assets/noryx-symbol-light.svg"),
-            "noryx-wordmark.svg" => include_bytes!("../assets/noryx-wordmark.svg"),
-            "refresh.svg" => include_bytes!("../assets/refresh.svg"),
-            "noryx-lettering.svg" => include_bytes!("../assets/noryx-lettering.svg"),
-            "minimize.svg" => include_bytes!("../assets/minimize.svg"),
-            "maximize.svg" => include_bytes!("../assets/maximize.svg"),
-            "restore.svg" => include_bytes!("../assets/restore.svg"),
-            "close.svg" => include_bytes!("../assets/close.svg"),
-            "shield.svg" => include_bytes!("../assets/shield.svg"),
-            "info.svg" => include_bytes!("../assets/info.svg"),
-            "chevron-down.svg" => include_bytes!("../assets/chevron-down.svg"),
-            "mods.svg" => include_bytes!("../assets/mods.svg"),
-            "settings.svg" => include_bytes!("../assets/settings.svg"),
-            "spinner.svg" => include_bytes!("../assets/spinner.svg"),
-            _ => return Ok(None),
-        };
-        Ok(Some(std::borrow::Cow::Borrowed(bytes)))
-    }
-    fn list(&self, _path: &str) -> Result<Vec<SharedString>> {
-        Ok([
-            "noryx-symbol-accent.svg",
-            "noryx-symbol-light.svg",
-            "noryx-wordmark.svg",
-            "refresh.svg",
-            "noryx-lettering.svg",
-            "minimize.svg",
-            "maximize.svg",
-            "restore.svg",
-            "close.svg",
-            "shield.svg",
-            "info.svg",
-            "chevron-down.svg",
-            "mods.svg",
-            "settings.svg",
-            "spinner.svg",
-        ]
-        .into_iter()
-        .map(Into::into)
-        .collect())
-    }
-}
+use noryx_ui::Assets;
 
 actions!(
     manager,
@@ -121,25 +65,28 @@ struct Manager {
     status: String,
     error: bool,
     page: Page,
+    previous_page: Option<Page>,
+    page_started: Option<std::time::Instant>,
+    previous_settings: Option<settings::Section>,
+    settings_started: Option<std::time::Instant>,
+    previous_library: Option<layout::LibraryPage>,
+    library_started: Option<std::time::Instant>,
     after_load_notice: Option<String>,
     focus: FocusHandle,
     creator: creator::Creator,
     ui: Ui,
     preferences: theme::Preferences,
     applied_caption: Option<bool>,
-    savegames_width: f32,
-    snapshots_width: f32,
-    resizing: Option<layout::Resize>,
+    library_page: layout::LibraryPage,
+    library_transition: u64,
     component_input: Entity<input::TextInput>,
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 13],
+    scrolls: [scrollbars::ScrollState; 14],
     diagnostics: diagnostics_ui::State,
-    scroll_drag: Option<scrollbars::Drag>,
     select: select::State,
-    header_press: Option<Point<Pixels>>,
-    header_dragged: bool,
+    header: noryx_ui::header::HeaderGesture,
     updater: updater::Updater,
 }
 
@@ -200,12 +147,27 @@ impl Manager {
     }
 
     fn new(cx: &mut Context<Self>, appearance: WindowAppearance) -> Self {
-        let preferences = theme::Preferences::load();
-        let ui = Ui {
-            dark: preferences.appearance.dark(appearance),
-        };
-        cx.set_global(ui);
-        let mut manager = Self {
+        let mut manager = Self::with_preferences(cx, appearance, theme::Preferences::load());
+        if cfg!(feature = "preview-tools") {
+            manager.watch_diagnostics_inputs(cx);
+            manager.diagnostics_timer(cx);
+        }
+        manager.schedule_updates(cx);
+        manager.refresh(cx);
+        manager
+    }
+
+    fn with_preferences(
+        cx: &mut Context<Self>,
+        appearance: WindowAppearance,
+        preferences: theme::Preferences,
+    ) -> Self {
+        let ui = Ui(noryx_ui::Theme::new(
+            preferences.appearance.dark(appearance),
+            noryx_ui::Accent::Blue,
+        ));
+        ui.install(cx);
+        Self {
             discovery: Discovery::default(),
             selected_save: None,
             loaded: None,
@@ -224,34 +186,30 @@ impl Manager {
             status: "Finding Uptime and your save library…".into(),
             error: false,
             page: Page::ModManager,
+            previous_page: None,
+            page_started: None,
+            previous_settings: None,
+            settings_started: None,
+            previous_library: None,
+            library_started: None,
             after_load_notice: None,
             focus: cx.focus_handle(),
             creator: creator::Creator::new(cx),
             ui,
             preferences,
             applied_caption: None,
-            savegames_width: 300.,
-            snapshots_width: 300.,
-            resizing: None,
+            library_page: layout::LibraryPage::Savegames,
+            library_transition: 0,
             component_input: cx.new(|cx| input::TextInput::new(cx, "My Sandbox")),
             component_choice: false,
             mod_status_pending: BTreeSet::new(),
             mod_status_generation: 0,
             scrolls: std::array::from_fn(|_| scrollbars::ScrollState::new()),
-            scroll_drag: None,
             select: select::State::new(cx),
-            header_press: None,
-            header_dragged: false,
+            header: noryx_ui::header::HeaderGesture::default(),
             updater: updater::Updater::default(),
             diagnostics: diagnostics_ui::State::new(cx),
-        };
-        if cfg!(feature = "preview-tools") {
-            manager.watch_diagnostics_inputs(cx);
-            manager.diagnostics_timer(cx);
         }
-        manager.schedule_updates(cx);
-        manager.refresh(cx);
-        manager
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {
@@ -288,6 +246,7 @@ impl Manager {
                 this.removal_blocks.clear();
                 this.selected_save = None;
                 this.selected_run = None;
+                this.browse_library(layout::LibraryPage::Savegames, cx);
                 this.status = "Choose a save from the library to manage its mods.".into();
                 if this.discovery.game.is_none() {
                     this.status =
@@ -311,6 +270,7 @@ impl Manager {
             .find(|e| e.path == path)
             .map(|e| e.thread_id.clone());
         self.selected_save = Some(path.clone());
+        self.browse_library(layout::LibraryPage::Snapshots, cx);
         self.loaded = None;
         self.additions.clear();
         self.removals.clear();
@@ -318,6 +278,10 @@ impl Manager {
         self.plan = None;
         self.installed.clear();
         let progress = self.begin_activity(loading::Operation::Read, cx);
+        let activity_id = self.activity_id;
+        let minimum_display = cx
+            .background_executor()
+            .timer(loading::SNAPSHOT_MINIMUM_DISPLAY);
         self.error = false;
         self.status = "Reading the save and installed mods…".into();
         let completion_notice = self.after_load_notice.take();
@@ -368,8 +332,13 @@ impl Manager {
             Ok::<_, anyhow::Error>((save, installed, blocks))
         });
         cx.spawn(async move |this, cx| {
-            let result = task.await;
+            let result = loading::present_snapshot(task, minimum_display).await;
             let _ = this.update(cx, |this, cx| {
+                if this.activity_id != activity_id
+                    || !matches!(this.operation, Some(loading::Operation::Read))
+                {
+                    return;
+                }
                 this.operation = None;
                 match result {
                     Ok((save, installed, blocks)) => {
@@ -589,9 +558,12 @@ mod diagnostics_ui;
 mod diagnostics_ui;
 mod input;
 mod layout;
+#[cfg(windows)]
+mod layout_check;
 mod library_view;
 mod loading;
 mod mod_cards;
+mod motion;
 mod scrollbars;
 mod select;
 mod settings;
@@ -616,25 +588,20 @@ impl Render for Manager {
             .gap_0()
             .bg(ui.rgb(SIDEBAR))
             .text_color(ui.rgb(TEXT))
-            .font_family("Segoe UI")
+            .font_family(self.ui.font_family())
             .track_focus(&self.focus)
-            .on_mouse_move(cx.listener(Self::move_divider))
-            .on_mouse_move(cx.listener(Self::move_scrollbar))
+            .capture_any_mouse_down(cx.listener(Self::press_header))
             .on_mouse_move(cx.listener(Self::move_header))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
-                    this.header_press = None;
-                    this.finish_resize(cx);
-                    this.finish_scrollbar(cx);
+                cx.listener(|this, _, _, _| {
+                    this.header.release();
                 }),
             )
             .on_mouse_up_out(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
-                    this.header_press = None;
-                    this.finish_resize(cx);
-                    this.finish_scrollbar(cx);
+                cx.listener(|this, _, _, _| {
+                    this.header.release();
                 }),
             )
             .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
@@ -663,13 +630,15 @@ impl Render for Manager {
                     .min_w_0()
                     .overflow_hidden()
                     .flex()
-                    .child(match self.page {
-                        Page::ModManager => self.mod_manager_page(cx),
-                        Page::Settings => self.settings_page(cx),
-                        Page::Components => self.components_page(cx),
-                        Page::Sandbox => self.creator_page(cx),
-                        Page::Diagnostics => self.diagnostics_page(cx),
-                    }),
+                    .child(motion::crossfade(
+                        self.previous_page
+                            .filter(|_| motion::active(self.page_started))
+                            .map(|page| self.workspace_page(page, cx).into_any_element()),
+                        self.workspace_page(self.page, cx).into_any_element(),
+                        self.page_started,
+                        ui.rgb(SIDEBAR),
+                        true,
+                    )),
             )
             .children(self.select_popup(cx))
             .children(self.update_confirmation(cx))
@@ -681,11 +650,27 @@ impl Render for Manager {
 }
 
 pub fn run() -> Result<()> {
+    run_internal(None)
+}
+#[cfg(windows)]
+pub fn run_layout_check(folder: PathBuf) -> Result<()> {
+    anyhow::ensure!(
+        folder.is_absolute() && folder.is_dir() && std::fs::read_dir(&folder)?.next().is_none(),
+        "Layout audit needs an empty absolute output directory"
+    );
+    run_internal(Some(folder))
+}
+fn run_internal(audit_folder: Option<PathBuf>) -> Result<()> {
     let startup_error = std::rc::Rc::new(std::cell::RefCell::new(None::<String>));
     let error = startup_error.clone();
     Application::new()
         .with_assets(Assets)
         .run(move |cx: &mut App| {
+            if let Err(failure) = noryx_ui::install_fonts(cx) {
+                *error.borrow_mut() = Some(format!("Cannot load bundled font: {failure:#}"));
+                cx.quit();
+                return;
+            }
             input::bind(cx);
             cx.bind_keys([
                 KeyBinding::new("ctrl-r", Refresh, None),
@@ -705,6 +690,7 @@ pub fn run() -> Result<()> {
             let opened = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    focus: audit_folder.is_none(),
                     window_min_size: Some(size(px(1120.), px(640.))),
                     titlebar: Some(TitlebarOptions {
                         title: Some("NORYX | Uptime Tools".into()),
@@ -724,6 +710,13 @@ pub fn run() -> Result<()> {
                 },
                 |window, cx| {
                     cx.new(|cx| {
+                        #[cfg(windows)]
+                        let view = if audit_folder.is_some() {
+                            layout_check::manager(cx)
+                        } else {
+                            Manager::new(cx, window.appearance())
+                        };
+                        #[cfg(not(windows))]
                         let view = Manager::new(cx, window.appearance());
                         cx.observe_window_appearance(window, |this, window, cx| {
                             this.applied_caption = None;
@@ -736,11 +729,15 @@ pub fn run() -> Result<()> {
                     })
                 },
             );
+            let mut audit_handle = None;
             let configured = opened.and_then(|handle| {
+                audit_handle = Some(handle);
                 handle
                     .update(cx, |this, window, cx| {
                         crate::native_window::configure(window)?;
-                        crate::update::test_mode::ui_ready()?;
+                        if audit_folder.is_none() {
+                            crate::update::test_mode::ui_ready()?;
+                        }
                         this.applied_caption = None;
                         this.sync_theme(window, cx);
                         Ok(())
@@ -752,7 +749,14 @@ pub fn run() -> Result<()> {
                 cx.quit();
                 return;
             }
-            cx.activate(true);
+            if let Some(folder) = audit_folder {
+                #[cfg(windows)]
+                layout_check::schedule(audit_handle.expect("Configured audit window"), folder, cx);
+                #[cfg(not(windows))]
+                let _ = folder;
+            } else {
+                cx.activate(true);
+            }
         });
     if let Some(error) = startup_error.borrow_mut().take() {
         anyhow::bail!(error);
@@ -773,3 +777,6 @@ mod public_navigation_tests {
         }
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod selection_regression;

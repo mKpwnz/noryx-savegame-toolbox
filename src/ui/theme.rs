@@ -29,8 +29,6 @@ impl Mode {
 pub(super) struct Preferences {
     pub appearance: Mode,
     pub avatars: bool,
-    pub savegames_width: f32,
-    pub snapshots_width: f32,
 }
 
 impl Default for Preferences {
@@ -38,8 +36,6 @@ impl Default for Preferences {
         Self {
             appearance: Mode::System,
             avatars: true,
-            savegames_width: 300.,
-            snapshots_width: 300.,
         }
     }
 }
@@ -76,167 +72,29 @@ impl Preferences {
         std::fs::rename(temporary, path)?;
         Ok(())
     }
-
-    pub fn widths(&self, viewport: f32) -> (f32, f32) {
-        let clean = |value: f32| {
-            if value.is_finite() {
-                value.clamp(220., 460.)
-            } else {
-                300.
-            }
-        };
-        let first = clean(self.savegames_width);
-        let second = clean(self.snapshots_width);
-        let budget = (viewport - 552.).max(440.);
-        let excess = (first + second - budget).max(0.);
-        let first = (first - excess * 0.5).clamp(220., budget - 220.);
-        let second = second.min((budget - first).max(220.));
-        (first, second)
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Ui {
-    pub dark: bool,
-}
+pub(super) struct Ui(pub noryx_ui::Theme);
 impl Global for Ui {}
-
-impl Ui {
-    pub fn get(cx: &App) -> Self {
-        cx.try_global::<Self>()
-            .copied()
-            .unwrap_or(Self { dark: true })
-    }
-    pub fn canvas(self) -> u32 {
-        if self.dark { 0x09090B } else { 0xECEEF3 }
-    }
-    pub fn foreground(self) -> u32 {
-        if self.dark { 0xE7E9EF } else { 0x20242C }
-    }
-    pub fn input(self) -> u32 {
-        if self.dark { 0x1C1C21 } else { 0xFFFFFF }
-    }
-    pub fn resolve(self, token: u32) -> u32 {
-        if self.dark {
-            match token {
-                BG => 0x121215,
-                SIDEBAR => self.canvas(),
-                SURFACE => 0x1C1C21,
-                BORDER => 0x303038,
-                TEXT => self.foreground(),
-                MUTED => 0xA6ACB9,
-                0x2C2C32 => 0x27272E,
-                0x26272F | 0x30313B => 0x28282F,
-                0x535566 => 0x777F90,
-                ACCENT_BG => 0x08283F,
-                0x06351D | 0x042113 => 0x0F3021,
-                0x400706 | 0x290404 => 0x371D24,
-                0x352700 => 0x493D24,
-                0x5BEBA3 => 0x8DE4B3,
-                0xF59290 => 0xFFB4BA,
-                _ => token,
-            }
-        } else {
-            match token {
-                BG => 0xFFFFFF,
-                SIDEBAR => self.canvas(),
-                SURFACE => 0xF2F4F8,
-                BORDER => 0xD4D9E3,
-                TEXT => self.foreground(),
-                MUTED => 0x556173,
-                0x2C2C32 => 0xE5E9F0,
-                0x26272F | 0x30313B => 0xE7ECF4,
-                0x535566 => 0x8B93A2,
-                ACCENT => 0x0675C1,
-                ACCENT_TEXT => 0x0566A9,
-                ACCENT_BG => 0xDEEFFB,
-                0x06351D | 0x042113 => 0xDDF2E5,
-                0x5BEBA3 => 0x17643A,
-                0x400706 | 0x290404 => 0xFBE2E6,
-                0xF59290 => 0xA2293A,
-                0x352700 => 0xFFF0CB,
-                0xFFDB7E => 0x775600,
-                _ => token,
-            }
-        }
-    }
-    pub fn color(self, token: u32) -> Hsla {
-        let value = self.resolve(token);
-        if value > 0xFFFFFF {
-            rgba(value).into()
-        } else {
-            gpui::rgb(value).into()
-        }
-    }
-    pub fn rgb(self, token: u32) -> Hsla {
-        self.color(token)
+impl std::ops::Deref for Ui {
+    type Target = noryx_ui::Theme;
+    fn deref(&self) -> &Self::Target {
+        &self.0
     }
 }
-
 impl Ui {
-    pub(super) fn label(&self, text: impl Into<SharedString>, color: u32, size: f32) -> Div {
-        let ui = *self;
-        div()
-            .text_size(px(size))
-            .text_color(ui.color(color))
-            .child(text.into())
+    #[cfg(test)]
+    pub fn new(dark: bool) -> Self {
+        Self(noryx_ui::Theme::new(dark, noryx_ui::Accent::Blue))
     }
-}
-
-impl Ui {
-    pub(super) fn button(
-        &self,
-        id: impl Into<ElementId>,
-        text: impl Into<SharedString>,
-        primary: bool,
-        enabled: bool,
-    ) -> Stateful<Div> {
-        let ui = *self;
-        div()
-            .id(id)
-            .flex()
-            .items_center()
-            .justify_center()
-            .px_4()
-            .h(px(CONTROL_HEIGHT))
-            .rounded(px(4.))
-            .text_size(px(13.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .bg(ui.rgb(if primary && enabled { ACCENT } else { SURFACE }))
-            .text_color(ui.rgb(if primary && enabled {
-                if ui.dark { SIDEBAR } else { 0xFFFFFF }
-            } else if enabled {
-                TEXT
-            } else {
-                0x535566
-            }))
-            .border_1()
-            .border_color(ui.rgb(if primary && enabled { ACCENT } else { BORDER }))
-            .when(enabled, |b| {
-                b.cursor_pointer().hover(|s| {
-                    s.bg(ui.rgb(if primary {
-                        if ui.dark { 0x1FA0F8 } else { 0x066CB2 }
-                    } else {
-                        0x30313B
-                    }))
-                })
-            })
-            .child(text.into())
+    pub fn install(self, cx: &mut App) {
+        cx.set_global(self.0);
+        cx.set_global(self);
     }
-}
-
-impl Ui {
-    pub(super) fn badge(&self, text: impl Into<SharedString>, accent: bool) -> Div {
-        let ui = *self;
-        div()
-            .px_2()
-            .py_1()
-            .rounded(px(4.))
-            .text_size(px(11.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .bg(ui.rgb(if accent { ACCENT_BG } else { 0x2C2C32 }))
-            .text_color(ui.color(if accent { ACCENT_TEXT } else { MUTED }))
-            .child(text.into())
+    pub fn brand(&self, width: f32, notice: Option<AnyElement>) -> Div {
+        self.0
+            .brand(width, notice, "Uptime Tools", env!("CARGO_PKG_VERSION"))
     }
 }
 
@@ -264,7 +122,7 @@ mod tests {
     #[test]
     fn small_mod_text_and_statuses_retain_readable_contrast_in_both_modes() {
         for dark in [true, false] {
-            let ui = Ui { dark };
+            let ui = Ui::new(dark);
             for (foreground, background) in [
                 (MUTED, BG),
                 (MUTED, SURFACE),
@@ -295,15 +153,34 @@ mod tests {
     }
 
     #[test]
-    fn panel_widths_reject_invalid_values_and_reserve_content_space() {
-        let mut preferences = Preferences {
-            savegames_width: f32::NAN,
-            snapshots_width: 900.,
-            ..Default::default()
-        };
-        let (first, second) = preferences.widths(1120.);
-        assert!(first >= 220. && second >= 220. && first + second <= 568.);
-        preferences.savegames_width = -100.;
-        assert_eq!(preferences.widths(1800.).0, 220.);
+    fn legacy_system_typeface_is_ignored_and_not_written_back() {
+        let preferences: Preferences =
+            serde_json::from_str(r#"{"appearance":"dark","avatars":false,"typography":"system"}"#)
+                .unwrap();
+        assert_eq!(preferences.appearance, Mode::Dark);
+        assert!(!preferences.avatars);
+        assert!(
+            !serde_json::to_string(&preferences)
+                .unwrap()
+                .contains("typography")
+        );
+        assert_eq!(
+            noryx_ui::Theme::new(true, noryx_ui::Accent::Blue).font_family(),
+            "Exo 2"
+        );
+    }
+    #[test]
+    fn obsolete_column_sizes_do_not_affect_preferences() {
+        let preferences: Preferences = serde_json::from_str(
+            r#"{"savegames_width":460,"snapshots_width":220,"appearance":"light"}"#,
+        )
+        .unwrap();
+        assert_eq!(preferences.appearance, Mode::Light);
+        assert!(preferences.avatars);
+        assert!(
+            !serde_json::to_string(&preferences)
+                .unwrap()
+                .contains("width")
+        );
     }
 }

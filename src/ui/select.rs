@@ -9,10 +9,10 @@ pub(super) enum Target {
 }
 
 impl Target {
-    fn options(self) -> [&'static str; 3] {
+    fn options(self) -> &'static [&'static str] {
         match self {
-            Self::Appearance => ["System", "Light", "Dark"],
-            Self::Preview => ["Option one", "Option two", "Option three"],
+            Self::Appearance => &["System", "Light", "Dark"],
+            Self::Preview => &["Option one", "Option two", "Option three"],
         }
     }
     fn id(self) -> &'static str {
@@ -22,13 +22,17 @@ impl Target {
         }
     }
     fn index(self) -> usize {
-        if self == Self::Appearance { 0 } else { 1 }
+        match self {
+            Self::Appearance => 0,
+            Self::Preview => 1,
+        }
     }
 }
 
 pub(super) struct State {
     pub open: Option<Target>,
     pub highlighted: usize,
+    keyboard_highlight: bool,
     preview: usize,
     anchors: [Rc<Cell<Bounds<Pixels>>>; 2],
     focus: FocusHandle,
@@ -39,6 +43,7 @@ impl State {
         Self {
             open: None,
             highlighted: 0,
+            keyboard_highlight: false,
             preview: 0,
             anchors: std::array::from_fn(|_| Rc::new(Cell::new(Bounds::default()))),
             focus: cx.focus_handle(),
@@ -88,54 +93,34 @@ impl Manager {
         cx.notify();
     }
 
-    pub(super) fn select_button(&self, target: Target, cx: &Context<Self>) -> Stateful<Div> {
+    pub(super) fn select_button(&self, target: Target, cx: &Context<Self>) -> Control {
         let ui = self.ui;
         let anchor = self.select.anchors[target.index()].clone();
         let index = self.selected_index(target);
-        div()
-            .id(target.id())
-            .relative()
-            .w(px(180.))
-            .h(px(CONTROL_HEIGHT))
-            .rounded(px(CONTROL_RADIUS))
-            .px_3()
-            .border_1()
-            .border_color(ui.rgb(if self.select.open == Some(target) {
-                ACCENT
+        ui.select_trigger(
+            target.id(),
+            target.options()[index],
+            self.select.open == Some(target),
+        )
+        .child(
+            canvas(move |bounds, _, _| anchor.set(bounds), |_, _, _, _| {})
+                .absolute()
+                .inset_0(),
+        )
+        .on_click(cx.listener(move |this, _, window, cx| {
+            if this.is_busy() {
+                return;
+            }
+            if this.select.open == Some(target) {
+                this.select.open = None;
             } else {
-                BORDER
-            }))
-            .bg(ui.rgb(SURFACE))
-            .flex()
-            .items_center()
-            .justify_between()
-            .cursor_pointer()
-            .hover(|style| style.border_color(ui.rgb(ACCENT)))
-            .child(ui.label(target.options()[index], TEXT, 13.))
-            .child(
-                svg()
-                    .path("chevron-down.svg")
-                    .size(px(14.))
-                    .text_color(ui.rgb(MUTED)),
-            )
-            .child(
-                canvas(move |bounds, _, _| anchor.set(bounds), |_, _, _, _| {})
-                    .absolute()
-                    .inset_0(),
-            )
-            .on_click(cx.listener(move |this, _, window, cx| {
-                if this.is_busy() {
-                    return;
-                }
-                if this.select.open == Some(target) {
-                    this.select.open = None;
-                } else {
-                    this.select.highlighted = this.selected_index(target);
-                    this.select.open = Some(target);
-                    this.select.focus.focus(window);
-                }
-                cx.notify();
-            }))
+                this.select.highlighted = this.selected_index(target);
+                this.select.keyboard_highlight = false;
+                this.select.open = Some(target);
+                this.select.focus.focus(window);
+            }
+            cx.notify();
+        }))
     }
 
     pub(super) fn select_popup(&self, cx: &Context<Self>) -> Option<Deferred> {
@@ -161,12 +146,27 @@ impl Manager {
                     cx.notify();
                 }
             }))
+            .on_mouse_move(cx.listener(|this, _, _, cx| {
+                if this.select.keyboard_highlight {
+                    this.select.keyboard_highlight = false;
+                    cx.notify();
+                }
+            }))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                if matches!(event.keystroke.key.as_str(), "up" | "down" | "home" | "end") {
+                    this.select.keyboard_highlight = true;
+                }
                 match event.keystroke.key.as_str() {
-                    "up" => this.select.highlighted = next(this.select.highlighted, -1, 3),
-                    "down" => this.select.highlighted = next(this.select.highlighted, 1, 3),
+                    "up" => {
+                        this.select.highlighted =
+                            next(this.select.highlighted, -1, target.options().len())
+                    }
+                    "down" => {
+                        this.select.highlighted =
+                            next(this.select.highlighted, 1, target.options().len())
+                    }
                     "home" => this.select.highlighted = 0,
-                    "end" => this.select.highlighted = 2,
+                    "end" => this.select.highlighted = target.options().len().saturating_sub(1),
                     "enter" | "space" => {
                         this.apply_select(target, this.select.highlighted, window, cx);
                     }
@@ -182,29 +182,15 @@ impl Manager {
         for (index, label) in target.options().iter().enumerate() {
             let selected = self.selected_index(target) == index;
             menu = menu.child(
-                div()
-                    .id(SharedString::from(format!("select-option-{index}")))
-                    .h(px(32.))
-                    .px_2()
-                    .rounded(px(CONTROL_RADIUS))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .cursor_pointer()
-                    .bg(ui.rgb(if self.select.highlighted == index {
-                        SURFACE
-                    } else {
-                        BG
-                    }))
-                    .hover(|style| style.bg(ui.rgb(SURFACE)))
-                    .child(
-                        ui.label(if selected { "✓" } else { "" }, ACCENT_TEXT, 12.)
-                            .w(px(16.)),
-                    )
-                    .child(ui.label(*label, TEXT, 13.))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.apply_select(target, index, window, cx)
-                    })),
+                ui.select_option(
+                    SharedString::from(format!("select-option-{index}")),
+                    *label,
+                    selected,
+                    self.select.keyboard_highlight && self.select.highlighted == index,
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.apply_select(target, index, window, cx)
+                })),
             );
         }
         Some(

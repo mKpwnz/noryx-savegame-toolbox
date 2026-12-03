@@ -1,15 +1,19 @@
 use super::*;
 
-#[derive(Clone, Copy)]
-pub(super) enum Sidebar {
+pub(super) const SIDEBAR_WIDTH: f32 = noryx_ui::SIDEBAR_WIDTH;
+pub(super) const LIBRARY_HEADER_WIDTH: f32 = SIDEBAR_WIDTH + 8.;
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub(super) enum LibraryPage {
+    #[default]
     Savegames,
     Snapshots,
 }
 
-pub(super) struct Resize {
-    sidebar: Sidebar,
-    x: f32,
-    width: f32,
+impl LibraryPage {
+    pub(super) fn available(self, has_savegame: bool) -> Self {
+        if has_savegame { self } else { Self::Savegames }
+    }
 }
 
 impl Manager {
@@ -23,9 +27,9 @@ impl Manager {
 
     pub(super) fn sync_theme(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let dark = self.preferences.appearance.dark(window.appearance());
-        if dark != self.ui.dark {
-            self.ui = Ui { dark };
-            cx.set_global(self.ui);
+        if dark != self.ui.dark || self.ui.typography != noryx_ui::Typography::Exo2 {
+            self.ui = Ui(noryx_ui::Theme::new(dark, noryx_ui::Accent::Blue));
+            self.ui.install(cx);
         }
         if self.applied_caption != Some(dark) {
             // Color attributes are optional on older Windows; native controls remain OS-owned.
@@ -37,121 +41,108 @@ impl Manager {
             ));
             self.applied_caption = Some(dark);
         }
-        (self.savegames_width, self.snapshots_width) = self
-            .preferences
-            .widths(window.viewport_size().width / px(1.));
     }
 
-    pub(super) fn divider(&self, sidebar: Sidebar, cx: &Context<Self>) -> Stateful<Div> {
-        let ui = self.ui;
-        div()
-            .id(match sidebar {
-                Sidebar::Savegames => "resize-savegames",
-                Sidebar::Snapshots => "resize-snapshots",
-            })
-            .w(px(8.))
-            .h_full()
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .justify_center()
-            .cursor(CursorStyle::ResizeLeftRight)
-            .child(div().w(px(2.)).h(px(32.)).rounded_full().bg(ui.rgb(BORDER)))
-            .hover(|style| style.bg(ui.rgb(ACCENT_BG)))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                    if this.is_busy() {
-                        return;
-                    }
-                    let width = match sidebar {
-                        Sidebar::Savegames => this.savegames_width,
-                        Sidebar::Snapshots => this.snapshots_width,
-                    };
-                    this.resizing = Some(Resize {
-                        sidebar,
-                        x: event.position.x / px(1.),
-                        width,
-                    });
-                    cx.stop_propagation();
-                    cx.notify();
-                }),
-            )
+    pub(super) fn open_page(&mut self, page: Page) {
+        if self.page != page {
+            self.previous_page = Some(self.page);
+            self.page_started = Some(std::time::Instant::now());
+            self.page = page;
+        }
     }
 
-    pub(super) fn move_divider(
-        &mut self,
-        event: &MouseMoveEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(resize) = &self.resizing else {
-            return;
-        };
-        if event.pressed_button != Some(MouseButton::Left) {
-            self.finish_resize(cx);
+    pub(super) fn browse_library(&mut self, page: LibraryPage, cx: &mut Context<Self>) {
+        if self.is_busy() {
             return;
         }
-        let other = match resize.sidebar {
-            Sidebar::Savegames => self.snapshots_width,
-            Sidebar::Snapshots => self.savegames_width,
-        };
-        let maximum = (window.viewport_size().width / px(1.) - other - 552.).clamp(220., 460.);
-        let width = (resize.width + event.position.x / px(1.) - resize.x).clamp(220., maximum);
-        match resize.sidebar {
-            Sidebar::Savegames => self.preferences.savegames_width = width,
-            Sidebar::Snapshots => self.preferences.snapshots_width = width,
-        }
-        cx.notify();
-    }
-
-    pub(super) fn finish_resize(&mut self, cx: &mut Context<Self>) {
-        if self.resizing.take().is_some() {
-            self.remember_preferences();
+        let destination = page.available(self.selected_run.is_some());
+        if self.library_page != destination {
+            self.previous_library = Some(self.library_page);
+            self.library_started = Some(std::time::Instant::now());
+            self.library_page = destination;
+            self.library_transition = self.library_transition.wrapping_add(1);
             cx.notify();
         }
+    }
+
+    pub(super) fn library_panel(&self, cx: &Context<Self>) -> Div {
+        let page = self.library_page.available(self.selected_run.is_some());
+        let panel = match page {
+            LibraryPage::Savegames => self.groups_panel(cx),
+            LibraryPage::Snapshots => self.snapshots_panel(cx),
+        };
+        let old = self
+            .previous_library
+            .filter(|_| motion::active(self.library_started))
+            .map(|previous| match previous {
+                LibraryPage::Savegames => self.groups_panel(cx).into_any_element(),
+                LibraryPage::Snapshots => self.snapshots_panel(cx).into_any_element(),
+            });
+        let content = motion::crossfade(
+            old,
+            panel.into_any_element(),
+            self.library_started,
+            self.ui.rgb(SIDEBAR),
+            true,
+        );
+        div()
+            .w(px(SIDEBAR_WIDTH))
+            .h_full()
+            .flex_shrink_0()
+            .overflow_hidden()
+            .child(content)
     }
 }
 
 impl Manager {
+    pub(super) fn press_header(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.header.press(event, window) {
+            Ok(true) => cx.stop_propagation(),
+            Ok(false) => {}
+            Err(error) => self.fail(error),
+        }
+    }
     pub(super) fn move_header(
         &mut self,
         event: &MouseMoveEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(origin) = self.header_press else {
-            return;
-        };
-        if event.pressed_button != Some(MouseButton::Left) {
-            self.header_press = None;
-            return;
+        match self.header.move_pointer(event, window) {
+            Ok(true) => cx.stop_propagation(),
+            Ok(false) => {}
+            Err(error) => self.fail(error),
         }
-        let delta = event.position - origin;
-        if (delta.x / px(1.)).powi(2) + (delta.y / px(1.)).powi(2) < 16. {
-            return;
-        }
-        self.header_press = None;
-        self.header_dragged = true;
-        if let Err(error) = crate::native_window::request_move(window) {
-            self.fail(error);
-        }
-        cx.stop_propagation();
     }
 }
-
-/// All header whitespace and content are draggable; caption buttons are click targets.
-pub(super) fn header_drag_point(point: Point<Pixels>, width: f32) -> bool {
-    let (x, y) = (point.x / px(1.), point.y / px(1.));
-    width.is_finite()
-        && (0. ..width).contains(&x)
-        && (0. ..HEADER_HEIGHT).contains(&y)
-        && !(x >= width - 138. && y < 32.)
+#[cfg(test)]
+fn header_drag_point(point: Point<Pixels>, width: f32) -> bool {
+    noryx_ui::header::HeaderGesture::hit_test(point, width)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::header_drag_point;
+    use super::{LibraryPage, header_drag_point};
+    #[test]
+    fn snapshots_cannot_replace_the_savegame_list_without_a_selection() {
+        assert_eq!(
+            LibraryPage::Snapshots.available(false),
+            LibraryPage::Savegames
+        );
+        assert_eq!(
+            LibraryPage::Snapshots.available(true),
+            LibraryPage::Snapshots
+        );
+        assert_eq!(
+            LibraryPage::Savegames.available(true),
+            LibraryPage::Savegames
+        );
+    }
     use gpui::{point, px};
     #[test]
     fn complete_header_drags_except_caption_buttons_and_content() {

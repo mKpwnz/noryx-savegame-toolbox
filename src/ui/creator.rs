@@ -176,20 +176,25 @@ impl Manager {
 
     fn creator_maps(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut maps = div().id("sandbox-maps-scroll").overflow_y_scroll().p_2();
+        let mut maps = div()
+            .id("sandbox-maps-scroll")
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_2();
         if let Some(options) = &self.creator.options {
             for (index, site) in options.sites.iter().enumerate().take(32) {
                 let id = site.id.clone();
                 let edd = site.default_edd.clone();
                 maps = maps.child(
-                    ui.choice(
-                        format!("sandbox-map-{index}"),
+                    ui.sidebar_item(
+                        SharedString::from(format!("sandbox-map-{index}")),
                         site.name.clone(),
                         format!("Default: {}", site.default_edd),
+                        map_icon(&site.id),
                         self.creator.site == site.id,
                     )
                     .w_full()
-                    .mb_2()
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.is_busy() {
                             this.creator.site = id.clone();
@@ -204,7 +209,7 @@ impl Manager {
             maps = maps.child(ui.meta("Read native options to choose a map.").p_3());
         }
         div()
-            .w(px(self.savegames_width))
+            .w(px(layout::SIDEBAR_WIDTH))
             .flex_shrink_0()
             .flex()
             .flex_col()
@@ -218,7 +223,7 @@ impl Manager {
                     .items_center()
                     .justify_between()
                     .child(
-                        ui.label("Maps", TEXT, 13.)
+                        ui.label("Maps", TEXT, noryx_ui::FONT_BODY)
                             .font_weight(FontWeight::SEMIBOLD),
                     )
                     .child(
@@ -233,6 +238,7 @@ impl Manager {
             )
             .child(
                 self.scroller(scrollbars::Area::Maps, maps, cx)
+                    .p_2()
                     .rounded(px(8.))
                     .bg(ui.rgb(BG)),
             )
@@ -241,7 +247,9 @@ impl Manager {
     fn creator_options(&self, options: &sandbox::Options, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let mut edds = div().id("edd-row").flex().gap_2().overflow_x_scroll();
-        for (index, edd) in options.edds.iter().enumerate().take(32) {
+        let mut choices: Vec<_> = options.edds.iter().take(32).collect();
+        choices.sort_by_key(|edd| (edd.max_gbps, edd.wan_ports, &edd.name));
+        for (index, edd) in choices.into_iter().enumerate() {
             let name = edd.name.clone();
             let fits = options
                 .sites
@@ -287,7 +295,7 @@ impl Manager {
                             edd.starting_line, edd.starting_gbps
                         ),
                         TEXT,
-                        13.,
+                        noryx_ui::FONT_BODY,
                     )
                     .font_weight(FontWeight::SEMIBOLD),
                 )
@@ -296,7 +304,7 @@ impl Manager {
                         .mt_2(),
                 )
                 .child(
-                    ui.label("Available line upgrades", TEXT, 12.)
+                    ui.label("Available line upgrades", TEXT, noryx_ui::FONT_META)
                         .mt_4()
                         .font_weight(FontWeight::MEDIUM),
                 );
@@ -344,7 +352,7 @@ impl Manager {
                 ui.label(
                     "Your new sandbox is available in Mod manager and in Uptime's save list.",
                     0x5BEBA3,
-                    12.,
+                    noryx_ui::FONT_META,
                 )
                 .mt_5(),
             );
@@ -388,7 +396,7 @@ impl Manager {
                         ui.label(
                             self.status.clone(),
                             if self.error { 0xF59290 } else { MUTED },
-                            11.,
+                            noryx_ui::FONT_SMALL,
                         )
                         .flex_1()
                         .min_w_0(),
@@ -405,7 +413,7 @@ impl Manager {
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
                                     if !this.is_busy() {
-                                        this.page = Page::ModManager;
+                                        this.open_page(Page::ModManager);
                                         this.select(path.clone(), cx);
                                     }
                                 },
@@ -433,38 +441,12 @@ impl Manager {
     }
 }
 
-impl Ui {
-    pub(super) fn choice(
-        &self,
-        id: String,
-        title: String,
-        description: String,
-        selected: bool,
-    ) -> Stateful<Div> {
-        let ui = *self;
-        ui.selection(SharedString::from(id), selected)
-            .p_4()
-            .w(px(210.))
-            .child(
-                ui.label(title, if selected { ACCENT_TEXT } else { TEXT }, 13.)
-                    .font_weight(FontWeight::SEMIBOLD),
-            )
-            .child(ui.meta(description).mt_2().text_size(px(11.)))
-    }
-    pub(super) fn input_field(&self, title: &str, hint: &str, field: Entity<TextInput>) -> Div {
-        let ui = *self;
-        div()
-            .flex_1()
-            .min_w_0()
-            .child(
-                ui.label(SharedString::from(title.to_owned()), TEXT, 12.)
-                    .font_weight(FontWeight::MEDIUM),
-            )
-            .child(div().mt_2().child(field))
-            .child(
-                ui.meta(SharedString::from(hint.to_owned()))
-                    .mt_2()
-                    .text_size(px(10.)),
-            )
+fn map_icon(id: &str) -> &'static str {
+    match id {
+        "garage" => "map-garage.svg",
+        "basement" => "map-basement.svg",
+        "datacenter" | "data_center" | "colocation" => "map-colocation.svg",
+        "campus" => "map-campus.svg",
+        _ => "mods.svg",
     }
 }

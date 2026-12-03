@@ -1,0 +1,25 @@
+[package]
+name = "noryx-ui"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Shared NORYX desktop components and interaction primitives"
+[dependencies]
+anyhow = "1.0.105"
+raw-window-handle = "0.6.2"
+serde = { version = "1.0.229", features = ["derive"] }
+[target.'cfg(windows)'.dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_Storage_Xps"] }
+gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
+[target.'cfg(target_os = "linux")'.dependencies]
+# GPUI 0.2.2 xattr compatibility; keep standalone consumers on the supported libc.
+libc = "=0.2.186"
+gpui = { version = "=0.2.2", default-features = false, features = ["wayland", "x11"] }
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+gpui = { version = "=0.2.2", default-features = false, features = ["test-support"] }
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui = { version = "=0.2.2", default-features = false, features = ["font-kit"] }
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

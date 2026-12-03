@@ -2,20 +2,6 @@
 use super::mod_cards::Tone;
 use super::*;
 
-impl Ui {
-    fn component_section(&self, title: &str, description: &str, content: impl IntoElement) -> Div {
-        self.island()
-            .p_5()
-            .flex_shrink_0()
-            .child(
-                self.label(SharedString::from(title.to_owned()), TEXT, 16.)
-                    .font_weight(FontWeight::SEMIBOLD),
-            )
-            .child(self.meta(SharedString::from(description.to_owned())).mt_1())
-            .child(div().mt_4().child(content))
-    }
-}
-
 impl Manager {
     fn component_actions(&self) -> Div {
         let ui = self.ui;
@@ -157,7 +143,7 @@ impl Manager {
         for (name, token) in [
             ("Canvas", SIDEBAR),
             ("Island", BG),
-            ("Surface", SURFACE),
+            ("Control", SURFACE),
             ("Border", BORDER),
             ("Primary", ACCENT),
             ("Addition", 0x042113),
@@ -170,7 +156,7 @@ impl Manager {
                     .child(ui.meta(name).mt_2())
                     .child(
                         ui.meta(format!("#{:06X}", ui.resolve(token)))
-                            .text_size(px(10.)),
+                            .text_size(px(noryx_ui::FONT_SMALL)),
                     ),
             );
         }

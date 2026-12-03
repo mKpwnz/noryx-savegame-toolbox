@@ -20,7 +20,7 @@ impl Manager {
             header = header
                 .child(
                     ui.meta(format!("MOD MANAGER  /  {}", entry.thread_name))
-                        .text_size(px(10.)),
+                        .text_size(px(noryx_ui::FONT_SMALL)),
                 )
                 .child(
                     div()
@@ -53,7 +53,7 @@ impl Manager {
                         .child(ui.meta(entry.scenario.clone()))
                         .child(ui.meta(format!("Map: {}", entry.site)))
                         .child(ui.meta(format!("Day {}", entry.day.unwrap_or(1))))
-                        .child(ui.label(money(cash), TEXT, 12.)),
+                        .child(ui.label(money(cash), TEXT, noryx_ui::FONT_META)),
                 );
         } else {
             header = header.child(ui.heading(
@@ -73,7 +73,7 @@ impl Manager {
             .flex_shrink_0()
             .when(self.error, |footer| {
                 footer.child(
-                    ui.label(self.status.clone(), 0xF59290, 11.)
+                    ui.label(self.status.clone(), 0xF59290, noryx_ui::FONT_SMALL)
                         .max_h(px(48.))
                         .overflow_hidden()
                         .mb_3(),
@@ -96,14 +96,14 @@ impl Manager {
                                         self.removals.len()
                                     ),
                                     TEXT,
-                                    12.,
+                                    noryx_ui::FONT_META,
                                 )
                                 .font_weight(FontWeight::SEMIBOLD),
                             )
                             .child(
                                 ui.meta("Automatic variant + verified backup")
                                     .mt_1()
-                                    .text_size(px(10.)),
+                                    .text_size(px(noryx_ui::FONT_SMALL)),
                             ),
                     )
                     .child(
@@ -137,7 +137,6 @@ impl Manager {
         let mut navigation = div().min_w_0().flex().h_full().items_center().gap_1();
         for (page, id, name, icon) in [
             (Page::ModManager, "menu-mods", "Mod manager", "mods.svg"),
-            (Page::Settings, "menu-settings", "Settings", "settings.svg"),
             (Page::Sandbox, "menu-sandbox", "New sandbox", "mods.svg"),
             (
                 Page::Diagnostics,
@@ -151,44 +150,25 @@ impl Manager {
                 "Components",
                 "mods.svg",
             ),
+            (Page::Settings, "menu-settings", "Settings", "settings.svg"),
         ] {
             if !page.visible() {
                 continue;
             }
             let selected = self.page == page;
-            navigation = navigation.child(
-                div()
-                    .id(id)
-                    .h(px(34.))
-                    .px_3()
-                    .rounded(px(4.))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .cursor_pointer()
-                    .bg(ui.rgb(if selected { SURFACE } else { SIDEBAR }))
-                    .hover(|style| style.bg(ui.rgb(SURFACE)))
-                    .child(
-                        svg()
-                            .path(icon)
-                            .size(px(14.))
-                            .text_color(ui.color(if selected { ACCENT_TEXT } else { MUTED })),
-                    )
-                    .child(
-                        ui.label(name, if selected { TEXT } else { MUTED }, 12.)
-                            .font_weight(FontWeight::MEDIUM),
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if this.is_busy() || this.header_dragged {
-                            return;
-                        }
-                        this.page = page;
-                        if page == Page::Sandbox && !this.creator.is_loaded() {
-                            this.load_sandbox_options(cx);
-                        }
-                        cx.notify();
-                    })),
-            );
+            navigation = navigation.child(ui.navigation_item(id, name, icon, selected).on_click(
+                cx.listener(move |this, _, window, cx| {
+                    if this.is_busy() || this.header.dragged {
+                        return;
+                    }
+                    this.focus.focus(window);
+                    this.open_page(page);
+                    if page == Page::Sandbox && !this.creator.is_loaded() {
+                        this.load_sandbox_options(cx);
+                    }
+                    cx.notify();
+                }),
+            ));
         }
         div()
             .h(px(HEADER_HEIGHT))
@@ -196,30 +176,6 @@ impl Manager {
             .flex()
             .items_center()
             .gap_2()
-            .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                if event.button != MouseButton::Left
-                    || !layout::header_drag_point(
-                        event.position,
-                        window.viewport_size().width / px(1.),
-                    )
-                {
-                    return;
-                }
-                this.header_dragged = false;
-                if event.click_count == 2 {
-                    this.header_press = None;
-                    this.header_dragged = true;
-                    if let Err(error) = crate::native_window::request_action(
-                        window,
-                        crate::native_window::Action::ToggleMaximize,
-                    ) {
-                        this.fail(error);
-                    }
-                    cx.stop_propagation();
-                } else {
-                    this.header_press = Some(event.position);
-                }
-            }))
             .child(self.header_brand(cx))
             .child(navigation)
             .child(div().flex_1().h_full())
@@ -270,18 +226,13 @@ impl Manager {
 
     pub(super) fn mod_manager_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut workspace = div()
+        let workspace = div()
             .flex()
+            .gap_2()
             .flex_1()
             .min_w_0()
             .h_full()
-            .child(self.groups_panel(cx))
-            .child(self.divider(layout::Sidebar::Savegames, cx));
-        if self.selected_run.is_some() {
-            workspace = workspace
-                .child(self.snapshots_panel(cx))
-                .child(self.divider(layout::Sidebar::Snapshots, cx));
-        }
+            .child(self.library_panel(cx));
         if self.selected_save.is_none() {
             return workspace.child(self.selection_placeholder());
         }
@@ -309,59 +260,14 @@ impl Manager {
     }
 }
 
-impl Ui {
-    pub(super) fn heading(
-        &self,
-        title: impl Into<SharedString>,
-        subtitle: impl Into<SharedString>,
-    ) -> Div {
-        let ui = *self;
-        div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(ui.label(title, TEXT, 20.).font_weight(FontWeight::SEMIBOLD))
-            .child(ui.label(subtitle, MUTED, 12.))
-    }
-    pub(super) fn section_title(
-        &self,
-        title: &str,
-        count: usize,
-        action: Option<Stateful<Div>>,
-    ) -> Div {
-        let ui = *self;
-        ui.island()
-            .h(px(48.))
-            .px_4()
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .justify_between()
-            .child(
-                ui.label(SharedString::from(title.to_owned()), TEXT, 13.)
-                    .font_weight(FontWeight::SEMIBOLD),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(ui.label(count.to_string(), MUTED, 11.))
-                    .children(action),
-            )
-    }
-    pub(super) fn meta(&self, text: impl Into<SharedString>) -> Div {
-        let ui = *self;
-        ui.label(text, MUTED, 12.)
-    }
-    pub(super) fn column(&self, width: f32, id: &'static str) -> Stateful<Div> {
-        div()
-            .id(id)
-            .w(px(width))
-            .h_full()
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .gap_2()
+impl Manager {
+    pub(super) fn workspace_page(&self, page: Page, cx: &Context<Self>) -> Div {
+        match page {
+            Page::ModManager => self.mod_manager_page(cx),
+            Page::Settings => self.settings_page(cx),
+            Page::Components => self.components_page(cx),
+            Page::Sandbox => self.creator_page(cx),
+            Page::Diagnostics => self.diagnostics_page(cx),
+        }
     }
 }

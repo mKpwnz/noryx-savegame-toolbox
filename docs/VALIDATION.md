@@ -152,3 +152,101 @@ The current Windows release binary (SHA-256 e1c3f515988074ee6d5271ac5eab0d6f9fd3
 The separate development launcher opened a new owned empty test profile. Full branding/version and the right-aligned LOCAL TEST / Update available badges were visible. Main menu and badge both opened current/target versions and local change notes. Not now closed the confirmation with unchanged executable bytes and no installed marker. Update and restart replaced the temporary executable with different verified bytes, preserved an exact recovery copy, and restarted from installer PID55348 into GUI-ready PID56448. The new GUI no longer offered the completed update. The normal executable hash stayed unchanged. Payload SHA-256 b838af87883bde19a6c836391180a9739dcbbd3f178db01b00d36aeac707882a. This is an offline local test, not a future published-release download. Both isolated windows were closed through their own caption controls afterward.
 
 The existing GPG key and verified committer email were already registered with GitHub. Repository signing is now explicit and required in AGENTS.md. New commit d8ce3ed was signed locally and GitHub reports verified=true/reason=valid. Published history was not rewritten. Linux GUI/native game integration and an actual future GitHub update remain outside this test scope.
+
+
+## Header/sidebar follow-up
+
+See UX_LAYOUT.md for this separate change. Full Windows/Linux builds passed49/40 tests. Current live window/scrollbar geometry remains unverified after the user requested desktop automation stop. The actual application remains the visual reference; no external tool-hub design is part of this change. The earlier complete UI/update proofs above retain their earlier binary/scope and do not stand in for this latest header/sidebar change.
+
+
+## Fixed columns and work-area maximization follow-up
+
+Full Windows/Linux builds passed strict Clippy and 52/41 tests. Sidebar widths are now fixed; one library panel is open and the other is a compact rail. Old persisted width keys are safely ignored. Vertical scrollbars reserve a separate gap/track only when needed. Settings is the last navigation entry, and EDD display order follows capacity. Windows maximum bounds use the current monitor work area, preserving GPUI minimum tracking behavior. Automated geometry tests cover all taskbar edges, negative coordinates and invalid/overflowing rectangles. No desktop automation was performed. Live OS window behavior and final visual spacing remain manual checks; existing screenshots show the earlier captured UI. No player saves or installed mods were changed, and no release was published.
+
+
+## Single folder-style library navigation
+
+The library now replaces Savegames with Snapshots inside one fixed 300 px sidebar. The compact rail was removed. Back to savegames changes only library navigation, preserving the selected group/snapshot, loaded mods and planned changes; reopening the same group does not reset them. Both lists retain their persistent scroll handles. A one-shot 160 ms route animation adds a small clipped slide/fade, with a rotating back chevron. Header alignment follows the single sidebar. Full Windows/Linux builds passed strict Clippy and 52/41 tests. No desktop automation or new screenshots were taken; appearance, transition timing and pointer interaction require manual review of this new binary. Earlier captures and UI proofs retain their original scope. No save files or installed game content were changed, and no release was published.
+
+
+## Snapshot summary and mod text layout
+
+The selected savegame summary reuses exactly the Savegames-card detail component and grouped data, including its full title, scenario/map, balance and snapshot-count badge. Back to savegames is a separate fixed-height row between the summary and list islands. Mod titles and full eligibility explanations wrap within the card width; cards remain content-height and action buttons do not shrink. Package validation and error messages were not altered. Full Windows/Linux builds passed strict Clippy and 52/41 tests. These are presentation changes; no new tests mirror the layout. No desktop automation was performed, so final visual wrapping and placement remain manual checks. No player saves or installed mods changed; no release was published.
+
+
+## Fade, hover and wheel-motion follow-up
+
+Library routes use pure 160 ms opacity fades with no position changes. Tool navigation and Settings categories share that fade primitive. Common controls use a bounded 120 ms hover-color transition; focused inputs and selected/disabled states remain immediate. Discrete wheel input uses a bounded 140 ms easing curve, with accumulated targets and immediate direction reversal from the current offset. Precise pixel input bypasses easing; thumb dragging and direct scroll resets cancel it. A final frame applies the settled offset. Two numerical motion tests cover endpoints, no overshoot, direction reversal, repeated steps, clipping and invalid deltas. Full Windows/Linux builds passed strict Clippy and 54/43 tests. No desktop automation was performed; live nested wheel dispatch, hover/focus appearance, touchpad handoff and perceived timing still need manual review. No saves, installed mods, update/restart behavior or release state were changed.
+
+
+## Scroll-crash regression
+
+A Windows WER entry confirmed the reported v0.1.1 abort (exception 0xc0000409). Source inspection found that the new raw wheel callback requested an animation frame via GPUI current_view outside rendering. Input dispatch now requests a regular refresh, while paint alone schedules subsequent animation frames and captures the applicable line height. A real GPUI event regression runs on the in-memory Linux TestPlatform with a synthetic tall list: it dispatches line-wheel input outside rendering, proves that production handling occurred, then verifies precise-input cancellation. This closes the dispatch-context gap left by the two numerical motion tests. Full Windows/Linux builds passed strict Clippy and 54/44 tests. No desktop automation, real saves, installed mods, raw process-dump analysis or release publication were involved; native Windows scroll interaction remains a manual follow-up.
+
+
+## Full-control hover, page crossfades and maximized frame
+
+Hover now changes the actual interactive Div style rather than drawing a child overlay. New in-memory GPUI tests cover entry from every side on a bordered input/select with opaque content, a secondary review button and a primary toggle; they verify root hover state, applied border color and leave behavior. A crossfade test gives old/new buttons the same ID and verifies only the incoming layer handles clicks at transition start. Outgoing content remains visible beneath incoming content for 220 ms, avoiding the previous fade-to-empty effect. Mod status badges and explanations share a 24 px line box. Windows maximized bounds now compensate GPUI's DPI-specific nonclient frame so the visible client area equals the work area; geometry tests cover multiple frame sizes and negative monitor coordinates. Full Windows/Linux builds passed strict Clippy and 55/46 tests. Live Windows maximized appearance, actual pixel rendering and perceived timing were not checked through desktop automation. No saves, installed mods or release state changed.
+
+
+## Shared library and independent Component Lab
+
+The implementation now lives in a real noryx-ui Cargo library, consumed by Uptime Tools and the independent noryx-component-lab application package. The demo has no dependency on Uptime Tools or its discovery/save/SDK/updater modules. Actual theme, controls, text input, entry/mod cards, switches, selects, scrolling/motion, header gestures and native window functions are shared. Its Lime accent is a parameter of the same Theme implementation.
+
+The snapshot regression now renders the real entry card inside the complete 300 px column, shared crossfade and scrollbar. It asserts a readable title width, a full-width metadata area and no vertical overlap/character column. Back clears both selected IDs, loaded save/catalog, pending modifications and review plan, with a synthetic no-discovery Manager regression. Search-location rows use an explicit uniform 8 px gap and zero row margins. Workshop previews uses a shared slider-style switch; an in-memory test toggles it by clicking the thumb and track. Exo 2 is bundled with OFL/provenance and selectable against System UI under Settings > General > Typeface.
+
+Full workspace builds passed strict Clippy and 55 Windows / 49 Linux tests, then built both standalone applications. Both Windows executables passed non-GUI asset checks; product/version resources and embedded Exo license text were verified. These checks do not prove native visual appearance or font rendering. No desktop automation, user saves, installed mods, signing, commits, pushes, PR edits or release publication were performed for this batch. The combined local builds await the user's hands-on test.
+
+## Typography, transparent selects and full application list width
+
+Both consumers now use shared readable typography tokens: 14 px controls/body, 13 px metadata, 12 px compact text, 15 px mod titles, 17 px section titles and 22 px page headings. Dropdowns use transparent resting rows and a chevron for selection. Neutral fill is reserved for hover or explicit keyboard navigation. Component Lab now uses the actual select-option renderer rather than a generic selection card. An in-memory test dispatches hover against actual options in Blue/Lime and Light/Dark, including selected rows.
+
+A new full-application regression reproduced the reported zero-width scenario metadata before the fix. The component-only test had missed the nested application layout. Explicit flex-column layout on the shared entry card and summary fixes percentage-width resolution: measured metadata is 260 px without the scrollbar and 244 px with it, rather than 0 px. Savegames now use the shared entry_card renderer directly, matching Snapshots. The regression renders the actual Manager with synthetic entries for Savegames/Snapshots, with and without overflow, over three frames to include the gutter update. No desktop automation or real saves are used.
+
+Final full Windows/Linux workspace builds completed successfully with strict Clippy and 55 Windows / 51 Linux tests; both applications were rebuilt. Evidence is recorded in the local review receipt. This batch remains local for the user's hands-on test; no signing, commit, push or release publication.
+
+## Actual text leaves, selected checkmarks, squared switches and shared native edge
+
+The previous test asserted wrapper dimensions only and missed a zero-width SharedString leaf. The strengthened full-Manager test now records the actual text leaf bounds and wrapped content through an opt-in bounded TextAudit. It failed before the label fix (0 px x 1304 px scenario text) and passes after labels themselves use explicit flex columns. The normal EXE hash was confirmed to match the previous delivered build, so this was a remaining layout defect rather than an old binary.
+
+Type sizes are now 15 px controls/entry titles, 14 px metadata, 12 px compact text, 16 px mod titles, 18 px sections and 22 px page headings. Selected dropdown options have an accent fill plus checkmark; other rows remain transparent until hover/keyboard focus. Switch tracks/thumbs use 6/4 px rounded rectangles. Both Windows consumers apply the shared neutral DWM border color instead of a default system-accent border; there is no extra thick client border.
+
+The explicit synthetic Windows layout-check command bypasses Manager::new, discovery, preferences-file reads, updater scheduling and save/SDK access. It never uses global input, desktop scans or screen capture: it shows only its own window without activation, captures only its own client through the PID-checked capture helper and exits. The user authorized this isolated app test on 2026-12-03. A first hidden-window attempt produced no rendered text/black captures and is not validation evidence; the helper now shows its own window without activation and rejects an empty or collapsed-text report. Final native results are recorded in the local review receipt. All changes remain uncommitted/local pending user testing.
+
+The first visible Windows capture still showed stale single-character wrapping despite valid final text bounds. That intermediate report must not be treated as a successful visual check: its wrapped-content field contained dozens of lines. LabelText now performs independent measurement probes and shapes its paint lines using final bounds; both the regression and native audit additionally cap the real scenario soft-wrap count. The intermediate images/reports remain as failure evidence under native-after; final evidence uses a different output directory.
+
+Final Windows native result: native-final completed successfully and its three cursor-free own-client captures were inspected. Savegames/Snapshots paint readable normal wraps; the long scenario is two lines at 244 px width with Exo 2, 14 px. Settings shows the tinted checkmarked selection and rounded-square switch. Full Windows/Linux builds both completed with exit 0 and 55/51 tests. No commit, signing, push or release publication.
+
+## Compact 320 px navigation and snapshot day corner
+
+Sidebar descriptions now retain the shared 14 px metadata size instead of a 12 px override. Both consumers use the same fixed 320 px sidebar / 328 px header offset token. Savegame cards give names full width and combine map, balance and snapshot count in one facts row. Repeated scenario descriptions are omitted from compact lists but remain in the selected summary and right snapshot header.
+
+Snapshot cards omit their map, place a small Day badge at top right, and place the mod-status badge at bottom left with balance at bottom right. The shared EntryKind/corner_badge implementation is consumed by Uptime Tools and demonstrated in Component Lab. Padding is 10 px with 22 px text line boxes; the text-rendering fix remains intact.
+
+The full-Manager regression now uses 1/16 entries to retain genuine overflow coverage despite shorter cards. It verifies readable title/glyph wrapping, in-bounds cash/status, bounded compact card height and the day/status positions. Unknown status combined with a billion-dollar balance is included. Native isolated Windows captures under native-day-corner were inspected: Day is at top right, status/cash at bottom, map absent from snapshot cards and preserved in the selected summary. An earlier capture under native-compact additionally verified 14 px Exo 2 sidebar descriptions and showed eight savegame cards without scrolling. No real saves, installed mods, user settings or release state were changed.
+
+Both workspace test suites passed strict checks (55 Windows / 51 Linux). Current build logs are build-compact-day-windows.log and build-compact-day-linux.log in the local review evidence. The batch remains local and uncommitted pending the user's combined hands-on test.
+
+## Local 0.1.1 RC1 review candidate
+
+Uptime Tools is fixed to bundled Exo 2: the font selector and preference are removed, old System UI keys are ignored while other preferences survive. A regression covers that compatibility path. The shared switch has a 1 px input-style border with unchanged 44x26 px geometry and an in-bounds 20 px thumb; on/off, hover and disabled states use the real renderer.
+
+Component Lab has 21 separate flat component routes with descriptions and supported states. Real hover previews, shared input frames/content, neutral top navigation and caption state factories prevent copied styling. Both top navigation bars use navigation_item, with neutral surfaces/text and only an accent active icon. Its page-render regression covers all routes, and an event regression verifies actual input selection/replacement after the frame refactor. Sidebar rows stay 36 px high. Longer pages scroll above a separate footer; native top/bottom captures verified complete input access. Initial gutter changes request a follow-up frame during paint, since refresh is ignored in that phase; raw input callbacks retain the safe refresh path.
+
+Complete verified builds passed strict Clippy and 57 Windows / 58 Linux tests. Explicitly authorized own-window-only Windows audits completed for Uptime Tools and all 21 Lab routes plus settings. The current evidence is rc1-native-verified; earlier rc1-native preparation captures exposed the input clipping issue and are superseded. Main settings contains no Typeface selector and every recorded label uses Exo 2. No native Linux desktop or macOS certification is claimed.
+
+Pinned Windows and Linux review artifacts with checked hashes and a manifest are under target/rc/0.1.1-rc.1 in the shared build target. Mutable developer executables remain under target/release. Application version stays 0.1.1; RC1 is a local review label. No user worlds, installed mods, user settings or game installation were changed by tests. No signing, commit, push, merge or publication was performed. See RC_REVIEW.md for the hands-on checklist.
+
+## Snapshot-dialog presentation and Linux VM candidate
+
+Snapshot reads start a 650 ms presentation timer alongside the real work. Completion awaits both tasks without blocking UI event dispatch; slow reads incur no further delay and errors follow the same minimum lifetime. A captured activity ID and operation check reject superseded results. Progress remains driven solely by real events.
+
+Three new in-memory regressions exercise fast success/error before and at the deadline, a slow read with no extra delay, the actual Manager error completion, and rejection of a superseded activity. Complete Windows/Linux builds passed strict Clippy and 57 Windows / 61 Linux workspace tests. No desktop control or user worlds were used for this fix. The only recorded Linux warning is the existing upstream proc-macro-error2 future-compatibility notice.
+
+The Tools-only 0.1.1 RC2 files are pinned under target/rc/0.1.1-rc.2; RC1 remains intact. The Linux binary and checksum are prepared in test/linux for the user-authorized GitHub VM download. Its ELF requires glibc 2.39; ldd resolved all linked libraries on Ubuntu 24.04, and --verify-assets passes. This is not a native Linux GUI/game certification. Publication remains withheld pending review; v0.1.0 remains the stable release.
+
+## Public delivery boundary and Discord preparation
+
+Both platform build scripts now reject any extra file, directory or symbolic/reparse entry in the public platform delivery folder. The only permitted payloads are noryx-uptime-tools.exe and noryx-uptime-tools-linux-x64 respectively. CI already uploads only those exact executable names and now fails explicitly if the selected payload is missing. Component Lab and shared-library sources remain development workspace members and are never separate Uptime Tools release downloads.
+
+The full Windows and Linux builds were rerun with strict Clippy and all 57/61 workspace tests. The client application code and its previously reviewed UI are unchanged by this delivery-only batch. Current Discord thread and changelog files each fit below 2,000 UTF-16 code units (1,881 and 1,666). New screenshot capture was declined, so existing approved cursor-free images are retained with their pre-RC2 layout scope and refresh pending. No new app window or desktop control was started for this task.

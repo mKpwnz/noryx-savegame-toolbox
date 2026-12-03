@@ -79,16 +79,19 @@ try {
     }
     [Environment]::SetEnvironmentVariable('NORYX_NOTICES_FILE', $noticePath, 'Process')
     if (-not $SkipChecks) {
-        & cargo fmt --check
+        & cargo fmt --all --check
         if ($LASTEXITCODE -ne 0) { throw 'Formatting failed.' }
-        & cargo clippy --all-targets --locked -- -D warnings
+        & cargo clippy --workspace --all-targets --locked -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy failed.' }
-        & cargo test --locked
+        & cargo test --workspace --locked
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
     }
     Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
     & cargo build --release --locked
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+    Preserve-LockedExecutable 'target/release/noryx-component-lab.exe'
+    & cargo build -p noryx-component-lab --release --locked
+    if ($LASTEXITCODE -ne 0) { throw 'Component Lab release build failed.' }
     $assetOutput = Join-Path $PSScriptRoot 'target/asset-verification.json'
     $assetError = Join-Path $PSScriptRoot 'target/asset-verification.stderr.txt'
     $assetProcess = Start-Process -FilePath (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe') -ArgumentList '--verify-assets' -WindowStyle Hidden -RedirectStandardOutput $assetOutput -RedirectStandardError $assetError -PassThru
@@ -106,6 +109,10 @@ try {
     $destination = Join-Path $PSScriptRoot ('dist/' + $deliveryName)
     New-Item -ItemType Directory -Force $destination | Out-Null
     Copy-Item -LiteralPath 'target/release/noryx-uptime-tools.exe' -Destination (Join-Path $destination 'noryx-uptime-tools.exe') -Force
+    $deliveryFiles = @(Get-ChildItem -LiteralPath $destination -Force)
+    if ($deliveryFiles.Count -ne 1 -or $deliveryFiles[0].Name -ne 'noryx-uptime-tools.exe' -or $deliveryFiles[0].PSIsContainer -or ($deliveryFiles[0].Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+        throw 'Public delivery must contain only noryx-uptime-tools.exe. Keep Component Lab and library files in developer output.'
+    }
     $binaryHash = (Get-FileHash -LiteralPath (Join-Path $destination 'noryx-uptime-tools.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     @{version=$package.version; sha256=$binaryHash; asset='noryx-uptime-tools.exe'; standalone=$true; embedded_notices=$true} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'target/release-delivery.json') -Encoding utf8
     Preserve-LockedExecutable 'target/release/noryx-savegame-toolbox.exe'

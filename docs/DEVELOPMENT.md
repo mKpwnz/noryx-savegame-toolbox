@@ -61,3 +61,7 @@ The normal Settings UI contains no local updater-test entry. Full builds additio
 ## Commit signatures
 
 New development commits must be signed. This checkout uses the existing GitHub-registered GPG key and verified committer email; unlock the key locally if GPG requests it. Keep commit.gpgsign enabled and never bypass signing. Check the pushed commit verification status on GitHub. Historical commits are preserved without rewriting public history.
+
+## Public delivery boundary
+
+The workspace builds and tests the UI library and Component Lab for development. Public dist folders and GitHub release assets contain only noryx-uptime-tools.exe or noryx-uptime-tools-linux-x64. Both build scripts reject extra files/directories in the platform delivery folder; CI uploads only the Tools executable and fails when it is missing. The application includes the shared UI internally, without a separate library or Lab download.

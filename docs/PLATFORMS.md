@@ -3,7 +3,7 @@
 | Platform | v0.1.1 status |
 | --- | --- |
 | Windows x64 | App build and isolated Uptime 0.1.87 workflows tested. |
-| Linux x86-64 | Native binary built on Ubuntu 24.04; 40 unit tests and synthetic-save CLI inspection passed. Requires X11 or Wayland and Vulkan. Linux GUI and native game/SDK integration are not yet tested. |
+| Linux x86-64 | Native binary built on Ubuntu 24.04; workspace tests and synthetic-save CLI inspection passed. Requires X11 or Wayland and Vulkan. Linux GUI and native game/SDK integration are not yet tested. |
 | macOS | Platform-layer preparation only. No macOS download or compatibility claim. |
 
 Use the native game and matching SDK tools for the same operating system as the app. A Windows Uptime installation does not supply the Linux runner/validator.
@@ -13,3 +13,5 @@ The Linux binary is built against Ubuntu 24.04 system libraries. The release inc
 ## Platform layer
 
 Windows, Linux and macOS have separate definitions for save/cache directories, Steam locations and native game tools. Linux uses XDG directories and GPUI X11/Wayland window operations. The shared Unix window backend and macOS path definitions prepare the macOS port without treating Linux paths as macOS paths. macOS update signing, executable validation, process identity and packaging remain explicitly disabled until implemented and tested on macOS.
+
+The current Linux VM test download and its checksum are in [test/linux](../test/linux/README.md) on the development branch. This does not change the latest stable release.
