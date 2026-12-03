@@ -167,7 +167,14 @@ impl Manager {
                     .gap_2()
                     .cursor_pointer()
                     .bg(ui.rgb(if selected { SURFACE } else { SIDEBAR }))
-                    .hover(|style| style.bg(ui.rgb(SURFACE)))
+                    .map(|element| {
+                        motion::background(
+                            element,
+                            ui.rgb(if selected { SURFACE } else { SIDEBAR }),
+                            ui.rgb(SURFACE),
+                            0.,
+                        )
+                    })
                     .child(
                         svg()
                             .path(icon)
@@ -182,7 +189,7 @@ impl Manager {
                         if this.is_busy() || this.header_dragged {
                             return;
                         }
-                        this.page = page;
+                        this.open_page(page);
                         if page == Page::Sandbox && !this.creator.is_loaded() {
                             this.load_sandbox_options(cx);
                         }

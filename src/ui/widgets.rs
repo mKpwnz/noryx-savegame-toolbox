@@ -12,7 +12,14 @@ impl Ui {
             .rounded(px(4.))
             .cursor_pointer()
             .bg(self.rgb(if selected { ACCENT_BG } else { SURFACE }))
-            .hover(|style| style.bg(self.rgb(if selected { ACCENT_BG } else { 0x26272F })))
+            .map(|element| {
+                motion::background(
+                    element,
+                    self.rgb(if selected { ACCENT_BG } else { SURFACE }),
+                    self.rgb(if selected { ACCENT_BG } else { 0x26272F }),
+                    0.,
+                )
+            })
     }
 
     pub(super) fn refresh_button(&self, id: &'static str, enabled: bool) -> Stateful<Div> {
@@ -26,9 +33,9 @@ impl Ui {
             .bg(self.rgb(SURFACE))
             .opacity(if enabled { 1. } else { 0.45 })
             .when(enabled, |button| {
-                button
-                    .cursor_pointer()
-                    .hover(|style| style.bg(self.rgb(0x26272F)))
+                button.cursor_pointer().map(|element| {
+                    motion::background(element, self.rgb(SURFACE), self.rgb(0x26272F), 0.)
+                })
             })
             .child(
                 svg()

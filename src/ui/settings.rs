@@ -174,7 +174,8 @@ impl Manager {
                     selected,
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    if !this.is_busy() {
+                    if !this.is_busy() && this.settings_section != section {
+                        this.settings_transition = this.settings_transition.wrapping_add(1);
                         this.settings_section = section;
                         cx.notify();
                     }
@@ -225,7 +226,11 @@ impl Manager {
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .mb_4(),
                                 )
-                                .child(content),
+                                .child(motion::fade(
+                                    content,
+                                    "settings-section",
+                                    self.settings_transition,
+                                )),
                         ),
                     cx,
                 )

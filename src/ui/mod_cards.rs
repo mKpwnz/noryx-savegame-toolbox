@@ -313,10 +313,16 @@ impl Ui {
             } else {
                 foreground
             }))
-            .child(SharedString::from(text.to_owned()))
             .when(enabled, |button| {
-                button.cursor_pointer().hover(|style| style.opacity(0.8))
+                let base = ui.rgb(background);
+                motion::background(
+                    button.cursor_pointer(),
+                    base,
+                    base.blend(ui.rgb(TEXT).opacity(0.08)),
+                    0.,
+                )
             })
+            .child(SharedString::from(text.to_owned()))
     }
     pub(super) fn fallback(&self) -> Div {
         let ui = *self;

@@ -129,6 +129,8 @@ struct Manager {
     status: String,
     error: bool,
     page: Page,
+    page_transition: u64,
+    settings_transition: u64,
     after_load_notice: Option<String>,
     focus: FocusHandle,
     creator: creator::Creator,
@@ -231,6 +233,8 @@ impl Manager {
             status: "Finding Uptime and your save library…".into(),
             error: false,
             page: Page::ModManager,
+            page_transition: 0,
+            settings_transition: 0,
             after_load_notice: None,
             focus: cx.focus_handle(),
             creator: creator::Creator::new(cx),
@@ -600,6 +604,7 @@ mod layout;
 mod library_view;
 mod loading;
 mod mod_cards;
+mod motion;
 mod scrollbars;
 mod select;
 mod settings;
@@ -669,13 +674,17 @@ impl Render for Manager {
                     .min_w_0()
                     .overflow_hidden()
                     .flex()
-                    .child(match self.page {
-                        Page::ModManager => self.mod_manager_page(cx),
-                        Page::Settings => self.settings_page(cx),
-                        Page::Components => self.components_page(cx),
-                        Page::Sandbox => self.creator_page(cx),
-                        Page::Diagnostics => self.diagnostics_page(cx),
-                    }),
+                    .child(motion::fade(
+                        match self.page {
+                            Page::ModManager => self.mod_manager_page(cx),
+                            Page::Settings => self.settings_page(cx),
+                            Page::Components => self.components_page(cx),
+                            Page::Sandbox => self.creator_page(cx),
+                            Page::Diagnostics => self.diagnostics_page(cx),
+                        },
+                        "workspace-page",
+                        self.page_transition,
+                    )),
             )
             .children(self.select_popup(cx))
             .children(self.update_confirmation(cx))

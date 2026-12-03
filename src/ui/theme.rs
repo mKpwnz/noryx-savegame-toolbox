@@ -192,13 +192,13 @@ impl Ui {
             .border_1()
             .border_color(ui.rgb(if primary && enabled { ACCENT } else { BORDER }))
             .when(enabled, |b| {
-                b.cursor_pointer().hover(|s| {
-                    s.bg(ui.rgb(if primary {
-                        if ui.dark { 0x1FA0F8 } else { 0x066CB2 }
-                    } else {
-                        0x30313B
-                    }))
-                })
+                let base = ui.rgb(if primary { ACCENT } else { SURFACE });
+                let hover = ui.rgb(if primary {
+                    if ui.dark { 0x1FA0F8 } else { 0x066CB2 }
+                } else {
+                    0x30313B
+                });
+                motion::background(b.cursor_pointer(), base, hover, 1.)
             })
             .child(text.into())
     }

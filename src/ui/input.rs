@@ -582,7 +582,9 @@ impl Render for TextInput {
             } else {
                 super::BORDER
             }))
-            .hover(|style| style.border_color(ui.rgb(super::ACCENT)))
+            .when(!self.focus_handle.is_focused(window), |element| {
+                super::motion::border(element, ui.rgb(super::BORDER), ui.rgb(super::ACCENT))
+            })
             .flex()
             .key_context("TextInput")
             .track_focus(&self.focus_handle(cx))

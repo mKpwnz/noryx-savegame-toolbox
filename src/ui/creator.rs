@@ -413,7 +413,7 @@ impl Manager {
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
                                     if !this.is_busy() {
-                                        this.page = Page::ModManager;
+                                        this.open_page(Page::ModManager);
                                         this.select(path.clone(), cx);
                                     }
                                 },

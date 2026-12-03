@@ -220,7 +220,7 @@ impl Manager {
             .items_center()
             .gap_2()
             .cursor_pointer()
-            .hover(|style| style.bg(ui.rgb(SURFACE)))
+            .map(|element| motion::background(element, ui.rgb(SIDEBAR), ui.rgb(SURFACE), 0.))
             .child(arrow)
             .child(ui.label("Back to savegames", MUTED, 12.))
             .on_click(cx.listener(|this, _, _, cx| {

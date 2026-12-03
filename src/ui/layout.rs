@@ -43,6 +43,13 @@ impl Manager {
         }
     }
 
+    pub(super) fn open_page(&mut self, page: Page) {
+        if self.page != page {
+            self.page = page;
+            self.page_transition = self.page_transition.wrapping_add(1);
+        }
+    }
+
     pub(super) fn browse_library(&mut self, page: LibraryPage, cx: &mut Context<Self>) {
         if self.is_busy() {
             return;
@@ -61,27 +68,7 @@ impl Manager {
             LibraryPage::Savegames => self.groups_panel(cx),
             LibraryPage::Snapshots => self.snapshots_panel(cx),
         };
-        let content = if self.library_transition == 0 {
-            panel.into_any_element()
-        } else {
-            let direction = if page == LibraryPage::Snapshots {
-                1.
-            } else {
-                -1.
-            };
-            panel
-                .with_animation(
-                    SharedString::from(format!("library-route-{}", self.library_transition)),
-                    Animation::new(std::time::Duration::from_millis(160)).with_easing(ease_in_out),
-                    move |panel, phase| {
-                        panel
-                            .opacity(0.65 + 0.35 * phase)
-                            .relative()
-                            .left(px(direction * 6. * (1. - phase)))
-                    },
-                )
-                .into_any_element()
-        };
+        let content = motion::fade(panel, "library-route", self.library_transition);
         div()
             .w(px(SIDEBAR_WIDTH))
             .h_full()

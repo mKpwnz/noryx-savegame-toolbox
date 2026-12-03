@@ -110,7 +110,9 @@ impl Manager {
             .items_center()
             .justify_between()
             .cursor_pointer()
-            .hover(|style| style.border_color(ui.rgb(ACCENT)))
+            .when(self.select.open != Some(target), |element| {
+                motion::border(element, ui.rgb(BORDER), ui.rgb(ACCENT))
+            })
             .child(ui.label(target.options()[index], TEXT, 13.))
             .child(
                 svg()
@@ -196,7 +198,18 @@ impl Manager {
                     } else {
                         BG
                     }))
-                    .hover(|style| style.bg(ui.rgb(SURFACE)))
+                    .map(|element| {
+                        motion::background(
+                            element,
+                            ui.rgb(if self.select.highlighted == index {
+                                SURFACE
+                            } else {
+                                BG
+                            }),
+                            ui.rgb(SURFACE),
+                            0.,
+                        )
+                    })
                     .child(
                         ui.label(if selected { "✓" } else { "" }, ACCENT_TEXT, 12.)
                             .w(px(16.)),

@@ -1,5 +1,6 @@
 //! Persistent scroll handles and visible, draggable scrollbars for every scroll viewport.
 use super::*;
+mod smooth;
 use std::{cell::Cell, rc::Rc};
 
 #[derive(Clone, Copy)]
@@ -46,15 +47,18 @@ impl Area {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct ScrollState {
     handle: ScrollHandle,
     track: Rc<Cell<Bounds<Pixels>>>,
+    motion: Rc<Cell<Option<motion::Tween>>>,
 }
 impl ScrollState {
     pub fn new() -> Self {
         Self {
             handle: ScrollHandle::new(),
             track: Rc::new(Cell::new(Bounds::default())),
+            motion: Rc::new(Cell::new(None)),
         }
     }
 }
@@ -111,6 +115,7 @@ impl ScrollState {
         }
     }
     fn set(&self, area: Area, offset: f32) {
+        self.motion.set(None);
         let mut position = self.handle.offset();
         if area.horizontal() {
             position.x = px(offset);
@@ -126,20 +131,16 @@ impl Manager {
         let state = &self.scrolls[area as usize];
         let handle = state.handle.clone();
         let reserve = !area.horizontal() && handle.max_offset().height > px(0.5);
-        let observed = handle.clone();
+        let observed = state.clone();
         let track = state.track.clone();
-        let painted_handle = handle.clone();
-        let painted_track = track.clone();
+        let painted = state.clone();
         let ui = self.ui;
         let paint = canvas(
             move |bounds, _, _| {
                 track.set(bounds);
             },
             move |bounds, _, window, _| {
-                let state = ScrollState {
-                    handle: painted_handle,
-                    track: painted_track,
-                };
+                let state = painted;
                 let (viewport, maximum, offset, length) = state.measurements(area);
                 if let Some(thumb) = thumb(viewport, maximum, offset, length) {
                     let rail = if area.horizontal() {
@@ -220,10 +221,11 @@ impl Manager {
             .child(
                 div().absolute().inset_0().child(
                     canvas(
-                        |_, _, _| {},
-                        move |_, _, window, _| {
+                        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+                        move |_, hitbox, window, _| {
+                            observed.smooth(area, hitbox, window);
                             if !area.horizontal()
-                                && (observed.max_offset().height > px(0.5)) != reserve
+                                && (observed.handle.max_offset().height > px(0.5)) != reserve
                             {
                                 window.refresh();
                             }
@@ -236,6 +238,7 @@ impl Manager {
 
     fn begin_scrollbar(&mut self, area: Area, event: &MouseDownEvent, cx: &mut Context<Self>) {
         let state = &self.scrolls[area as usize];
+        state.motion.set(None);
         let (viewport, maximum, mut offset, length) = state.measurements(area);
         let Some(grip) = thumb(viewport, maximum, offset, length) else {
             return;
@@ -308,10 +311,12 @@ impl Manager {
     #[cfg(windows)]
     pub(super) fn scroll_to_end(&self, area: Area) {
         let state = &self.scrolls[area as usize];
+        state.motion.set(None);
         let maximum = state.handle.max_offset();
         state.handle.set_offset(point(px(0.), -maximum.height));
     }
     pub(super) fn scroll_to_start(&self, area: Area) {
+        self.scrolls[area as usize].motion.set(None);
         self.scrolls[area as usize]
             .handle
             .set_offset(point(px(0.), px(0.)));
