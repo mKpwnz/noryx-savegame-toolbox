@@ -576,7 +576,7 @@ impl Render for Manager {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_theme(window, cx);
         let ui = self.ui;
-        div()
+        let surface = div()
             .id("toolbox")
             .when(self.updater.confirmation.is_some(), |root| {
                 root.key_context("UpdateConfirmation")
@@ -645,7 +645,8 @@ impl Render for Manager {
             .children(
                 self.operation
                     .map(|operation| self.loading_overlay(operation, cx)),
-            )
+            );
+        noryx_ui::shell::surface(surface, window)
     }
 }
 
@@ -691,6 +692,7 @@ fn run_internal(audit_folder: Option<PathBuf>) -> Result<()> {
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     focus: audit_folder.is_none(),
+                    window_background: noryx_ui::shell::background(),
                     window_min_size: Some(size(px(1120.), px(640.))),
                     titlebar: Some(TitlebarOptions {
                         title: Some("NORYX | Uptime Tools".into()),

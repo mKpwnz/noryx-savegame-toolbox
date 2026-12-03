@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NORYX | Uptime Tools
+Comment=Manage Uptime savegame mods and create sandboxes
+Exec=noryx-uptime-tools
+Icon=noryx-uptime-tools
+Categories=Utility;Game;
+Terminal=false
+StartupWMClass=NORYX.UptimeTools

@@ -18,7 +18,7 @@ Players customizing a run or starting a sandbox.
 **Platforms:** Windows x64 / Linux x86-64 (VM test pending).
 
 ## 🚀 Usage
-1. Download your platform's executable and run it.
+1. Download the Windows EXE or Linux AppImage and run it.
 2. Select a savegame and snapshot, choose mod changes, then review and create a separate variant.
 3. Or open **New sandbox** and choose your map and settings.
 

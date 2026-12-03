@@ -1,37 +1,38 @@
-# Linux VM test — Uptime Tools 0.1.1
+# Linux desktop test — Uptime Tools 0.1.1
 
-[Download the Linux x86-64 app](noryx-uptime-tools-linux-x64?raw=1) · [SHA-256 checksum](SHA256SUMS.txt)
+[Download the single-file AppImage](noryx-uptime-tools-linux-x64.AppImage?raw=1) · [SHA-256 checksum](SHA256SUMS.txt)
 
-This is the development candidate for VM testing. It does not replace the stable release. The application version remains **0.1.1**.
+Download **noryx-uptime-tools-linux-x64.AppImage**. It contains the app and its X11, Wayland and keyboard-library dependencies. You do not need to install the previous desktop-library package list.
 
-## Run
+## Start on the desktop
 
-Download the app and SHA256SUMS.txt into the same folder, then run:
+Right-click the downloaded AppImage, open **Properties → Permissions**, enable **Executable as Program**, then double-click it. Browsers do not grant the execute permission automatically. No installation or administrator access is needed.
 
-```sh
-sha256sum -c SHA256SUMS.txt
-chmod +x noryx-uptime-tools-linux-x64
-./noryx-uptime-tools-linux-x64
-```
-
-Built on Ubuntu 24.04 for **x86-64**, requiring **glibc 2.39 or newer**, X11 or Wayland, and a working Vulkan driver. The VM needs a usable graphical desktop and Vulkan support; a successful build does not verify its virtual GPU. On Ubuntu, common runtime libraries can be installed with:
+Or run from its download folder:
 
 ```sh
-sudo apt install libxcb1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libvulkan1 mesa-vulkan-drivers libwayland-client0 libwayland-cursor0 libwayland-egl1
+chmod +x noryx-uptime-tools-linux-x64.AppImage
+./noryx-uptime-tools-linux-x64.AppImage
 ```
 
-The app needs the **native Linux Uptime installation and matching ModSDK** for game features. Windows game executables are not a substitute. Missing game/mod/save locations can be configured in Settings. You can inspect the app without an installed game using:
+If the VM blocks FUSE mounting, the same file can extract and run privately:
 
 ```sh
-./noryx-uptime-tools-linux-x64 --verify-assets
+./noryx-uptime-tools-linux-x64.AppImage --appimage-extract-and-run
 ```
 
-## Please check
+For checksum verification, download SHA256SUMS.txt beside the AppImage and run `sha256sum -c SHA256SUMS.txt`.
 
-- Window opening, scaling, minimize/maximize/restore and header dragging in your VM.
-- Text, scrolling, dropdowns and System/Light/Dark appearance.
-- Game/save/mod discovery with a native Linux Uptime installation.
-- Snapshot opening: fast reads keep their progress dialog visible for at least 650 ms.
-- Mod review and sandbox creation using a separate test world, followed by loading in Uptime.
+## System requirements
 
-Full Windows and Linux builds, strict lint checks and workspace tests passed for this candidate. Linux desktop behavior and native Linux game/SDK integration remain unverified until the VM test. No game files, SDK binaries or savegames are included.
+- x86-64 Linux, glibc 2.39 or newer (Ubuntu 24.04 or newer).
+- A graphical X11 or Wayland desktop and a working Vulkan driver. Graphics drivers remain part of the host system/VM.
+- Native Linux Uptime and its matching SDK for game operations. Neither is included in the download.
+
+The app prefers its bundled desktop libraries without replacing installed libraries. The native SDK runs with its normal host environment. System glibc and graphics drivers are not bundled. The AppImage runtime itself includes FUSE support without requiring libfuse2.
+
+## Test scope
+
+Headless startup is checked in a private minimal Linux filesystem containing only basic C-runtime libraries: the raw ELF fails there, while the AppImage's --verify-assets succeeds. No desktop automation is used. Linux native game integration and the rounded window appearance still need your VM review. Normal Linux windows now use rounded corners; maximized/fullscreen windows fill their work area without rounding.
+
+The application version remains **0.1.1**. This branch is a test candidate, not a published stable release.

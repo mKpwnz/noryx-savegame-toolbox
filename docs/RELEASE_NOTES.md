@@ -2,7 +2,7 @@
 
 ## New
 
-- Download the app as a single file for Windows or Linux x86-64.
+- Download the app as one Windows EXE or Linux x86-64 AppImage with its desktop libraries included.
 - Review available updates from the main menu or the **Update available** badge. See the target version and release changes, then confirm **Update and restart**.
 - Choose your sandbox map from a dedicated sidebar. Your EDD sets the starting connection and compatible upgrades automatically.
 - Move between sandbox inputs with **Tab** and **Shift+Tab**.
@@ -25,6 +25,7 @@
 - **Back to savegames** now clears the current selection and pending changes.
 - Fixed inconsistent sidebar spacing, clipped descriptions and unreliable control hover feedback.
 - Ordered EDD choices by capacity.
+- Linux windows use rounded corners in normal window mode.
 
 ## Compatibility
 

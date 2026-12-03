@@ -64,4 +64,6 @@ New development commits must be signed. This checkout uses the existing GitHub-r
 
 ## Public delivery boundary
 
-The workspace builds and tests the UI library and Component Lab for development. Public dist folders and GitHub release assets contain only noryx-uptime-tools.exe or noryx-uptime-tools-linux-x64. Both build scripts reject extra files/directories in the platform delivery folder; CI uploads only the Tools executable and fails when it is missing. The application includes the shared UI internally, without a separate library or Lab download.
+The workspace builds and tests the UI library and Component Lab for development. Public dist folders and GitHub release assets contain only noryx-uptime-tools.exe or noryx-uptime-tools-linux-x64.AppImage. Both build scripts reject extra files/directories in the platform delivery folder; CI uploads only the Tools executable and fails when it is missing. The application includes the shared UI internally, without a separate library or Lab download.
+
+Linux packaging is defined by packaging/linux/build-appimage.sh and tools.lock. The private namespace cleanroom test never opens a window. Linux update replacement targets the outer AppImage; the raw ELF remains developer-only under target/linux/release.
