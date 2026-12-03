@@ -21,8 +21,15 @@
 Use the actual application, its current screenshots and the implemented GPUI components as the visual reference. Future external design files must preserve the application's exact layout, typography, spacing, icons and component states before serving as an implementation source. A tool-hub layout has not yet been accepted or implemented.
 ## Validation and limits
 
-Full Windows and Linux builds pass strict project Clippy and 54/43 tests. Two existing tests now canonicalize their own fixture root to support the isolated linked build cache; runtime save/package symlink refusal is unchanged. No original save, installed mod or game installation changed.
+Full Windows and Linux builds pass strict project Clippy and 54/44 tests. Two existing tests now canonicalize their own fixture root to support the isolated linked build cache; runtime save/package symlink refusal is unchanged. No original save, installed mod or game installation changed.
 
 A pre-change isolated UI check reproduced a double-click on empty header space failing to maximize. Computer Use was then stopped at the user's request to let them work in parallel. The root-capture correction and current sidebar geometry have not been retested through live input; an ordinary Windows maximize/restore/drag check, taskbar clearance, folder navigation/fades, hover feedback, wheel/precise-input handoff and scrollbars with/without overflow remain manual. Tests cover monitor work-area geometry with a taskbar on each edge, negative monitor coordinates and invalid rectangles; they do not prove live window behavior. Builds do not prove OS interaction. No further desktop automation was performed.
 
 A dedicated isolated application test-command interface is a future option; it has not been added by this change. The release remains unpublished and its prior draft assets have not been replaced by this follow-up.
+
+
+## Scroll-dispatch crash correction
+
+The first discrete wheel event called Window::request_animation_frame from its input callback. In GPUI 0.2.2 that method reads current_view(), which requires the rendered-view stack and unwraps its last entry. Raw input dispatch does not provide that rendering context. The handler now uses Window::refresh to start drawing and captures its line height during paint. Only the paint path schedules continuing animation frames.
+
+A Linux-only development dependency enables GPUI's in-memory TestPlatform. The new regression renders a tall synthetic scroll area, dispatches a real line-wheel event through the production handler outside rendering, asserts that the handler processed it, then verifies that precise pixel input cancels the glide. It creates no OS desktop window, reads no game/save content and requires no Computer Use. This exercises the missing event-dispatch coverage; the previous numerical tests alone did not cover it. Full Windows/Linux builds pass strict Clippy and 54/44 tests. Windows WER confirmed the reported application abort; native desktop interaction was not repeated.
