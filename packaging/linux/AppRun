@@ -1,5 +1,16 @@
 #!/bin/sh
 set -eu
 appdir="$(dirname -- "$(readlink -f -- "$0")")"
-# Each ELF has an origin-relative RPATH. Do not contaminate the native SDK child environment.
+# Prefer the host graphics stack. Bundled libraries cover missing desktop dependencies.
+if [ "${LD_LIBRARY_PATH+x}" = x ]; then
+    NORYX_ORIGINAL_LD_PATH_SET=1
+    NORYX_ORIGINAL_LD_PATH="$LD_LIBRARY_PATH"
+else
+    NORYX_ORIGINAL_LD_PATH_SET=0
+    NORYX_ORIGINAL_LD_PATH=''
+fi
+NORYX_APPIMAGE_BOOTSTRAP=1
+export NORYX_ORIGINAL_LD_PATH_SET NORYX_ORIGINAL_LD_PATH NORYX_APPIMAGE_BOOTSTRAP
+LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/lib64:/usr/lib64:/lib:/usr/lib:$appdir/usr/lib"
+export LD_LIBRARY_PATH
 exec "$appdir/usr/bin/noryx-uptime-tools" "$@"

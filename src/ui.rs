@@ -26,7 +26,9 @@ actions!(
         SaveVariant,
         CaptureScreenshot,
         ConfirmUpdate,
-        CancelUpdate
+        CancelUpdate,
+        CancelFolder,
+        BrowseFolder
     ]
 );
 
@@ -58,6 +60,8 @@ struct Manager {
     plan: Option<plan::Plan>,
     operation: Option<loading::Operation>,
     activity_id: u64,
+    folder_picker: Option<folder_picker::Picker>,
+    folder_sequence: u64,
     activity: crate::progress::Checklist,
     avatars: BTreeMap<String, PathBuf>,
     avatars_enabled: bool,
@@ -83,7 +87,7 @@ struct Manager {
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 14],
+    scrolls: [scrollbars::ScrollState; 15],
     diagnostics: diagnostics_ui::State,
     select: select::State,
     header: noryx_ui::header::HeaderGesture,
@@ -143,7 +147,9 @@ fn save_name(entry: &SaveEntry) -> String {
 
 impl Manager {
     fn is_busy(&self) -> bool {
-        self.operation.is_some() || self.updater.confirmation.is_some()
+        self.operation.is_some()
+            || self.updater.confirmation.is_some()
+            || self.folder_picker.is_some()
     }
 
     fn new(cx: &mut Context<Self>, appearance: WindowAppearance) -> Self {
@@ -179,6 +185,8 @@ impl Manager {
             plan: None,
             operation: None,
             activity_id: 0,
+            folder_picker: None,
+            folder_sequence: 0,
             activity: crate::progress::Checklist::default(),
             avatars: BTreeMap::new(),
             avatars_enabled: preferences.avatars,
@@ -502,47 +510,36 @@ impl Manager {
         cx.notify();
     }
 
-    fn choose_folder(&mut self, game: bool, cx: &mut Context<Self>) {
+    fn choose_folder(&mut self, game: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if cfg!(target_os = "linux") {
+            self.open_folder_picker(game, window, cx);
+            return;
+        }
         let dialog = cx.prompt_for_paths(PathPromptOptions {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some(
-                if game {
-                    "Choose the Uptime game folder"
-                } else {
-                    "Choose a folder containing installed mod folders"
-                }
-                .into(),
-            ),
+            prompt: Some("Select folder".into()),
         });
         cx.spawn(async move |this, cx| {
-            if let Ok(Ok(Some(paths))) = dialog.await
-                && let Some(path) = paths.first()
-            {
-                let path = path.clone();
-                let _ = this.update(cx, |this, cx| {
-                    if game {
-                        let sdk = crate::platform::validator(&path);
-                        if sdk.is_file() {
-                            this.creator.invalidate();
-                            this.discovery.game = Some(path);
-                            this.discovery.sdk = Some(sdk);
-                        } else {
-                            this.fail(anyhow::anyhow!(
-                                "That folder does not contain the native Uptime SDK validator for this platform"
-                            ));
+            let result = dialog.await;
+            drop(this.update(cx, |this, cx| {
+                match result {
+                    Ok(Ok(Some(paths))) => {
+                        if let Some(path) = paths.first()
+                            && let Err(error) = this.apply_folder(path.clone(), game, cx)
+                        {
+                            this.fail(error);
                         }
-                    } else if !this.discovery.mods.contains(&path) {
-                        this.discovery.mods.push(path);
                     }
-                    this.plan = None;
-                    if let Some(path) = this.selected_save.clone() {
-                        this.select(path, cx);
+                    Ok(Ok(None)) => {}
+                    Ok(Err(error)) => this.fail(error.context("Could not open the folder dialog")),
+                    Err(error) => {
+                        this.fail(anyhow::anyhow!("Folder dialog did not complete: {error}"))
                     }
-                    cx.notify();
-                });
-            }
+                }
+                cx.notify();
+            }));
         })
         .detach();
     }
@@ -556,6 +553,7 @@ mod diagnostics_ui;
 #[cfg(not(windows))]
 #[path = "ui/diagnostics_unavailable.rs"]
 mod diagnostics_ui;
+mod folder_picker;
 mod input;
 mod layout;
 #[cfg(windows)]
@@ -642,6 +640,7 @@ impl Render for Manager {
             )
             .children(self.select_popup(cx))
             .children(self.update_confirmation(cx))
+            .children(self.folder_dialog(cx))
             .children(
                 self.operation
                     .map(|operation| self.loading_overlay(operation, cx)),
@@ -675,6 +674,8 @@ fn run_internal(audit_folder: Option<PathBuf>) -> Result<()> {
             input::bind(cx);
             cx.bind_keys([
                 KeyBinding::new("ctrl-r", Refresh, None),
+                KeyBinding::new("escape", CancelFolder, Some("FolderPicker")),
+                KeyBinding::new("enter", BrowseFolder, Some("FolderPicker")),
                 KeyBinding::new("enter", ConfirmUpdate, Some("UpdateConfirmation")),
                 KeyBinding::new("escape", CancelUpdate, Some("UpdateConfirmation")),
                 KeyBinding::new("ctrl-shift-f12", CaptureScreenshot, None),

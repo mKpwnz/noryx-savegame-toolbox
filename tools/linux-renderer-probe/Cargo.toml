@@ -1,0 +1,13 @@
+[workspace]
+[package]
+name = "noryx-linux-renderer-probe"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+[dependencies]
+blade-graphics = "=0.7.1"
+log = "0.4"
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

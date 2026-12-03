@@ -21,6 +21,7 @@ pub enum Area {
     Maps,
     ReleaseNotes,
     SettingsNav,
+    FolderPicker,
 }
 
 impl Area {
@@ -44,6 +45,7 @@ impl Area {
             Self::Maps => "sandbox-maps",
             Self::ReleaseNotes => "update-release-notes",
             Self::SettingsNav => "settings-navigation",
+            Self::FolderPicker => "folder-picker",
         }
     }
 }

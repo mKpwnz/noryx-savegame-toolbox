@@ -29,10 +29,12 @@ For checksum verification, download SHA256SUMS.txt beside the AppImage and run `
 - A graphical X11 or Wayland desktop and a working Vulkan driver. Graphics drivers remain part of the host system/VM.
 - Native Linux Uptime and its matching SDK for game operations. Neither is included in the download.
 
-The app prefers its bundled desktop libraries without replacing installed libraries. The native SDK runs with its normal host environment. System glibc and graphics drivers are not bundled. The AppImage runtime itself includes FUSE support without requiring libfuse2.
+The app prefers installed system libraries to preserve the host graphics stack; bundled copies cover missing desktop libraries. The native SDK runs with its normal host environment. System glibc and graphics drivers are not bundled. The AppImage runtime itself includes FUSE support without requiring libfuse2.
 
 ## Test scope
 
 Headless startup is checked in a private minimal Linux filesystem containing only basic C-runtime libraries: the raw ELF fails there, while the AppImage's --verify-assets succeeds. No desktop automation is used. Linux native game integration and the rounded window appearance still need your VM review. Normal Linux windows now use rounded corners; maximized/fullscreen windows fill their work area without rounding.
 
 The application version remains **0.1.1**. This branch is a test candidate, not a published stable release.
+
+The Linux **Change** installation and **Add mod location** actions use an integrated folder browser, without requiring the desktop portal service. It supports editable paths, folder/parent navigation, confirmation and Escape/Cancel. Invalid or unavailable folders produce visible messages.

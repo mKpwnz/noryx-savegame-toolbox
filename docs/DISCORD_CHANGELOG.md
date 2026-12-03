@@ -15,6 +15,7 @@
 
 ## 🔧 Fixes
 - Fixed collapsed savegame/snapshot text and a crash while scrolling.
+- Linux uses the system graphics stack with bundled library fallback, and an integrated folder chooser.
 - Improved window controls, header dragging and double-click maximization while preserving taskbar space.
 - Back to savegames clears the active selection and pending changes.
 - Fixed unreliable hover feedback, clipping and spacing; EDD choices follow capacity. Linux normal windows have rounded corners.
