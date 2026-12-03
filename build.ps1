@@ -73,7 +73,10 @@ try {
     }
     New-Item -ItemType Directory -Force 'target' | Out-Null
     $noticePath = Join-Path $PSScriptRoot 'target/THIRD_PARTY_NOTICES.txt'
-    $notices.ToString() | Set-Content -LiteralPath $noticePath -Encoding utf8
+    $noticeText = $notices.ToString() + [Environment]::NewLine
+    if (-not (Test-Path -LiteralPath $noticePath) -or [System.IO.File]::ReadAllText($noticePath) -ne $noticeText) {
+        [System.IO.File]::WriteAllText($noticePath, $noticeText, [System.Text.UTF8Encoding]::new($false))
+    }
     [Environment]::SetEnvironmentVariable('NORYX_NOTICES_FILE', $noticePath, 'Process')
     if (-not $SkipChecks) {
         & cargo fmt --check

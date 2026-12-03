@@ -14,8 +14,10 @@ pub(super) enum Area {
     Summary,
     Tasks,
     Edds,
+    #[cfg(windows)]
     Diagnostics,
     Maps,
+    ReleaseNotes,
 }
 
 impl Area {
@@ -34,8 +36,10 @@ impl Area {
             Self::Summary => "summary",
             Self::Tasks => "tasks",
             Self::Edds => "edds",
+            #[cfg(windows)]
             Self::Diagnostics => "diagnostics",
             Self::Maps => "sandbox-maps",
+            Self::ReleaseNotes => "update-release-notes",
         }
     }
 }
@@ -278,6 +282,7 @@ impl Manager {
 }
 
 impl Manager {
+    #[cfg(windows)]
     pub(super) fn scroll_to_end(&self, area: Area) {
         let state = &self.scrolls[area as usize];
         let maximum = state.handle.max_offset();

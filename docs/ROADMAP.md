@@ -1,21 +1,16 @@
 # NORYX | Uptime Tools roadmap
 
-## Implemented — savegame mod manager
+## v0.1.1
 
-Automatic discovery, integrated group/snapshot selection, validated hardware additions, unused hardware removals, separate named variants and verified backups. Existing-world gameplay data remains untouched.
+- Native Linux x86-64 build and Windows/Linux CI artifacts.
+- Offline updater test through Settings → About, using an isolated temporary app.
+- Cursor-free README and Discord screenshots from the actual application.
+- Sandbox Maps sidebar, compact mod footer and Tab/Shift+Tab input traversal.
 
-## Implemented — native sandbox creator
+## Platform follow-up
 
-Dynamic native maps and EDD profiles, title, starting cash and seed. EDD selection automatically determines the start line and compatible upgrades. Creates a fresh native sandbox with no customers, hosts, switches or workloads, retaining fixed map infrastructure. Native reload verifies the result before new files and a new run-index entry are published.
+Verify native Linux game/SDK integration on a Linux Uptime installation. macOS has prepared platform definitions but still needs native builds, packaging, update signing and runtime verification before a release.
 
 ## Possible extensions
 
-Additional initial sandbox settings such as starting reputation, optional equipment or further difficulty controls are not currently exposed. They require native compatibility checks before implementation. Existing player worlds will remain outside the creator's scope.
-
-## Planned — Linux build
-
-Provide a native Linux build. Validate GPUI window integration, Steam/Uptime discovery, SDK runner compatibility, packaging and updates on Linux before claiming support. Windows remains the currently supported platform.
-
-## Planned — cursor-free release screenshots
-
-Replace provisional UI captures with clean app-only screenshots without a mouse cursor or Computer Use highlight. Refresh README and Discord images together after the layout is final.
+Additional sandbox settings such as starting reputation, optional equipment or difficulty controls require native compatibility checks. Existing player worlds remain outside the sandbox creator's scope.

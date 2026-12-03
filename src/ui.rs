@@ -74,7 +74,17 @@ impl AssetSource for Assets {
     }
 }
 
-actions!(manager, [Refresh, Preview, SaveVariant]);
+actions!(
+    manager,
+    [
+        Refresh,
+        Preview,
+        SaveVariant,
+        CaptureScreenshot,
+        ConfirmUpdate,
+        CancelUpdate
+    ]
+);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -124,7 +134,7 @@ struct Manager {
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 12],
+    scrolls: [scrollbars::ScrollState; 13],
     diagnostics: diagnostics_ui::State,
     scroll_drag: Option<scrollbars::Drag>,
     select: select::State,
@@ -186,7 +196,7 @@ fn save_name(entry: &SaveEntry) -> String {
 
 impl Manager {
     fn is_busy(&self) -> bool {
-        self.operation.is_some()
+        self.operation.is_some() || self.updater.confirmation.is_some()
     }
 
     fn new(cx: &mut Context<Self>, appearance: WindowAppearance) -> Self {
@@ -544,14 +554,14 @@ impl Manager {
                 let path = path.clone();
                 let _ = this.update(cx, |this, cx| {
                     if game {
-                        let sdk = path.join("ModSDK/bin/uptime-mod.exe");
+                        let sdk = crate::platform::validator(&path);
                         if sdk.is_file() {
                             this.creator.invalidate();
                             this.discovery.game = Some(path);
                             this.discovery.sdk = Some(sdk);
                         } else {
                             this.fail(anyhow::anyhow!(
-                                "That folder does not contain Uptime/ModSDK/bin/uptime-mod.exe"
+                                "That folder does not contain the native Uptime SDK validator for this platform"
                             ));
                         }
                     } else if !this.discovery.mods.contains(&path) {
@@ -569,8 +579,13 @@ impl Manager {
     }
 }
 
+mod capture;
 mod components;
 mod creator;
+#[cfg(windows)]
+mod diagnostics_ui;
+#[cfg(not(windows))]
+#[path = "ui/diagnostics_unavailable.rs"]
 mod diagnostics_ui;
 mod input;
 mod layout;
@@ -581,6 +596,7 @@ mod scrollbars;
 mod select;
 mod settings;
 mod theme;
+mod update_confirmation;
 mod updater;
 mod views;
 mod widgets;
@@ -590,6 +606,9 @@ impl Render for Manager {
         let ui = self.ui;
         div()
             .id("toolbox")
+            .when(self.updater.confirmation.is_some(), |root| {
+                root.key_context("UpdateConfirmation")
+            })
             .relative()
             .size_full()
             .flex()
@@ -629,6 +648,11 @@ impl Render for Manager {
                     this.save_variant(cx);
                 }
             }))
+            .on_action(cx.listener(|this, _: &CaptureScreenshot, window, cx| {
+                this.capture_screenshot(window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &ConfirmUpdate, _, cx| this.confirm_update(cx)))
+            .on_action(cx.listener(|this, _: &CancelUpdate, _, cx| this.cancel_update(cx)))
             .child(self.top_menu(window, cx))
             .child(
                 div()
@@ -648,6 +672,7 @@ impl Render for Manager {
                     }),
             )
             .children(self.select_popup(cx))
+            .children(self.update_confirmation(cx))
             .children(
                 self.operation
                     .map(|operation| self.loading_overlay(operation, cx)),
@@ -664,6 +689,9 @@ pub fn run() -> Result<()> {
             input::bind(cx);
             cx.bind_keys([
                 KeyBinding::new("ctrl-r", Refresh, None),
+                KeyBinding::new("enter", ConfirmUpdate, Some("UpdateConfirmation")),
+                KeyBinding::new("escape", CancelUpdate, Some("UpdateConfirmation")),
+                KeyBinding::new("ctrl-shift-f12", CaptureScreenshot, None),
                 KeyBinding::new("ctrl-enter", Preview, None),
                 KeyBinding::new("ctrl-shift-s", SaveVariant, None),
             ]);
@@ -683,6 +711,11 @@ pub fn run() -> Result<()> {
                         appears_transparent: true,
                         ..Default::default()
                     }),
+                    window_decorations: if cfg!(target_os = "linux") {
+                        Some(WindowDecorations::Client)
+                    } else {
+                        None
+                    },
                     is_movable: true,
                     is_minimizable: true,
                     is_resizable: true,
@@ -707,6 +740,7 @@ pub fn run() -> Result<()> {
                 handle
                     .update(cx, |this, window, cx| {
                         crate::native_window::configure(window)?;
+                        crate::update::test_mode::ui_ready()?;
                         this.applied_caption = None;
                         this.sync_theme(window, cx);
                         Ok(())

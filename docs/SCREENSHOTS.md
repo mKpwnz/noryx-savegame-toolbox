@@ -1,14 +1,9 @@
-# Discord screenshots
+# Application screenshots
 
-Provisional v0.1.1 application captures at 1444 × 863 pixels, using isolated native demo sandboxes. No player saves or other applications are shown. These are unedited app-window screenshots; progress views show real review/save operations.
+The README currently shows the cursor-free sandbox capture `screenshots/04-sandbox-creator.png` (1440 × 860). It is an actual v0.1.1 app-client capture with the Maps sidebar, produced by the app's own capture function without the mouse cursor. It uses isolated synthetic worlds.
 
-1. `01-mod-manager.png` — Workshop avatars, planned hardware additions and removal of an unused pack.
-2. `04-sandbox-creator.png` — Campus, Metro EDD and automatic 100/200 Gb/s upgrade choices; no MMR EDD.
-3. `03-save-progress.png` — enlarged save progress dialog with the full checklist.
-4. `02-review-progress.png` — optional additional view of review progress.
+The three older files `01-mod-manager.png`, `02-review-progress.png` and `03-save-progress.png` are provisional cursor-bearing captures and must be replaced before the final v0.1.1 Discord gallery. They are no longer embedded in README.
 
-For a compact Discord gallery, use the first three above. The fourth is an alternative. The ready-to-copy post is [DISCORD_POST.md](DISCORD_POST.md).
+The updater replacement/restart exercise succeeded in an isolated copy. The subsequently requested main-menu action, badge and release-confirmation layout still need their own visual review. Computer Use was stopped through physical Escape before these captures could be completed.
 
-These captures currently include the mouse cursor/Computer Use highlight. Cursor-free replacements are a tracked TODO before final release media.
-
-The latest map-sidebar and compact-footer refinements are not yet shown. Updated UI capture was stopped before verification.
+The ready-to-copy thread text is [DISCORD_POST.md](DISCORD_POST.md). Do not publish the provisional gallery as final media.

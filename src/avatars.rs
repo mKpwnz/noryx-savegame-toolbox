@@ -15,8 +15,7 @@ use std::{
 const MAX_IMAGE: u64 = 2 * 1024 * 1024;
 
 pub fn cache_directory() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|base| PathBuf::from(base).join("NORYX/SavegameToolbox/workshop"))
+    crate::platform::cache_home().map(|base| base.join("NORYX/SavegameToolbox/workshop"))
 }
 
 fn workshop_id(pack: &Pack) -> Option<u64> {

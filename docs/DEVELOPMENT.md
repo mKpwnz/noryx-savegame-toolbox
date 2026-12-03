@@ -1,6 +1,6 @@
 # Development and command-line usage
 
-NORYX | Uptime Tools uses Rust and GPUI 0.2.2. The current supported desktop build is Windows x64. Linux support requires validation of window integration, discovery, native runner compatibility, packaging and updates; see ROADMAP.md.
+NORYX | Uptime Tools uses Rust and GPUI 0.2.2. Windows x64 and Linux x86-64 binaries are built. See PLATFORMS.md for exact game-integration validation scope; macOS is prepared but not released.
 
 ## Build
 
@@ -9,6 +9,12 @@ Install stable Rust, Visual Studio C++ Build Tools and the Windows SDK, then run
 The fixed development EXE is `target/release/noryx-uptime-tools.exe`. The old `noryx-savegame-toolbox.exe` path remains a byte-identical alias. Obsolete app builds are removed after successful builds; a locked running EXE is retained until it is closed. Cargo's current dependency caches remain in place.
 
 Default features hide Diagnostics and Components. `preview-tools` is an explicit developer-only opt-in. Work on a feature branch and use synthetic save directories for tests.
+
+## Linux build
+
+Run `bash ./build.sh` on Ubuntu 24.04 after installing the dependencies listed in .github/workflows/build.yml. The script runs formatting, strict Clippy, tests, optimized compilation and embedded notices verification. The fixed Linux binary is `target/linux/release/noryx-uptime-tools-linux-x64`. CI uploads the single platform binary. Cargo compilation uses an XDG-cache target directory to avoid slow mounted-drive builds.
+
+GPUI 0.2.2 uses xattr 0.2.3, which requires a libc constant removed in newer releases. The Linux libc dependency is pinned to 0.2.186. Rust 1.100.1 additionally reports an upstream proc-macro-error2 2.0.1 future-compatibility warning; strict project Clippy still passes. Track upstream before changing the compiler/dependency pins.
 
 ## CLI
 
@@ -19,6 +25,7 @@ The GUI executable supports automation with redirected output:
 --verify-assets
 --licenses
 --check-update
+--update-test [LOCAL_EXECUTABLE]
 --inspect SAVE
 --sandbox-options GAME_DIRECTORY CACHE_DIRECTORY
 --create-sandbox GAME_DIRECTORY CACHE_DIRECTORY SAVE_DIRECTORY REQUEST.json
@@ -44,3 +51,5 @@ The sandbox creator runs the installed `bin/x86_64-pc-windows-gnu/sim-runner.exe
 The updater checks stable releases from the fixed mKpwnz/noryx-uptime-tools repository. Releases must provide exactly one uploaded `noryx-uptime-tools.exe` with a GitHub SHA-256 asset digest. Bounded downloads enforce trusted HTTPS hosts, size, checksum and Windows x64 PE validation. Installation verifies the running target, creates recovery copies, replaces it and starts the new process after the original process identity exits. See VALIDATION.md for tested behavior and remaining limits.
 
 build.ps1 embeds dependency license notices. Release compilation requires its generated notice bundle. Application sources are MIT except the adapted GPUI input component, which retains Apache-2.0 attribution. Original NORYX vector assets and assets/palette.json define the branding.
+
+The local updater test is restricted to a UUID-owned temporary profile and its own executable directory. No normal-target local-source override is accepted. Test receipts record the installer PID, new GUI process PID and hashes. The screenshot export shortcut Ctrl+Shift+F12 is active only when NORYX_CAPTURE_DIR is explicitly set; it captures only this process's app client surface without the OS cursor.

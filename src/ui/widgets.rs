@@ -47,7 +47,7 @@ impl Ui {
         .flex_shrink_0()
     }
 
-    pub(super) fn brand(&self, width: f32, compact: bool) -> Div {
+    pub(super) fn brand(&self, width: f32, notice: Option<AnyElement>) -> Div {
         div()
             .w(px(width))
             .h_full()
@@ -78,7 +78,7 @@ impl Ui {
                             .text_color(self.rgb(TEXT)),
                     ),
             )
-            .when(!compact, |brand| {
+            .map(|brand| {
                 brand.child(
                     div()
                         .flex()
@@ -106,7 +106,8 @@ impl Ui {
                                         .px_1()
                                         .py(px(1.)),
                                 ),
-                        ),
+                        )
+                        .children(notice),
                 )
             })
     }

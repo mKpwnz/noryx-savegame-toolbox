@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+project_root="$PWD"
+export PATH="$HOME/.cargo/bin:$PATH"
+export CARGO_TARGET_DIR="${NORYX_LINUX_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/noryx-uptime-tools-target}"
+mkdir -p target/linux dist
+cargo fmt --check
+cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu > target/linux/metadata.json
+cargo run --manifest-path tools/notices/Cargo.toml --locked -- "$project_root" x86_64-unknown-linux-gnu "$project_root/target/linux/THIRD_PARTY_NOTICES.txt"
+export NORYX_NOTICES_FILE="$project_root/target/linux/THIRD_PARTY_NOTICES.txt"
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
+cargo build --release --locked
+binary="$CARGO_TARGET_DIR/release/noryx-uptime-tools"
+"$binary" --verify-assets > target/linux/asset-verification.json
+version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+destination="dist/noryx-uptime-tools-$version-linux-x64"
+mkdir -p "$destination" target/linux/release
+install -m 755 "$binary" "$destination/noryx-uptime-tools-linux-x64"
+install -m 755 "$binary" target/linux/release/noryx-uptime-tools-linux-x64
+sha256sum "$destination/noryx-uptime-tools-linux-x64" > target/linux/SHA256SUMS.txt
+printf 'Built Linux release: %s/%s/noryx-uptime-tools-linux-x64\n' "$project_root" "$destination"

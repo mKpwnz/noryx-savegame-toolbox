@@ -15,17 +15,17 @@ Uptime players who want to customize a run or start their own sandbox.
 ## 🎮 Compatibility
 **Supported Game Branch:** Early Access — public branch
 **Supported Game Version:** Tested with Uptime 0.1.87
-**Platform:** Windows 64-bit
+**Platform:** Windows x64 / Linux x86-64 (Ubuntu 24.04 build)
 
 ## 🚀 Usage
-1. Download and run `noryx-uptime-tools.exe`.
+1. Download the Windows EXE or Linux binary and run it.
 2. Choose a savegame and snapshot, select your mod changes, then review and create a separate variant.
 3. Or open **New sandbox**, choose a map and your settings, and create your world.
 
-Updates appear beside the logo as **Download update**.
+Review updates in the main menu; confirm the target version and changes.
 
 ## ⚠️ Important Notes
-- Requires an installed copy of Uptime. Includes a Windows executable.
+- Requires installed Uptime and matching platform tools. Linux game integration still needs verification.
 - Original saves are preserved; new variants include backups.
 - Hardware changes only in existing runs. In-use packs are protected. Enable matching mods in Uptime before loading.
 - New worlds/variants are marked modded. MMR 16×400G is temporarily unavailable.

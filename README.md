@@ -2,7 +2,7 @@
 
 Make your Uptime worlds your own. Add hardware mods to an existing run, remove unused packs, or create a sandbox with the map, starting money and EDD you choose.
 
-[Download for Windows](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest) · [Release notes](docs/RELEASE_NOTES.md) · [Roadmap](docs/ROADMAP.md)
+[Download for Windows or Linux](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest) · [Release notes](docs/RELEASE_NOTES.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Manage mods in your saves
 
@@ -12,8 +12,6 @@ Uptime Tools finds your game, installed mods and savegames automatically. Choose
 - Remove hardware packs that are no longer used.
 - Review your changes before saving a separate variant.
 - Keep your original save, money, equipment, customers and progress.
-
-![Hardware mod management with planned additions and removal](docs/screenshots/01-mod-manager.png)
 
 ## Create your own sandbox
 
@@ -25,7 +23,7 @@ The new world starts without customers, servers or switches. Fixed map infrastru
 
 ## Get started
 
-1. Download `noryx-uptime-tools.exe` from [Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest) and run it from a folder you can write to.
+1. Download the file for your platform from [Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest): `noryx-uptime-tools.exe` for Windows or `noryx-uptime-tools-linux-x64` for Linux. Run it from a writable folder; on Linux, first allow the file to run as a program.
 2. Open **Mod manager**, choose a savegame and snapshot, and select your changes.
 3. Click **Review changes**, then **Create modded variant**. The new variant is saved beside the original, with a backup.
 4. Enable the matching mods in Uptime before loading your new variant.
@@ -36,17 +34,16 @@ Or open **New sandbox** to create a fresh world. There is no need to choose save
 
 Reviewing and saving show the full checklist, the changes you selected and the current activity. Added packs are green; packs selected for removal are red.
 
-![Saving a separate modded variant with a progress checklist](docs/screenshots/03-save-progress.png)
-
 Choose **System**, **Light** or **Dark** appearance in Settings. Resize the savegame columns to suit your screen. In the sandbox form, use **Tab** and **Shift+Tab** to move between inputs.
 
 ## Updates
 
-When a newer version is available, a blue **Download update** button appears beside the logo. Click it to download the update and restart the app. You can also check in **Settings → About**, or download a new EXE from Releases yourself.
+When a newer version is available, a subtle blue **Review update** action appears in the main menu, with an **Update available** badge by the logo. Either opens the target version and release changes. Confirm **Update and restart** to continue. You can also check in **Settings → About**, or download the latest app from Releases yourself. To try the updater without a new release, choose **Start local test** on that page. It opens a separate test copy; [see the short guide](docs/UPDATER_TESTING.md).
 
 ## Compatibility and important notes
 
-- **Windows 64-bit**, a graphics card that supports DirectX, and an installed copy of Uptime are required. Tested with **Uptime 0.1.87**. Linux support is planned.
+- **Windows 64-bit:** requires DirectX and installed Uptime. Game integration tested with **Uptime 0.1.87**.
+- **Linux x86-64:** built on Ubuntu 24.04, with Vulkan and X11 or Wayland. Requires a native Linux Uptime installation and its matching SDK tools. Linux game integration has not yet been checked on a native game installation; [platform details](docs/PLATFORMS.md).
 - Existing saves support compatible **hardware** changes. A bundled scenario in an AI or Game Hosting pack does not replace your current scenario or add its customer types.
 - Packs with equipment still in use cannot be removed. Remove that equipment in Uptime and save first. Dependencies and required scenario packs are protected.
 - New variants and custom sandboxes are marked as modded, which can affect achievements or leaderboards.

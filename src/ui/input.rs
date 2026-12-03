@@ -586,7 +586,6 @@ impl Render for TextInput {
             .flex()
             .key_context("TextInput")
             .track_focus(&self.focus_handle(cx))
-            .tab_index(0)
             .cursor(CursorStyle::IBeam)
             .on_action(cx.listener(Self::backspace))
             .on_action(cx.listener(Self::delete))
@@ -634,7 +633,7 @@ impl Focusable for TextInput {
 impl TextInput {
     pub(super) fn new(cx: &mut Context<Self>, initial: &str) -> Self {
         Self {
-            focus_handle: cx.focus_handle(),
+            focus_handle: cx.focus_handle().tab_index(0).tab_stop(true),
             content: initial.to_owned().into(),
             placeholder: "".into(),
             selected_range: initial.len()..initial.len(),

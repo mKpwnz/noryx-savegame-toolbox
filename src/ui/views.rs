@@ -223,6 +223,7 @@ impl Manager {
             .child(self.header_brand(cx))
             .child(navigation)
             .child(div().flex_1().h_full())
+            .children(self.menu_update(cx))
             .child(
                 div()
                     .h_full()

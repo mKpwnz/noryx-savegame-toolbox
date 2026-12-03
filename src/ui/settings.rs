@@ -27,7 +27,7 @@ impl Manager {
             .child(ui.label("PREFERENCES", MUTED, 11.).mb_3())
             .child(ui.row(
                 "Appearance",
-                "System follows your Windows light or dark preference.",
+                "System follows the light or dark preference of your device.",
                 appearance,
             ))
             .child(
@@ -140,8 +140,8 @@ impl Manager {
             .child(ui.row(
                 "NORYX | Uptime Tools",
                 format!(
-                    "Version {} · Windows 64-bit",
-                    env!("CARGO_PKG_VERSION")
+                    "Version {} · {}",
+                    env!("CARGO_PKG_VERSION"), crate::platform::platform_label()
                 ),
                 ui.read_only("Community utility"),
             ))
@@ -150,11 +150,7 @@ impl Manager {
                 match crate::licensing::export() { Ok(path) => this.updater.status = format!("Licenses saved to {}", path.display()), Err(error) => this.updater.status = format!("Could not export licenses: {error:#}") }
                 cx.notify();
             }))))
-            .child(ui.row(
-                "Local test executable",
-                "The same path receives every new release build.",
-                ui.meta("target/release/noryx-uptime-tools.exe"),
-            ))
+
             .child(ui.row(
                 "Sandbox creator",
                 "Create a new empty native world with map, starting cash, seed and automatic EDD/line profiles.",
