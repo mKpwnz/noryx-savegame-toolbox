@@ -22,5 +22,5 @@ hash="$(sha256sum "$1" | cut -d ' ' -f 1)"
 commit="$(git rev-parse HEAD)"
 dirty=false
 [[ -z "$(git status --porcelain)" ]] || dirty=true
-printf '{"version":"%s","sha256":"%s","built_utc":"%s","source_commit":"%s","working_tree_changes":%s}\n' "$3" "$hash" "$(date -u +%FT%TZ)" "$commit" "$dirty" > "$dev_root/linux-build.json"
+printf '{"diagnostics":true,"version":"%s","sha256":"%s","built_utc":"%s","source_commit":"%s","working_tree_changes":%s}\n' "$3" "$hash" "$(date -u +%FT%TZ)" "$commit" "$dirty" > "$dev_root/linux-build.json"
 printf 'Current Linux development app: %s/linux/noryx-uptime-tools-linux-x64.AppImage\n' "$dev_root"

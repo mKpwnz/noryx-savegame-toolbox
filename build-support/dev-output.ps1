@@ -26,7 +26,7 @@ function Export-DevBuild([string]$Version, [string]$SourceRoot) {
         Copy-Item -LiteralPath $source -Destination $destination -Force
     }
     $exe = Join-Path $devRoot 'noryx-uptime-tools.exe'
-    @{version=$Version; sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant(); built_utc=[DateTime]::UtcNow.ToString('o'); source_commit=(& git rev-parse HEAD); working_tree_changes=(@(& git status --porcelain).Count -gt 0)} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $devRoot 'windows-build.json') -Encoding utf8
+    @{diagnostics=$true; version=$Version; sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant(); built_utc=[DateTime]::UtcNow.ToString('o'); source_commit=(& git rev-parse HEAD); working_tree_changes=(@(& git status --porcelain).Count -gt 0)} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $devRoot 'windows-build.json') -Encoding utf8
     @'
 # Current development builds
 
@@ -36,6 +36,7 @@ Component Lab (development only): component-lab/
 
 The full build scripts refresh these fixed paths after successful verification.
 windows-build.json and linux-build.json identify the current platform builds.
+Tools development builds include Diagnostics. Public downloads keep it hidden.
 These are development builds; public downloads are on GitHub Releases.
 '@ | Set-Content -LiteralPath (Join-Path $devRoot 'README.md') -Encoding utf8
     Write-Output ('Current development executable: ' + $exe)

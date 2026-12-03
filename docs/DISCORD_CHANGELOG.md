@@ -1,24 +1,13 @@
-# 🛠️ NORYX | Uptime Tools — v0.1.1
+# 🛠️ NORYX | Uptime Tools — v0.1.2 preview
 
 ## ✨ New
-- Single Windows EXE and Linux x86-64 AppImage with desktop libraries included.
-- In-app update review with the new version and changes, confirmation, automatic replacement and restart.
-- Dedicated map sidebar for sandbox setup, with automatic EDD connections/upgrades and Tab / Shift+Tab between inputs.
+- Live Savegames search by name, map or scenario, with case-insensitive matching and multiple search terms.
 
-## 🎨 Improvements
-- Compact savegame-to-snapshot navigation, clearer titles, day/status badges and balances.
-- Larger Exo 2 text, consistent controls and System / Light / Dark appearance.
-- Clearer mod versions and status, Workshop images, colored pending changes and wrapped descriptions.
-- Smoother page fades, hover feedback and scrolling, with consistent sidebar/scrollbar spacing.
-- Larger progress dialogs with the full checklist, planned changes and live activity. Fast snapshot reads no longer flash the dialog.
-- Updated guide, screenshots, included license notices and internal improvements.
+## 🔧 Compatibility & improvements
+- Support for Uptime 0.1.88 saves while keeping older 0.1.87 saves readable.
+- Native sandbox maps, EDD start lines and upgrades are read from the updated game.
+- Save variants retain the native format, progress and existing mod registrations.
+- Internal cleanup keeps shared components and assets consistent.
 
-## 🔧 Fixes
-- Fixed collapsed savegame/snapshot text and a crash while scrolling.
-- Linux uses the system graphics stack with bundled library fallback, and an integrated folder chooser.
-- Improved window controls, header dragging and double-click maximization while preserving taskbar space.
-- Back to savegames clears the active selection and pending changes.
-- Fixed unreliable hover feedback, clipping and spacing; EDD choices follow capacity. Linux normal windows have rounded corners.
-
-## ⚠️ Compatibility
-Tested with Uptime 0.1.87 on Windows. The Linux build targets Ubuntu 24.04 / glibc 2.39+ with Vulkan; Ubuntu VM startup is confirmed; native Linux game integration is unverified. Existing-save changes support compatible hardware, with in-use packs protected and original saves preserved. Custom worlds/variants stay modded. MMR EDD (16×400G) remains unavailable because of an in-game issue.
+## ⚠️ Notes
+This is a local review candidate. Diagnosis boards are available in development builds only; RAM logs still require a separately verified game build. Existing-save changes support compatible hardware, with in-use packs protected and originals preserved. Native Linux game integration remains unverified. MMR 16×400G remains unavailable.

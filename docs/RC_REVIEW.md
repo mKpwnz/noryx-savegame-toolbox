@@ -1,28 +1,12 @@
-# Uptime Tools 0.1.1 — release review
+# v0.1.2 local review
 
-This candidate is prepared for hands-on review. It does not publish a release or change the public version. Uptime Tools retains version 0.1.1; Component Lab remains an independent 0.1.0 workbench.
+Open dev/noryx-uptime-tools.exe from the canonical NORYXUptimeTools checkout. Linux development builds are under dev/linux; Component Lab remains separate under dev/component-lab. No signing, push or release publication before the user reviews this combined change.
 
-## Where to run it
+- In Mod manager, the Savegames header is followed by a live search input, then the list. Search name, map or scenario with mixed case/multiple terms; clear to restore all entries.
+- Selecting and leaving a savegame retains the existing no-mutation behavior. Filtering alone must not select or edit a snapshot.
+- Local navigation includes Diagnostics before Settings. Settings remains the last normal menu entry.
+- Public dist binaries report preview_tools=false. Local dev binaries report true.
+- Diagnostics memory support remains exact-build gated to the known 0.1.87 profile. Do not treat 0.1.88 as supported RAM telemetry merely because its normal save/sandbox workflows pass.
+- Shared Exo 2 controls and the independent Lab consume one toolkit implementation. There is no embedded Components demo or duplicate root asset tree.
 
-The current candidate is pinned under `target/rc/0.1.1-final`; fixed development paths are `dev/noryx-uptime-tools.exe` and `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. Older RC snapshots remain historical. Close an already running instance before opening the candidate. The candidate manifest records hashes so these files can be compared with the checked build.
-
-## Uptime Tools
-
-- Settings > General has Appearance and Workshop previews, with no typeface selector.
-- Exo 2 is fixed. An old System UI font preference is ignored without resetting appearance or preview preferences.
-- Workshop previews has a subtle 1 px outline matching text inputs. Check both thumb positions, hover and Light/Dark appearance.
-- Savegames/Snapshots retain the compact 320 px sidebar, readable titles and day/status layout.
-
-## Component Lab
-
-- Each of 21 components has its own page, description and supported states. The sidebar is flat and uses compact rows without subtitles.
-- Buttons, actions, inputs, selects, switches, badges, navigation, sidebar variants, savegames, snapshots, mod cards, tiles, islands, settings rows, scrollbars, spinner, branding and window controls are separate routes.
-- Hover state samples use the actual shared renderer. Live input, button, select, switch, selection and scrollbar examples remain interactive.
-- Top navigation has neutral surfaces/text; only the active icon uses the Lime accent. It is the same navigation factory as Uptime Tools.
-- Typeface comparison in Lab settings affects this workbench only; it cannot change Uptime Tools.
-
-## Validation and limits
-
-Workspace checks cover both consumers and the library, including the actual text-wrap regression, switch border geometry, input editing/selection, neutral navigation, component route uniqueness/rendering and obsolete font preferences. Native Windows audits use explicitly authorized synthetic app instances without global input or desktop locking. They do not load or edit user worlds. Linux builds and in-memory UI tests are checked separately; no native Linux desktop or macOS build certification is claimed.
-
-The user approved Windows behavior and confirmed Linux VM startup. Native Linux game integration remains unverified. Keep the GitHub v0.1.1 release as an unpublished draft until the user presses Publish.
+Full local Windows/Linux builds and synthetic native checks are summarized in VALIDATION.md. No real player saves or installed mods are inputs to tests. New GUI operation/capture requires fresh, specific permission; the v0.1.1 screenshot consent does not extend to this change.

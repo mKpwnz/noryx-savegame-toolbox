@@ -3,15 +3,15 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")"
 project_root="$PWD"
 export PATH="$HOME/.cargo/bin:$PATH"
-export CARGO_TARGET_DIR="${NORYX_LINUX_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/noryx-uptime-tools-target}"
+export CARGO_TARGET_DIR="$project_root/target/cargo-linux"
 mkdir -p target/linux dist
 cargo fmt --all --check
 cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu > target/linux/metadata.json
 cargo run --manifest-path tools/notices/Cargo.toml --locked -- "$project_root" x86_64-unknown-linux-gnu "$project_root/target/linux/THIRD_PARTY_NOTICES.txt"
 export NORYX_NOTICES_FILE="$project_root/target/linux/THIRD_PARTY_NOTICES.txt"
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo build --release --locked
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+cargo test --workspace --all-features --locked
+cargo build -p noryx-uptime-tools --release --no-default-features --locked
 cargo build -p noryx-component-lab --release --locked
 binary="$CARGO_TARGET_DIR/release/noryx-uptime-tools"
 "$binary" --verify-assets > target/linux/asset-verification.json
@@ -28,10 +28,19 @@ verify_delivery() (
     }
 )
 verify_delivery "$destination"
+cp target/linux/appimage-verification.json target/linux/public-appimage-verification.json
+grep -q '"preview_tools": false' target/linux/public-appimage-verification.json
 install -m 755 "$binary" target/linux/release/noryx-uptime-tools-linux-x64
 install -m 755 "$destination/noryx-uptime-tools-linux-x64.AppImage" target/linux/release/noryx-uptime-tools-linux-x64.AppImage
 install -m 755 "$CARGO_TARGET_DIR/release/noryx-component-lab" target/linux/release/noryx-component-lab
-bash build-support/dev-output.sh "$destination/noryx-uptime-tools-linux-x64.AppImage" "$CARGO_TARGET_DIR/release/noryx-component-lab" "$version"
+cargo build -p noryx-uptime-tools --release --features diagnostics --locked
+mkdir -p target/linux/development
+install -m 755 "$binary" target/linux/development/noryx-uptime-tools-linux-x64
+development_image="$project_root/target/linux/development/noryx-uptime-tools-linux-x64.AppImage"
+bash packaging/linux/build-appimage.sh "$binary" "$development_image"
+cp target/linux/appimage-verification.json target/linux/development-asset-verification.json
+grep -q '"preview_tools": true' target/linux/development-asset-verification.json
+bash build-support/dev-output.sh "$development_image" "$CARGO_TARGET_DIR/release/noryx-component-lab" "$version"
 sha256sum "$destination/noryx-uptime-tools-linux-x64.AppImage" > target/linux/SHA256SUMS.txt
 printf 'Built Linux AppImage: %s/%s/noryx-uptime-tools-linux-x64.AppImage\n' "$project_root" "$destination"
 mkdir -p target/update-test

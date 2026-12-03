@@ -8,6 +8,7 @@ Make your Uptime worlds your own. Add hardware mods to an existing run, remove u
 
 Uptime Tools finds your game, installed mods and savegames automatically. Choose a savegame, then a snapshot, to see which mods are installed and which are already in that save.
 
+- Find savegames instantly by name, map or scenario.
 - Add compatible hardware packs to an existing run.
 - Remove hardware packs that are no longer used.
 - Review your changes before saving a separate variant.
@@ -46,7 +47,7 @@ When a newer version is available, a subtle blue **Review update** action appear
 
 ## Compatibility and important notes
 
-- **Windows 64-bit:** requires DirectX and installed Uptime. Game integration tested with **Uptime 0.1.87**.
+- **Windows 64-bit:** requires DirectX and installed Uptime. Game integration checked with **Uptime 0.1.88**, including saves from 0.1.87.
 - **Linux x86-64:** AppImage built on Ubuntu 24.04 with desktop libraries included; requires glibc 2.39+, Vulkan and X11 or Wayland. Requires a native Linux Uptime installation and its matching SDK tools. App startup was confirmed in an Ubuntu VM. Linux game integration has not yet been checked on a native game installation; [platform details](docs/PLATFORMS.md).
 - Existing saves support compatible **hardware** changes. A bundled scenario in an AI or Game Hosting pack does not replace your current scenario or add its customer types.
 - Packs with equipment still in use cannot be removed. Remove that equipment in Uptime and save first. Dependencies and required scenario packs are protected.
@@ -64,3 +65,5 @@ NORYX | Uptime Tools is a community-created, third-party project. It is not crea
 [MIT license](LICENSE). Third-party notices are included in the app and can be exported from **Settings → About**.
 
 [Development and command-line usage](docs/DEVELOPMENT.md) · [Validation details](docs/VALIDATION.md) · [Discord post and screenshots](docs/SCREENSHOTS.md)
+
+Screenshots currently show v0.1.1; v0.1.2 adds live savegame search. [Workspace and contributor layout](docs/WORKSPACE.md).

@@ -25,7 +25,7 @@ pub fn build_desktop(product: &str, filename: &str, assets: &std::path::Path, ac
             fs::read_to_string(assets.parent().ok_or("Asset parent")?.join("LICENSE"))?
         )
     };
-    println!("cargo:rerun-if-changed=assets/MAP_ICONS_LICENSE.txt");
+    println!("cargo:rerun-if-changed={}", assets.join("MAP_ICONS_LICENSE.txt").display());
     let notices = format!(
         "{notices}\nMap icons: Hugeicons core free icons, via Uptime Wiki.\n{}",
         fs::read_to_string(assets.join("MAP_ICONS_LICENSE.txt"))?

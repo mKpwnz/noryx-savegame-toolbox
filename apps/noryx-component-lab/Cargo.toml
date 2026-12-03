@@ -1,8 +1,8 @@
 [package]
 name = "noryx-component-lab"
-version = "0.1.0"
-edition = "2024"
-license = "MIT"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
 description = "Interactive demo and style workbench for the shared NORYX UI library"
 [dependencies]
 noryx-ui = { path = "../../crates/noryx-ui" }

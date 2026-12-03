@@ -1,6 +1,6 @@
 # Read-only diagnostics implementation
 
-**Internal preview:** hidden in the default public v0.1.0 interface. Only opt-in `preview-tools` builds expose this page. See PREVIEW_TOOLS.md.
+**Internal preview:** enabled in the local development client; hidden in public downloads. The `diagnostics` feature controls visibility. See PREVIEW_TOOLS.md.
 
 ## Sources and identity
 

@@ -1,4 +1,4 @@
-param([switch]$SkipChecks)
+param([switch]$SkipChecks, [switch]$PublicOnly)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 function Preserve-LockedExecutable([string]$RelativePath) {
@@ -81,13 +81,13 @@ try {
     if (-not $SkipChecks) {
         & cargo fmt --all --check
         if ($LASTEXITCODE -ne 0) { throw 'Formatting failed.' }
-        & cargo clippy --workspace --all-targets --locked -- -D warnings
+        & cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy failed.' }
-        & cargo test --workspace --locked
+        & cargo test --workspace --all-features --locked
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
     }
     Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
-    & cargo build --release --locked
+    & cargo build -p noryx-uptime-tools --release --no-default-features --locked
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
     Preserve-LockedExecutable 'target/release/noryx-component-lab.exe'
     & cargo build -p noryx-component-lab --release --locked
@@ -115,8 +115,18 @@ try {
     }
     $binaryHash = (Get-FileHash -LiteralPath (Join-Path $destination 'noryx-uptime-tools.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     @{version=$package.version; sha256=$binaryHash; asset='noryx-uptime-tools.exe'; standalone=$true; embedded_notices=$true} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'target/release-delivery.json') -Encoding utf8
-    Preserve-LockedExecutable 'target/release/noryx-savegame-toolbox.exe'
-    Copy-Item -LiteralPath 'target/release/noryx-uptime-tools.exe' -Destination 'target/release/noryx-savegame-toolbox.exe' -Force
+    if (-not $PublicOnly) {
+        Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
+        & cargo build -p noryx-uptime-tools --release --features diagnostics --locked
+        if ($LASTEXITCODE -ne 0) { throw 'Local diagnostics build failed.' }
+        $devOutput = Join-Path $PSScriptRoot 'target/asset-verification.development.json'
+        $devError = Join-Path $PSScriptRoot 'target/asset-verification.development.stderr'
+        $devProcess = Start-Process -FilePath (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe') -ArgumentList '--verify-assets' -WindowStyle Hidden -RedirectStandardOutput $devOutput -RedirectStandardError $devError -PassThru
+        if (-not $devProcess.WaitForExit(30000)) { $devProcess.Kill(); throw 'Development asset verification timed out.' }
+        if ($devProcess.ExitCode -ne 0) { throw 'Development asset verification failed.' }
+        $devAssets = Get-Content -LiteralPath $devOutput -Raw | ConvertFrom-Json
+        if (-not $devAssets.preview_tools -or $devAssets.version -ne $package.version) { throw 'Diagnostics must be enabled only in the local development output.' }
+    }
     Remove-ObsoleteBuilds
     $testDirectory = Join-Path $PSScriptRoot 'target/update-test'
     New-Item -ItemType Directory -Force $testDirectory | Out-Null
@@ -125,7 +135,7 @@ try {
     & rustc --edition 2024 -D warnings -O tools/update-test.rs -o (Join-Path $testDirectory 'noryx-uptime-tools-update-test.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher build failed.' }
     . (Join-Path $PSScriptRoot 'build-support/dev-output.ps1')
-    Export-DevBuild $package.version $PSScriptRoot
+    if (-not $PublicOnly) { Export-DevBuild $package.version $PSScriptRoot }
     Write-Output ('Cargo build executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
     Write-Output ('Built standalone release: ' + (Join-Path $destination 'noryx-uptime-tools.exe'))
 } finally {

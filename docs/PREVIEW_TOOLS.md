@@ -1,10 +1,8 @@
-# Internal preview tools
+# Local development diagnostics
 
-Diagnostics and Components are intentionally hidden from the default public v0.1.0 interface. Default builds contain only Mod manager, Settings and New sandbox navigation. The diagnostics polling task is not started in the public configuration.
+The fixed local dev executable enables **Diagnostics** using the `diagnostics` Cargo feature. Public dist/release builds keep it hidden and do not start its UI polling timer. The old `preview-tools` feature is a compatibility alias. Components are demonstrated exclusively by the independent Component Lab; the embedded Tools demo has been removed.
 
-Developers can build the opt-in `preview-tools` Cargo feature to expose these two pages. It is not enabled by build.ps1 or the public release package. These pages remain unfinished preview features with the limits in DIAGNOSTICS.md. Their implementation and historical synthetic evidence are preserved; they are not advertised as public launch functionality.
-
-The Components page exercises the same shared controls used by public pages. The Diagnostics page is described below for internal builds only.
+The Windows diagnosis boards remain read-only and experimental. Uptime 0.1.88 support for normal save/sandbox operations does not imply RAM-layout support: the memory reader retains its exact 0.1.87 hash gate. An updated runner remains unavailable for RAM logs unless separately verified; REST, log-file and saved-state adapters remain distinct sources. No profile hash is relaxed or silently replaced.
 
 ## Live Save Diagnostics (internal preview)
 
@@ -16,7 +14,7 @@ Open **Diagnostics** → **Find game sessions**, then **Connect** beside the int
 - **Mods:** installed metadata and manifest hash, activation-file selection, selected-save registration and historical runtime log observation are shown separately. A log observation does not prove a script is still running; content mods need no script logs.
 - **Save diagnostics:** select a snapshot in Mod manager, then analyze its saved state here. The world is never opened in the game. Missing fields are unavailable, not zero or healthy.
 
-**RAM support is experimental and limited to the exact Uptime 0.1.87 runner SHA-256 profile** documented in [DIAGNOSTICS.md](docs/DIAGNOSTICS.md). A ring must advance naturally before ownership is confirmed. A silent or static ring remains **Waiting for new logs**; unsupported builds leave REST/file sources available. No developer log page or extra IPC client is needed. This has been tested with owned synthetic native children, not attached to a player's ordinary game session.
+**RAM support is experimental and limited to the exact Uptime 0.1.87 runner SHA-256 profile** documented in [DIAGNOSTICS.md](DIAGNOSTICS.md). A ring must advance naturally before ownership is confirmed. A silent or static ring remains **Waiting for new logs**; unsupported builds leave REST/file sources available. No developer log page or extra IPC client is needed. This has been tested with owned synthetic native children, not attached to a player's ordinary game session.
 
 The REST port and shared logfile are not automatically proven to belong to the selected PID or snapshot. The UI labels that uncertainty explicitly. A backwards REST simulation clock is a possible session change, not proof of a match to the selected save.
 

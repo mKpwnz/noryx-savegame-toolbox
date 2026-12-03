@@ -1,6 +1,6 @@
 # Shared NORYX UI and Component Lab
 
-`crates/noryx-ui` is a real Cargo library, independently consumed by the player app and `apps/noryx-component-lab`. The demo does not include, import or depend on Uptime Tools' discovery, native SDK, save, migration or updater modules. Blue/Lime are parameters of the same Theme implementation, not separate themes or duplicated widget styles.
+`crates/noryx-ui` is a real Cargo library, independently consumed by `apps/noryx-uptime-tools` and `apps/noryx-component-lab`. The demo does not include, import or depend on Uptime Tools' discovery, native SDK, save, migration or updater modules. Blue/Lime are parameters of the same Theme implementation, not separate themes or duplicated widget styles.
 
 Actual component implementations were relocated out of Uptime Tools: theme/tokens, text input, buttons/actions, entry/mod cards, select triggers/options, switch, settings rows, islands, branding/caption controls, hover/crossfade, smooth scrolling/dragging, header gestures and native window bounds. Uptime Tools keeps only domain-data formatting and controller callbacks. Assets and Exo 2 are bundled in the shared crate. Both consumers register the same font and SVG providers.
 
@@ -29,3 +29,7 @@ Both apps use the shared fixed 320 px sidebar token, with the integrated header 
 Component Lab has 21 separate component pages, each with a description, supported visual states and live examples where applicable. Its sidebar uses compact 36 px rows with no secondary labels. Shared navigation_item renders both top menus with neutral surfaces/text and only an accent-colored active icon. Hover galleries use Control::preview_hover on the actual production renderer; caption samples use the same caption state factory. Input examples and real editable inputs share input_frame/input_contents. Switch borders are 1 px, matching the input token; geometry tests retain the 20 px thumb inside the 44x26 px track. Uptime Tools removes/ignores legacy typography preferences and always creates an Exo 2 theme.
 
 This batch is local v0.1.1 RC1 for user review, retaining application version 0.1.1. Do not publish, sign or push before hands-on approval. A pinned candidate copy is prepared under target/rc separately from the mutable target/release developer files.
+
+## v0.1.2 workspace separation
+
+The root is now a virtual workspace. Tools-specific presentation lives in apps/noryx-uptime-tools/src/presentation; generic input/motion modules are imported directly from noryx-ui. The embedded Components demo and duplicate root asset tree are removed. Live search uses the shared TextInput with theme-aware placeholder text. Current packages inherit the workspace version; see WORKSPACE.md. Historical RC1 notes above retain their original scope.

@@ -8,3 +8,5 @@
 *.tmp
 /dev/
 /test/
+/review/
+/archive/
