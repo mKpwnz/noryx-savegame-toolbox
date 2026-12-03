@@ -11,3 +11,7 @@ Dynamic native maps and EDD profiles, title, starting cash and seed. EDD selecti
 ## Possible extensions
 
 Additional initial sandbox settings such as starting reputation, optional equipment or further difficulty controls are not currently exposed. They require native compatibility checks before implementation. Existing player worlds will remain outside the creator's scope.
+
+## Planned — Linux build
+
+Provide a native Linux build. Validate GPUI window integration, Steam/Uptime discovery, SDK runner compatibility, packaging and updates on Linux before claiming support. Windows remains the currently supported platform.

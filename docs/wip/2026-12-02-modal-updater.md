@@ -1,7 +1,7 @@
-# Paused WIP — 2 December 2026
+# Local v0.1.1 implementation status
 
-The user paused for PC shutdown. This is unfinished 0.1.1 work: enlarged 1120x600 activity dialog, removed/rejected MMR EDD, provisional GitHub updater/header badge, embedded license notices and single-EXE packaging.
+Completed locally on 3 December 2026: enlarged activity dialogs, MMR EDD exclusion, GitHub update check and verified replacement/restart, embedded license notices and single-EXE packaging. Linux build added to the roadmap.
 
-Strict Clippy/unit tests passed, but the optimized full build was interrupted before completion. Actual updater replacement/restart, native safe-EDD regression, isolated fixtures and screenshots remain pending. No Computer Use was performed. Last verified executable is still 0.1.0.
+The complete build, 45 tests, synthetic save regression, three native safe-EDD sandboxes and owned-process updater replacement/restart passed. Four actual isolated app screenshots are in docs/screenshots. See docs/VALIDATION.md for evidence and precise limits, including pending verification against a future public update release.
 
-Detailed private continuation instructions are in the workspace review folder toolbox-modal-updater-media-2026-12-02/HANDOFF.md. Resume only when requested. Preserve published v0.1.0, user data and OLDref. Renew concrete UI consent after the interruption. Do not publish automatically.
+No release has been published for this change. Preserve published v0.1.0, player data and the untracked developer reference directory. The private evidence remains in the workspace review folder toolbox-modal-updater-media-2026-12-02.

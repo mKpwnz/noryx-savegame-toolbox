@@ -1,4 +1,4 @@
-# 🛠️ NORYX | Uptime Tools — v0.1.0
+# 🛠️ NORYX | Uptime Tools — v0.1.1
 
 ## 📌 Overview
 **What does this project do?**
@@ -18,7 +18,7 @@ Players adding hardware mods to an existing run or creating a custom sandbox.
 **Platform:** Windows x64
 
 ## 🚀 Usage
-1. Extract the release ZIP and run `noryx-uptime-tools.exe`.
+1. Download and run `noryx-uptime-tools.exe`.
 2. Select a snapshot, add hardware packs or remove unused packs, then review and create a new variant.
 3. Or open **New sandbox**, choose map, cash and EDD, then create your world.
 

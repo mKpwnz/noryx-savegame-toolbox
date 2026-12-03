@@ -1,6 +1,6 @@
 # NORYX | Uptime Tools
 
-**v0.1.0 · Windows x64 · First public release**
+**v0.1.1 · Windows x64**
 
 A standalone Rust + GPUI desktop app for creating custom sandboxes and managing hardware mods in a **copy** of an existing [Uptime](https://store.steampowered.com/app/4813880/) save.
 
@@ -8,7 +8,7 @@ No new run required. Add hardware packs or remove unused hardware packs in a new
 
 ## Use
 
-Download the Windows portable package from [GitHub Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases), extract it and run the EXE. The release checksum file covers the ZIP and executable. Keep the included license notices with the portable application.
+Download `noryx-uptime-tools.exe` from [GitHub Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases) and run it from a writable folder. No extraction or installation is required. License notices are embedded and can be exported from **Settings → About**.
 
 1. Run `noryx-uptime-tools.exe`. No Rust, Python or Godot installation is required.
 2. The app automatically reads Uptime's save library. Select an Uptime thread in **Savegames**, then its saved snapshot in the adjacent **Snapshots** column. The mod workspace appears after both selections. Each snapshot shows its saved title, scenario, location and balance.
@@ -61,7 +61,7 @@ Save rows display Uptime's saved **note/title** (or `Day N`), scenario, location
 
 Open **New sandbox** in the top menu. Maps, native EDD profiles and line options are read from your installed game's SDK runner. Choose a map and EDD, enter a title, starting cash and seed, then select **Create sandbox**. Selecting an EDD automatically fills its native start line and the faster lines its WAN ports support.
 
-The creator starts an isolated native sandbox at time zero. It contains no customers, servers, switches or workloads; fixed map infrastructure and the EDD remain. The EDD profile includes its actual ports, power connection and progression binding, so it survives native reload. Native profiles include Residential ONT, Business ONT, Aggregation EDD, Metro EDD, Carrier EDD and MMR EDD; their actual data is read at runtime. The Metro profile starts at 25 Gb/s, supports 100/200 Gb/s upgrades and rejects 400 Gb/s natively.
+The creator starts an isolated native sandbox at time zero. It contains no customers, servers, switches or workloads; fixed map infrastructure and the EDD remain. The EDD profile includes its actual ports, power connection and progression binding, so it survives native reload. Native profiles include Residential ONT, Business ONT, Aggregation EDD, Metro EDD and Carrier EDD; their actual data is read at runtime. The Metro profile starts at 25 Gb/s, supports 100/200 Gb/s upgrades and rejects 400 Gb/s natively.
 
 Every world is loaded and saved again by the native runner before a new `noryx-sandbox-<UUID>.save` and matching metadata are written directly to Uptime's save directory. A creation receipt and the previous run-index backup accompany it. Its new run name is registered without replacing existing entries. Existing world files are never used as creator inputs. Custom worlds remain marked as modded. Starting cash is limited to 0–1,000,000,000 USD.
 
@@ -77,9 +77,9 @@ Install the stable Rust toolchain, Visual Studio C++ Build Tools and the Windows
 ./build.ps1
 ```
 
-This runs formatting, strict Clippy, tests, a complete optimized build and portable packaging. The fixed local test executable is `target/release/noryx-uptime-tools.exe`; each successful release build refreshes it. Start that EXE directly without extracting a ZIP. Versioned portable packages remain under `dist/`. No installation or publishing happens during a build.
+This runs formatting, strict Clippy, tests, a complete optimized build and portable packaging. The fixed local test executable is `target/release/noryx-uptime-tools.exe`; each successful release build refreshes it. Start that EXE directly without extracting a ZIP. Versioned standalone EXE deliveries remain under `dist/`. No installation or publishing happens during a build.
 
-The source is MIT licensed, except the adapted GPUI text-input component, which retains Apache-2.0 licensing. GPUI is Apache-2.0 licensed; third-party license notices accompany portable packages.
+The source is MIT licensed, except the adapted GPUI text-input component, which retains Apache-2.0 licensing. GPUI is Apache-2.0 licensed; third-party license notices are embedded in the executable.
 
 ## CLI
 
@@ -104,7 +104,7 @@ This is an independent community utility, not an official Uptime product.
 
 The previous fixed path `target/release/noryx-savegame-toolbox.exe` remains a byte-identical compatibility alias, refreshed by the build. The local project directory remains stable.
 
-Native EDD discovery includes Carrier EDD and **MMR EDD (16×400G QSFP-DD, 2U)**. MMR requires a full-depth map rack (Data Center or Campus in Uptime 0.1.87). Choosing it automatically uses its native Metro Ethernet start line and compatible 100/200/400G upgrades. All device/port specifications are read from native SDK-generated templates; discovery packages stay in a private cache and are never installed or added as final sandbox dependencies.
+MMR EDD (16×400G) is temporarily unavailable because of an in-game issue. Choose one of the other native EDD profiles.
 
 
 ## Interface
@@ -112,3 +112,11 @@ Native EDD discovery includes Carrier EDD and **MMR EDD (16×400G QSFP-DD, 2U)**
 Savegames and snapshots have separate, resizable columns. Snapshot badges show the save type and modded status; unsupported or unreadable status stays unknown. The mod workspace shows installed packs, current registrations and planned additions/removals with distinct action colors.
 
 Choose System, Light or Dark appearance in Settings. You can drag the header to move the window, use its minimize/maximize/close buttons and scroll overflowing lists with visible scrollbars. Progress dialogs show the planned steps and current activity during reading, review and saving.
+
+## App updates
+
+The app checks this project's stable GitHub releases at startup and periodically while running. When a newer version is available, a blue **Download update** button appears beside the logo; you can also check in **Settings → About**. Click it to download the standalone EXE, verify its GitHub SHA-256 checksum, replace the current executable and restart. A verified copy of the previous executable is kept locally for recovery. Update checks and failures do not modify saves. Internet access and a writable executable folder are required; downloading and replacing the EXE manually remains available.
+
+Linux support is planned; see the [roadmap](docs/ROADMAP.md).
+
+[Application screenshots](docs/SCREENSHOTS.md)
