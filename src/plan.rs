@@ -581,7 +581,10 @@ mod tests {
     #[test]
     fn automatic_variants_stay_beside_source_and_skip_existing_names() {
         let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("target/test-fixtures")
+            .join("target")
+            .canonicalize()
+            .unwrap()
+            .join("test-fixtures")
             .join(format!(
                 "auto-{}",
                 std::time::SystemTime::now()

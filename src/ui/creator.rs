@@ -176,20 +176,25 @@ impl Manager {
 
     fn creator_maps(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut maps = div().id("sandbox-maps-scroll").overflow_y_scroll().p_2();
+        let mut maps = div()
+            .id("sandbox-maps-scroll")
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_2();
         if let Some(options) = &self.creator.options {
             for (index, site) in options.sites.iter().enumerate().take(32) {
                 let id = site.id.clone();
                 let edd = site.default_edd.clone();
                 maps = maps.child(
-                    ui.choice(
-                        format!("sandbox-map-{index}"),
+                    ui.sidebar_item(
+                        SharedString::from(format!("sandbox-map-{index}")),
                         site.name.clone(),
                         format!("Default: {}", site.default_edd),
+                        map_icon(&site.id),
                         self.creator.site == site.id,
                     )
                     .w_full()
-                    .mb_2()
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.is_busy() {
                             this.creator.site = id.clone();
@@ -233,6 +238,7 @@ impl Manager {
             )
             .child(
                 self.scroller(scrollbars::Area::Maps, maps, cx)
+                    .p_2()
                     .rounded(px(8.))
                     .bg(ui.rgb(BG)),
             )
@@ -466,5 +472,15 @@ impl Ui {
                     .mt_2()
                     .text_size(px(10.)),
             )
+    }
+}
+
+fn map_icon(id: &str) -> &'static str {
+    match id {
+        "garage" => "map-garage.svg",
+        "basement" => "map-basement.svg",
+        "datacenter" | "data_center" | "colocation" => "map-colocation.svg",
+        "campus" => "map-campus.svg",
+        _ => "mods.svg",
     }
 }

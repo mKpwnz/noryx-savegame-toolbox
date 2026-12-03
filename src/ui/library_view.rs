@@ -79,14 +79,16 @@ impl Manager {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .p_2();
+            .flex()
+            .flex_col()
+            .gap_2();
         for group in &groups {
             let id = group.id.clone();
             let selected = self.selected_run.as_ref() == Some(&id);
             list = list.child(
                 ui.selection(SharedString::from(format!("group-{id}")), selected)
                     .p_3()
-                    .mb_2()
+                    .flex_shrink_0()
                     .child(
                         div()
                             .flex()
@@ -143,14 +145,16 @@ impl Manager {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .p_2();
+            .flex()
+            .flex_col()
+            .gap_2();
         for (index, entry) in &entries {
             let selected = self.selected_save.as_ref() == Some(&entry.path);
             let path = entry.path.clone();
             list = list.child(
                 ui.selection(SharedString::from(format!("snapshot-{index}")), selected)
                     .p_3()
-                    .mb_2()
+                    .flex_shrink_0()
                     .child(
                         div()
                             .flex()

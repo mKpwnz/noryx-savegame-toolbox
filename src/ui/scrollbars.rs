@@ -18,9 +18,16 @@ pub(super) enum Area {
     Diagnostics,
     Maps,
     ReleaseNotes,
+    SettingsNav,
 }
 
 impl Area {
+    fn sidebar(self) -> bool {
+        matches!(
+            self,
+            Self::Groups | Self::Snapshots | Self::Maps | Self::SettingsNav
+        )
+    }
     fn horizontal(self) -> bool {
         matches!(self, Self::Edds)
     }
@@ -40,6 +47,7 @@ impl Area {
             Self::Diagnostics => "diagnostics",
             Self::Maps => "sandbox-maps",
             Self::ReleaseNotes => "update-release-notes",
+            Self::SettingsNav => "settings-navigation",
         }
     }
 }
@@ -145,8 +153,8 @@ impl Manager {
                         )
                     } else {
                         Bounds::new(
-                            bounds.origin + point(px(3.), px(2.)),
-                            size(px(6.), px(length)),
+                            bounds.origin + point(px(2.), px(2.)),
+                            size(px(4.), px(length)),
                         )
                     };
                     let grip = if area.horizontal() {
@@ -184,7 +192,14 @@ impl Manager {
             .id(SharedString::from(format!("scrollbar-{}", area.name())))
             .flex_shrink_0()
             .when(area.horizontal(), |bar| bar.h(px(12.)).w_full())
-            .when(!area.horizontal(), |bar| bar.w(px(12.)).h_full())
+            .when(!area.horizontal(), |bar| {
+                let inset = if area.sidebar() { 8. } else { 0. };
+                bar.absolute()
+                    .right_0()
+                    .top(px(inset))
+                    .bottom(px(inset))
+                    .w(px(8.))
+            })
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, _, cx| {
@@ -193,6 +208,7 @@ impl Manager {
             )
             .child(paint);
         div()
+            .relative()
             .flex()
             .min_w_0()
             .min_h_0()

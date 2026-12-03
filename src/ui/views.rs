@@ -196,30 +196,6 @@ impl Manager {
             .flex()
             .items_center()
             .gap_2()
-            .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                if event.button != MouseButton::Left
-                    || !layout::header_drag_point(
-                        event.position,
-                        window.viewport_size().width / px(1.),
-                    )
-                {
-                    return;
-                }
-                this.header_dragged = false;
-                if event.click_count == 2 {
-                    this.header_press = None;
-                    this.header_dragged = true;
-                    if let Err(error) = crate::native_window::request_action(
-                        window,
-                        crate::native_window::Action::ToggleMaximize,
-                    ) {
-                        this.fail(error);
-                    }
-                    cx.stop_propagation();
-                } else {
-                    this.header_press = Some(event.position);
-                }
-            }))
             .child(self.header_brand(cx))
             .child(navigation)
             .child(div().flex_1().h_full())

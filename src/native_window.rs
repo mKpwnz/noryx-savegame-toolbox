@@ -176,6 +176,9 @@ pub fn request_action(window: &Window, action: Action) -> Result<()> {
     // SAFETY: this HWND belongs to the calling GPUI window. Post avoids synchronous event reentry.
     unsafe {
         let command = action_command(action, IsZoomed(hwnd) != 0);
+        if action == Action::ToggleMaximize {
+            let _ = windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture();
+        }
         ensure!(
             PostMessageW(hwnd, WM_SYSCOMMAND, command as usize, 0) != 0,
             "Cannot post native window action: {}",

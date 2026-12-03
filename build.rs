@@ -24,6 +24,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             fs::read_to_string("LICENSE")?
         )
     };
+    println!("cargo:rerun-if-changed=assets/MAP_ICONS_LICENSE.txt");
+    let notices = format!(
+        "{notices}\nMap icons: Hugeicons core free icons, via Uptime Wiki.\n{}",
+        fs::read_to_string("assets/MAP_ICONS_LICENSE.txt")?
+    );
     fs::write(output.join("licenses.txt"), notices)?;
 
     let svg = fs::read("assets/noryx-icon.svg")?;

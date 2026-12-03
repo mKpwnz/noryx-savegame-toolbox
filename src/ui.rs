@@ -45,6 +45,10 @@ impl AssetSource for Assets {
             "chevron-down.svg" => include_bytes!("../assets/chevron-down.svg"),
             "mods.svg" => include_bytes!("../assets/mods.svg"),
             "settings.svg" => include_bytes!("../assets/settings.svg"),
+            "map-colocation.svg" => include_bytes!("../assets/map-colocation.svg"),
+            "map-campus.svg" => include_bytes!("../assets/map-campus.svg"),
+            "map-garage.svg" => include_bytes!("../assets/map-garage.svg"),
+            "map-basement.svg" => include_bytes!("../assets/map-basement.svg"),
             "spinner.svg" => include_bytes!("../assets/spinner.svg"),
             _ => return Ok(None),
         };
@@ -66,6 +70,10 @@ impl AssetSource for Assets {
             "chevron-down.svg",
             "mods.svg",
             "settings.svg",
+            "map-colocation.svg",
+            "map-campus.svg",
+            "map-garage.svg",
+            "map-basement.svg",
             "spinner.svg",
         ]
         .into_iter()
@@ -134,7 +142,7 @@ struct Manager {
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 13],
+    scrolls: [scrollbars::ScrollState; 14],
     diagnostics: diagnostics_ui::State,
     scroll_drag: Option<scrollbars::Drag>,
     select: select::State,
@@ -620,6 +628,7 @@ impl Render for Manager {
             .track_focus(&self.focus)
             .on_mouse_move(cx.listener(Self::move_divider))
             .on_mouse_move(cx.listener(Self::move_scrollbar))
+            .capture_any_mouse_down(cx.listener(Self::press_header))
             .on_mouse_move(cx.listener(Self::move_header))
             .on_mouse_up(
                 MouseButton::Left,

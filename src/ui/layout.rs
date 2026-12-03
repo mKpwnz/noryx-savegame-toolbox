@@ -114,6 +114,32 @@ impl Manager {
 }
 
 impl Manager {
+    pub(super) fn press_header(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if event.button != MouseButton::Left
+            || !header_drag_point(event.position, window.viewport_size().width / px(1.))
+        {
+            return;
+        }
+        self.header_dragged = false;
+        if event.click_count > 0 && event.click_count.is_multiple_of(2) {
+            self.header_press = None;
+            self.header_dragged = true;
+            if let Err(error) = crate::native_window::request_action(
+                window,
+                crate::native_window::Action::ToggleMaximize,
+            ) {
+                self.fail(error);
+            }
+            cx.stop_propagation();
+        } else {
+            self.header_press = Some(event.position);
+        }
+    }
     pub(super) fn move_header(
         &mut self,
         event: &MouseMoveEvent,

@@ -182,3 +182,38 @@ impl Manager {
         controls
     }
 }
+
+impl Ui {
+    pub(super) fn sidebar_item(
+        &self,
+        id: impl Into<ElementId>,
+        title: impl Into<SharedString>,
+        description: impl Into<SharedString>,
+        icon: &'static str,
+        selected: bool,
+    ) -> Stateful<Div> {
+        self.selection(id, selected)
+            .p_3()
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .gap_3()
+            .child(
+                svg()
+                    .path(icon)
+                    .size(px(18.))
+                    .flex_shrink_0()
+                    .text_color(self.rgb(if selected { ACCENT_TEXT } else { MUTED })),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(
+                        self.label(title, if selected { ACCENT_TEXT } else { TEXT }, 13.)
+                            .font_weight(FontWeight::MEDIUM),
+                    )
+                    .child(self.meta(description).text_size(px(11.)).mt_1()),
+            )
+    }
+}

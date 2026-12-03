@@ -291,7 +291,10 @@ mod tests {
     #[test]
     fn hardware_bundles_with_optional_scenarios_are_allowed_but_global_content_is_not() {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("target/test-fixtures")
+            .join("target")
+            .canonicalize()
+            .unwrap()
+            .join("test-fixtures")
             .join(format!(
                 "pack-{}-{}",
                 std::process::id(),

@@ -1,5 +1,5 @@
-# v0.1.1 release preparation
+# Layout follow-up after PR3
 
-Full Windows/Linux builds passed49/40 tests and strict project Clippy. Current isolated Windows GUI review/save, Maps/EDD, Tab/Shift+Tab and separate-launcher confirmation/cancel/install/restart passed. All four cursor-free release screenshots are complete and embedded/listed in README/SCREENSHOTS.md. No player data changed. New development commits are GPG signed and GitHub verified.
+The v0.1.1 release remains an unpublished draft. This feature worktree contains root-level header capture, balanced overlay scrollbars/insets, shared Settings/Sandbox navigation with Wiki icons, compact Settings headers, and a separate native FigCraft design proposal. App Windows/Linux builds and49/40 tests passed; the design generator passes strict Clippy/full build and FigCraft native round-trip/export checks. No home/hub page was implemented in the app yet.
 
-The previous Windows CI Clippy issue is corrected. Windows/Linux GitHub CI passed for the source-equivalent implementation; subsequent changes contain only documentation and media. Linux GUI/native Linux game integration remains explicitly untested; macOS is prepared only. Prepare v0.1.1 as a draft release with only the Windows EXE and Linux executable; release publication remains a separate final action.
+User requested no more desktop-blocking Computer Use. Latest native window double-click/drag and sidebar geometry need manual review. Continue through files/CLI/headless tooling. Keep all commits signed and do not publish or merge this follow-up without the relevant instruction.

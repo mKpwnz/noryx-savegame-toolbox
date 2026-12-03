@@ -161,18 +161,11 @@ impl Manager {
     pub(super) fn settings_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let mut categories = div()
-            .w(px(self.savegames_width))
-            .h_full()
-            .flex_shrink_0()
-            .p_4()
-            .rounded(px(8.))
-            .bg(ui.rgb(BG))
-            .child(
-                ui.label("Settings", TEXT, 22.)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .mb_2(),
-            );
-        categories = categories.child(ui.meta("WORKSPACE PREFERENCES").mb_4().text_size(px(10.)));
+            .id("settings-nav-scroll")
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_2();
         for (index, section) in [
             Section::General,
             Section::Installation,
@@ -190,38 +183,19 @@ impl Manager {
                 Section::About => ("info.svg", "Version and credits"),
             };
             categories = categories.child(
-                ui.selection(SharedString::from(format!("settings-{index}")), selected)
-                    .p_3()
-                    .mb_2()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .child(
-                        svg()
-                            .path(icon)
-                            .size(px(18.))
-                            .text_color(ui.rgb(if selected { ACCENT_TEXT } else { MUTED })),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                ui.label(
-                                    section.name(),
-                                    if selected { ACCENT_TEXT } else { TEXT },
-                                    13.,
-                                )
-                                .font_weight(FontWeight::MEDIUM),
-                            )
-                            .child(ui.meta(description).text_size(px(11.)).mt_1()),
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if !this.is_busy() {
-                            this.settings_section = section;
-                            cx.notify();
-                        }
-                    })),
+                ui.sidebar_item(
+                    SharedString::from(format!("settings-{index}")),
+                    section.name(),
+                    description,
+                    icon,
+                    selected,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if !this.is_busy() {
+                        this.settings_section = section;
+                        cx.notify();
+                    }
+                })),
             );
         }
         let content = match self.settings_section {
@@ -236,7 +210,16 @@ impl Manager {
             .h_full()
             .flex()
             .gap_2()
-            .child(categories)
+            .child(
+                ui.column(self.savegames_width, "settings-navigation")
+                    .child(ui.section_title("Settings", 4, None))
+                    .child(
+                        self.scroller(scrollbars::Area::SettingsNav, categories, cx)
+                            .p_2()
+                            .rounded(px(8.))
+                            .bg(ui.rgb(BG)),
+                    ),
+            )
             .child(
                 self.scroller(
                     scrollbars::Area::Settings,
@@ -248,26 +231,16 @@ impl Manager {
                         .min_w_0()
                         .h_full()
                         .overflow_y_scroll()
-                        .px_8()
-                        .py_6()
+                        .px_6()
+                        .py_4()
                         .child(
                             div()
                                 .w_full()
                                 .max_w(px(980.))
                                 .child(
-                                    ui.meta(format!(
-                                        "SETTINGS / {}",
-                                        self.settings_section.name().to_uppercase()
-                                    ))
-                                    .text_size(px(10.)),
-                                )
-                                .child(
-                                    ui.heading(
-                                        self.settings_section.name(),
-                                        "Configure your local workspace",
-                                    )
-                                    .mt_3()
-                                    .mb_6(),
+                                    ui.label(self.settings_section.name(), TEXT, 20.)
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .mb_4(),
                                 )
                                 .child(content),
                         ),
