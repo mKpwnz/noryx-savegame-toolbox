@@ -649,8 +649,11 @@ impl Render for Manager {
     }
 }
 
+#[cfg(windows)]
+mod release_capture;
+
 pub fn run() -> Result<()> {
-    run_internal(None)
+    run_internal(None, None)
 }
 #[cfg(windows)]
 pub fn run_layout_check(folder: PathBuf) -> Result<()> {
@@ -658,9 +661,26 @@ pub fn run_layout_check(folder: PathBuf) -> Result<()> {
         folder.is_absolute() && folder.is_dir() && std::fs::read_dir(&folder)?.next().is_none(),
         "Layout audit needs an empty absolute output directory"
     );
-    run_internal(Some(folder))
+    run_internal(Some(folder), None)
 }
-fn run_internal(audit_folder: Option<PathBuf>) -> Result<()> {
+#[cfg(windows)]
+pub fn run_release_capture(assets: PathBuf, folder: PathBuf) -> Result<()> {
+    anyhow::ensure!(
+        folder.is_absolute() && folder.is_dir() && std::fs::read_dir(&folder)?.next().is_none(),
+        "Capture needs an empty absolute output directory"
+    );
+    run_internal(Some(folder), Some(assets))
+}
+fn run_internal(audit_folder: Option<PathBuf>, release_assets: Option<PathBuf>) -> Result<()> {
+    #[cfg(windows)]
+    let mut fixture = release_assets
+        .as_deref()
+        .map(release_capture::Fixture::load)
+        .transpose()?;
+    #[cfg(windows)]
+    let release_mode = fixture.is_some();
+    #[cfg(not(windows))]
+    let _ = release_assets;
     let startup_error = std::rc::Rc::new(std::cell::RefCell::new(None::<String>));
     let error = startup_error.clone();
     Application::new()
@@ -714,7 +734,13 @@ fn run_internal(audit_folder: Option<PathBuf>) -> Result<()> {
                 |window, cx| {
                     cx.new(|cx| {
                         #[cfg(windows)]
-                        let view = if audit_folder.is_some() {
+                        let view = if let Some(fixture) = fixture.take() {
+                            release_capture::manager(
+                                fixture,
+                                audit_folder.as_ref().expect("Capture directory"),
+                                cx,
+                            )
+                        } else if audit_folder.is_some() {
                             layout_check::manager(cx)
                         } else {
                             Manager::new(cx, window.appearance())
@@ -754,7 +780,19 @@ fn run_internal(audit_folder: Option<PathBuf>) -> Result<()> {
             }
             if let Some(folder) = audit_folder {
                 #[cfg(windows)]
-                layout_check::schedule(audit_handle.expect("Configured audit window"), folder, cx);
+                if release_mode {
+                    release_capture::schedule(
+                        audit_handle.expect("Configured capture window"),
+                        folder,
+                        cx,
+                    );
+                } else {
+                    layout_check::schedule(
+                        audit_handle.expect("Configured audit window"),
+                        folder,
+                        cx,
+                    );
+                }
                 #[cfg(not(windows))]
                 let _ = folder;
             } else {

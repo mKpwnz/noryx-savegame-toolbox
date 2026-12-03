@@ -6,13 +6,13 @@ NORYX | Uptime Tools uses Rust and GPUI 0.2.2. Windows x64 and Linux x86-64 bina
 
 Install stable Rust, Visual Studio C++ Build Tools and the Windows SDK, then run `./build.ps1`. It runs formatting, strict Clippy, tests, optimized compilation and icon/version/license checks, then creates a standalone EXE delivery under `dist/`. No installation or publishing happens during the build.
 
-The fixed development EXE is `target/release/noryx-uptime-tools.exe`. The old `noryx-savegame-toolbox.exe` path remains a byte-identical alias. Obsolete app builds are removed after successful builds; a locked running EXE is retained until it is closed. Cargo's current dependency caches remain in place.
+The fixed development entry is `dev/noryx-uptime-tools.exe` in the primary Git checkout, including when built from a linked worktree. Linux is `dev/linux/noryx-uptime-tools-linux-x64.AppImage`; Component Lab is separated under `dev/component-lab/`. Full builds refresh these files and per-platform version/hash manifests automatically. `dev/` is generated and excluded from Git. Cargo intermediates remain in `target/`. The old `noryx-savegame-toolbox.exe` path remains a byte-identical alias. Obsolete app builds are removed after successful builds; a locked running EXE is retained until it is closed. Cargo's current dependency caches remain in place.
 
 Default features hide Diagnostics and Components. `preview-tools` is an explicit developer-only opt-in. Work on a feature branch and use synthetic save directories for tests.
 
 ## Linux build
 
-Run `bash ./build.sh` on Ubuntu 24.04 after installing the dependencies listed in .github/workflows/build.yml. The script runs formatting, strict Clippy, tests, optimized compilation and embedded notices verification. The fixed Linux binary is `target/linux/release/noryx-uptime-tools-linux-x64`. CI uploads the single platform binary. Cargo compilation uses an XDG-cache target directory to avoid slow mounted-drive builds.
+Run `bash ./build.sh` on Ubuntu 24.04 after installing the dependencies listed in .github/workflows/build.yml. The script runs formatting, strict Clippy, tests, optimized compilation and embedded notices verification. The fixed Linux development download is `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. CI uploads only the Tools AppImage. Cargo compilation uses an XDG-cache target directory to avoid slow mounted-drive builds.
 
 GPUI 0.2.2 uses xattr 0.2.3, which requires a libc constant removed in newer releases. The Linux libc dependency is pinned to 0.2.186. Rust 1.100.1 additionally reports an upstream proc-macro-error2 2.0.1 future-compatibility warning; strict project Clippy still passes. Track upstream before changing the compiler/dependency pins.
 
@@ -69,3 +69,7 @@ The workspace builds and tests the UI library and Component Lab for development.
 Linux packaging is defined by packaging/linux/build-appimage.sh and tools.lock. The private namespace cleanroom test never opens a window. Linux update replacement targets the outer AppImage; the raw ELF remains developer-only under target/linux/release.
 
 The Linux AppRun library policy is host-first with bundled fallback. src/platform/launcher.rs restores LD_LIBRARY_PATH and removes bootstrap markers first in main, before application threads, preserving the caller environment for native SDK subprocesses. --verify-assets reports whether restoration succeeded. tools/linux-renderer-probe initializes the same Blade context as GPUI without a display connection/window; it is a separate development helper, never a public payload. The Linux folder chooser is an asynchronous, bounded directory browser with guarded stale completions and shared UI controls.
+
+## Isolated release screenshots
+
+On Windows, `--release-screenshots ABSOLUTE_DEMO_ASSETS EMPTY_OUTPUT_DIRECTORY` renders the actual client with synthetic save data and supplied demo-only cached Workshop images/options. It disables discovery/update timers and never invokes the native SDK. Capture uses only this process's own window, without activation or input injection. Set APPDATA/LOCALAPPDATA only on the child process to an isolated profile. Capture reports identify the version and generated files; the progress shot captures a real synthetic snapshot read. This development CLI is never a separate public payload.

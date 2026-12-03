@@ -31,6 +31,7 @@ verify_delivery "$destination"
 install -m 755 "$binary" target/linux/release/noryx-uptime-tools-linux-x64
 install -m 755 "$destination/noryx-uptime-tools-linux-x64.AppImage" target/linux/release/noryx-uptime-tools-linux-x64.AppImage
 install -m 755 "$CARGO_TARGET_DIR/release/noryx-component-lab" target/linux/release/noryx-component-lab
+bash build-support/dev-output.sh "$destination/noryx-uptime-tools-linux-x64.AppImage" "$CARGO_TARGET_DIR/release/noryx-component-lab" "$version"
 sha256sum "$destination/noryx-uptime-tools-linux-x64.AppImage" > target/linux/SHA256SUMS.txt
 printf 'Built Linux AppImage: %s/%s/noryx-uptime-tools-linux-x64.AppImage\n' "$project_root" "$destination"
 mkdir -p target/update-test

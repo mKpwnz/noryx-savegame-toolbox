@@ -1,10 +1,10 @@
-# Uptime Tools 0.1.1 RC1 — local review
+# Uptime Tools 0.1.1 — release review
 
 This candidate is prepared for hands-on review. It does not publish a release or change the public version. Uptime Tools retains version 0.1.1; Component Lab remains an independent 0.1.0 workbench.
 
 ## Where to run it
 
-The pinned candidate is under `target/rc/0.1.1-rc.1`; `target/release` continues to receive current developer builds. Close an already running instance before opening the candidate. The candidate manifest records hashes so these files can be compared with the checked build.
+The current candidate is pinned under `target/rc/0.1.1-final`; fixed development paths are `dev/noryx-uptime-tools.exe` and `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. Older RC snapshots remain historical. Close an already running instance before opening the candidate. The candidate manifest records hashes so these files can be compared with the checked build.
 
 ## Uptime Tools
 
@@ -25,4 +25,4 @@ The pinned candidate is under `target/rc/0.1.1-rc.1`; `target/release` continues
 
 Workspace checks cover both consumers and the library, including the actual text-wrap regression, switch border geometry, input editing/selection, neutral navigation, component route uniqueness/rendering and obsolete font preferences. Native Windows audits use explicitly authorized synthetic app instances without global input or desktop locking. They do not load or edit user worlds. Linux builds and in-memory UI tests are checked separately; no native Linux desktop or macOS build certification is claimed.
 
-Review changes locally first. Signing, committing, pushing and release publication remain deferred until the user finishes reviewing the combined candidate.
+The user approved Windows behavior and confirmed Linux VM startup. Native Linux game integration remains unverified. Keep the GitHub v0.1.1 release as an unpublished draft until the user presses Publish.

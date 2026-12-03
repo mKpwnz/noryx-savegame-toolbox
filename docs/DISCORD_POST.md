@@ -15,10 +15,10 @@ Players customizing a run or starting a sandbox.
 ## 🎮 Compatibility
 **Supported Game Branch:** Early Access — public branch
 **Supported Game Version:** Tested with Uptime 0.1.87
-**Platforms:** Windows x64 / Linux x86-64 (VM test pending).
+**Platforms:** Windows x64 / Linux x86-64 (Ubuntu VM startup tested).
 
 ## 🚀 Usage
-1. Download the Windows EXE or Linux AppImage and run it.
+1. Download and run the Windows EXE or Linux AppImage. On Linux, enable **Executable as Program** in file properties once.
 2. Select a savegame and snapshot, choose mod changes, then review and create a separate variant.
 3. Or open **New sandbox** and choose your map and settings.
 

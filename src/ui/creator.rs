@@ -25,6 +25,18 @@ impl Creator {
             seed: cx.new(|cx| TextInput::new(cx, "42")),
         }
     }
+    #[cfg(windows)]
+    pub(super) fn release_demo(&mut self, options: sandbox::Options) {
+        self.site = "small_campus".into();
+        self.edd = "Metro EDD".into();
+        self.options = Some(options);
+    }
+    #[cfg(windows)]
+    pub(super) fn release_demo_version(&self) -> &str {
+        self.options
+            .as_ref()
+            .map_or("unknown", |options| options.game_version.as_str())
+    }
     pub(super) fn is_loaded(&self) -> bool {
         self.options.is_some()
     }

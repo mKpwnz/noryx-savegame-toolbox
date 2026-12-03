@@ -36,7 +36,7 @@ Or open **New sandbox** to create a fresh world. There is no need to choose save
 
 Reviewing and saving show the full checklist, the changes you selected and the current activity. Added packs are green; packs selected for removal are red.
 
-![Reviewing planned changes with live progress](docs/screenshots/02-review-progress.png)
+![Reading a snapshot with the complete progress checklist](docs/screenshots/02-snapshot-progress.png)
 
 Choose **System**, **Light** or **Dark** appearance in Settings. Choose a savegame to open its snapshots in the same sidebar. Use **Back to savegames** to return and clear the current selection and planned changes. In the sandbox form, use **Tab** and **Shift+Tab** to move between inputs.
 
@@ -47,7 +47,7 @@ When a newer version is available, a subtle blue **Review update** action appear
 ## Compatibility and important notes
 
 - **Windows 64-bit:** requires DirectX and installed Uptime. Game integration tested with **Uptime 0.1.87**.
-- **Linux x86-64:** AppImage built on Ubuntu 24.04 with desktop libraries included; requires glibc 2.39+, Vulkan and X11 or Wayland. Requires a native Linux Uptime installation and its matching SDK tools. Linux game integration has not yet been checked on a native game installation; [platform details](docs/PLATFORMS.md).
+- **Linux x86-64:** AppImage built on Ubuntu 24.04 with desktop libraries included; requires glibc 2.39+, Vulkan and X11 or Wayland. Requires a native Linux Uptime installation and its matching SDK tools. App startup was confirmed in an Ubuntu VM. Linux game integration has not yet been checked on a native game installation; [platform details](docs/PLATFORMS.md).
 - Existing saves support compatible **hardware** changes. A bundled scenario in an AI or Game Hosting pack does not replace your current scenario or add its customer types.
 - Packs with equipment still in use cannot be removed. Remove that equipment in Uptime and save first. Dependencies and required scenario packs are protected.
 - New variants and custom sandboxes are marked as modded, which can affect achievements or leaderboards.

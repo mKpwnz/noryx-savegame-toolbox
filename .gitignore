@@ -6,3 +6,5 @@
 *.migration.json
 *.meta.json
 *.tmp
+/dev/
+/test/

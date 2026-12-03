@@ -3,7 +3,7 @@
 | Platform | v0.1.1 status |
 | --- | --- |
 | Windows x64 | App build and isolated Uptime 0.1.87 workflows tested. |
-| Linux x86-64 | Single-file AppImage built on Ubuntu 24.04 with bundled desktop libraries; workspace tests and isolated minimal-system startup passed. Requires X11 or Wayland and Vulkan. Linux GUI and native game/SDK integration are not yet tested. |
+| Linux x86-64 | Single-file AppImage built on Ubuntu 24.04 with bundled desktop libraries; workspace tests and isolated minimal-system startup passed. Requires X11 or Wayland and Vulkan. AppImage startup was confirmed by the user in an Ubuntu VM. Native Linux game/SDK integration remains unverified. |
 | macOS | Platform-layer preparation only. No macOS download or compatibility claim. |
 
 Use the native game and matching SDK tools for the same operating system as the app. A Windows Uptime installation does not supply the Linux runner/validator.
@@ -14,8 +14,8 @@ The Linux binary is built against Ubuntu 24.04 system libraries. The AppImage in
 
 Windows, Linux and macOS have separate definitions for save/cache directories, Steam locations and native game tools. Linux uses XDG directories and GPUI X11/Wayland window operations. The shared Unix window backend and macOS path definitions prepare the macOS port without treating Linux paths as macOS paths. macOS update signing, executable validation, process identity and packaging remain explicitly disabled until implemented and tested on macOS.
 
-The current Linux VM test download and its checksum are in [test/linux](../test/linux/README.md) on the development branch. This does not change the latest stable release.
+Public downloads are in [GitHub Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases). Current local development builds are in `dev/` in the primary checkout; the platform build manifests include their checksums. No test binaries are tracked in the repository.
 
-The raw developer ELF is not the public Linux download. Use noryx-uptime-tools-linux-x64.AppImage; see test/linux/README.md for first-launch permissions and the FUSE-free extraction option. The updater replaces the outer AppImage with an atomic verified sibling-file rename, not the mounted inner executable. Linux client surfaces are transparent with an 8 px corner clip only in normal window mode; native compositor appearance still requires VM review.
+The raw developer ELF is not the public Linux download. Use noryx-uptime-tools-linux-x64.AppImage; enable **Properties → Permissions → Executable as Program** once after downloading, then double-click. Browsers do not preserve Linux execute permissions. If needed, start with `./noryx-uptime-tools-linux-x64.AppImage --appimage-extract-and-run`. The updater replaces the outer AppImage with an atomic verified sibling-file rename, not the mounted inner executable. Linux client surfaces are transparent with an 8 px corner clip only in normal window mode; native compositor appearance still requires VM review.
 
 Startup briefly supplies a host-first library search path to the process loader, then restores the caller environment as the first application step before GUI executors or SDK children exist. The loader retains its initialized search paths. Linux folder selection uses the app's own directory browser rather than depending on a portal backend; Windows retains the native chooser with explicit error handling.
