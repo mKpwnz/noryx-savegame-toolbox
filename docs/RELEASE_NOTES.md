@@ -6,6 +6,8 @@
 - Move between sandbox inputs with **Tab** and **Shift+Tab**.
 - More room for mods with a compact footer, plus a larger progress window while reviewing and saving.
 - MMR EDD (16×400G) is temporarily unavailable because of an in-game issue.
+- Clearer getting-started instructions and new screenshots in the README.
+- Included license information and general internal improvements.
 
 Open **Mod manager** to change hardware mods in a separate save variant, or **New sandbox** to create a fresh world. Original saves are preserved.
 
