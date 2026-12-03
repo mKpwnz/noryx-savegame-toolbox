@@ -56,3 +56,8 @@ The local updater test is restricted to a UUID-owned temporary profile and its o
 
 
 The normal Settings UI contains no local updater-test entry. Full builds additionally compile `tools/update-test.rs` into `target/update-test/noryx-uptime-tools-update-test[.exe]`. This development-only launcher starts the current normal binary with `--update-test` and never enters release downloads. Both test-mode status badges align to the right of the logo header; the product lockup/version remain left. See UPDATER_TESTING.md.
+
+
+## Commit signatures
+
+New development commits must be signed. This checkout uses the existing GitHub-registered GPG key and verified committer email; unlock the key locally if GPG requests it. Keep commit.gpgsign enabled and never bypass signing. Check the pushed commit verification status on GitHub. Historical commits are preserved without rewriting public history.
