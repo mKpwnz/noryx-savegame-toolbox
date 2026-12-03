@@ -1,17 +1,16 @@
 use super::*;
 
 pub(super) const SIDEBAR_WIDTH: f32 = 300.;
-pub(super) const RAIL_WIDTH: f32 = 56.;
-pub(super) const LIBRARY_HEADER_WIDTH: f32 = SIDEBAR_WIDTH + RAIL_WIDTH + 16.;
+pub(super) const LIBRARY_HEADER_WIDTH: f32 = SIDEBAR_WIDTH + 8.;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
-pub(super) enum Sidebar {
+pub(super) enum LibraryPage {
     #[default]
     Savegames,
     Snapshots,
 }
 
-impl Sidebar {
+impl LibraryPage {
     pub(super) fn available(self, has_savegame: bool) -> Self {
         if has_savegame { self } else { Self::Savegames }
     }
@@ -44,34 +43,51 @@ impl Manager {
         }
     }
 
-    pub(super) fn library_rail(&self, sidebar: Sidebar, cx: &Context<Self>) -> Stateful<Div> {
-        let ui = self.ui;
-        let enabled = sidebar == Sidebar::Savegames || self.selected_run.is_some();
-        let (id, name, icon) = match sidebar {
-            Sidebar::Savegames => ("savegames-rail", "Saves", "mods.svg"),
-            Sidebar::Snapshots => ("snapshots-rail", "Snaps", "mods.svg"),
+    pub(super) fn browse_library(&mut self, page: LibraryPage, cx: &mut Context<Self>) {
+        if self.is_busy() {
+            return;
+        }
+        let destination = page.available(self.selected_run.is_some());
+        if self.library_page != destination {
+            self.library_page = destination;
+            self.library_transition = self.library_transition.wrapping_add(1);
+            cx.notify();
+        }
+    }
+
+    pub(super) fn library_panel(&self, cx: &Context<Self>) -> Div {
+        let page = self.library_page.available(self.selected_run.is_some());
+        let panel = match page {
+            LibraryPage::Savegames => self.groups_panel(cx),
+            LibraryPage::Snapshots => self.snapshots_panel(cx),
         };
-        ui.column(RAIL_WIDTH, id)
-            .child(
-                ui.selection(SharedString::from(format!("{id}-expand")), false)
-                    .h(px(48.))
-                    .w_full()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .justify_center()
-                    .gap_1()
-                    .opacity(if enabled { 1. } else { 0.45 })
-                    .child(svg().path(icon).size(px(16.)).text_color(ui.rgb(MUTED)))
-                    .child(ui.label(name, MUTED, 10.))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if enabled && !this.is_busy() {
-                            this.library_sidebar = sidebar;
-                            cx.notify();
-                        }
-                    })),
-            )
-            .child(ui.island().flex_1().min_h_0())
+        let content = if self.library_transition == 0 {
+            panel.into_any_element()
+        } else {
+            let direction = if page == LibraryPage::Snapshots {
+                1.
+            } else {
+                -1.
+            };
+            panel
+                .with_animation(
+                    SharedString::from(format!("library-route-{}", self.library_transition)),
+                    Animation::new(std::time::Duration::from_millis(160)).with_easing(ease_in_out),
+                    move |panel, phase| {
+                        panel
+                            .opacity(0.65 + 0.35 * phase)
+                            .relative()
+                            .left(px(direction * 6. * (1. - phase)))
+                    },
+                )
+                .into_any_element()
+        };
+        div()
+            .w(px(SIDEBAR_WIDTH))
+            .h_full()
+            .flex_shrink_0()
+            .overflow_hidden()
+            .child(content)
     }
 }
 
@@ -139,12 +155,21 @@ pub(super) fn header_drag_point(point: Point<Pixels>, width: f32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Sidebar, header_drag_point};
+    use super::{LibraryPage, header_drag_point};
     #[test]
     fn snapshots_cannot_replace_the_savegame_list_without_a_selection() {
-        assert_eq!(Sidebar::Snapshots.available(false), Sidebar::Savegames);
-        assert_eq!(Sidebar::Snapshots.available(true), Sidebar::Snapshots);
-        assert_eq!(Sidebar::Savegames.available(true), Sidebar::Savegames);
+        assert_eq!(
+            LibraryPage::Snapshots.available(false),
+            LibraryPage::Savegames
+        );
+        assert_eq!(
+            LibraryPage::Snapshots.available(true),
+            LibraryPage::Snapshots
+        );
+        assert_eq!(
+            LibraryPage::Savegames.available(true),
+            LibraryPage::Savegames
+        );
     }
     use gpui::{point, px};
     #[test]

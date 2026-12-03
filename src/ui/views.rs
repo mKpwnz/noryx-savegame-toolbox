@@ -246,23 +246,13 @@ impl Manager {
 
     pub(super) fn mod_manager_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let expanded = self.library_sidebar.available(self.selected_run.is_some());
         let workspace = div()
             .flex()
             .gap_2()
             .flex_1()
             .min_w_0()
             .h_full()
-            .child(if expanded == layout::Sidebar::Savegames {
-                self.groups_panel(cx)
-            } else {
-                self.library_rail(layout::Sidebar::Savegames, cx)
-            })
-            .child(if expanded == layout::Sidebar::Snapshots {
-                self.snapshots_panel(cx)
-            } else {
-                self.library_rail(layout::Sidebar::Snapshots, cx)
-            });
+            .child(self.library_panel(cx));
         if self.selected_save.is_none() {
             return workspace.child(self.selection_placeholder());
         }

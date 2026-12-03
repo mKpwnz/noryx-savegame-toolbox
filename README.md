@@ -38,7 +38,7 @@ Reviewing and saving show the full checklist, the changes you selected and the c
 
 ![Reviewing planned changes with live progress](docs/screenshots/02-review-progress.png)
 
-Choose **System**, **Light** or **Dark** appearance in Settings. Savegames and Snapshots use fixed columns: selecting a savegame opens its snapshots; click the compact rail to switch back. In the sandbox form, use **Tab** and **Shift+Tab** to move between inputs.
+Choose **System**, **Light** or **Dark** appearance in Settings. Choose a savegame to open its snapshots in the same sidebar. Use **Back to savegames** to return; your selected snapshot and planned changes stay available. In the sandbox form, use **Tab** and **Shift+Tab** to move between inputs.
 
 ## Updates
 

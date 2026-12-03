@@ -6,12 +6,13 @@ impl Manager {
         if self.is_busy() {
             return;
         }
-        self.library_sidebar = layout::Sidebar::Snapshots;
         if self.selected_run.as_ref() == Some(&id) {
+            self.browse_library(layout::LibraryPage::Snapshots, cx);
             cx.notify();
             return;
         }
         self.selected_run = Some(id);
+        self.browse_library(layout::LibraryPage::Snapshots, cx);
         self.selected_save = None;
         self.loaded = None;
         self.installed.clear();
@@ -191,12 +192,78 @@ impl Manager {
             );
         }
         ui.column(layout::SIDEBAR_WIDTH, "snapshots-panel")
-            .child(ui.section_title("Snapshots", entries.len(), None))
+            .child(self.snapshots_navigation(entries.len(), cx))
             .child(
                 self.scroller(scrollbars::Area::Snapshots, list, cx)
                     .p_2()
                     .bg(ui.rgb(BG))
                     .rounded(px(8.)),
+            )
+    }
+}
+
+impl Manager {
+    fn snapshots_navigation(&self, count: usize, cx: &Context<Self>) -> Div {
+        let ui = self.ui;
+        let selected = self
+            .discovery
+            .saves
+            .iter()
+            .take(4096)
+            .find(|entry| Some(&entry.thread_id) == self.selected_run.as_ref())
+            .map(|entry| entry.thread_name.clone())
+            .unwrap_or_default();
+        let arrow = svg()
+            .path("chevron-down.svg")
+            .size(px(16.))
+            .text_color(ui.rgb(MUTED))
+            .with_animation(
+                SharedString::from(format!("library-back-arrow-{}", self.library_transition)),
+                Animation::new(std::time::Duration::from_millis(160)).with_easing(ease_in_out),
+                |arrow, phase| {
+                    arrow.with_transformation(Transformation::rotate(percentage(
+                        0.125 + phase * 0.125,
+                    )))
+                },
+            );
+        ui.island()
+            .p_2()
+            .flex_shrink_0()
+            .child(
+                div()
+                    .id("library-back-to-savegames")
+                    .h(px(32.))
+                    .w_full()
+                    .px_2()
+                    .rounded(px(4.))
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .cursor_pointer()
+                    .hover(|style| style.bg(ui.rgb(SURFACE)))
+                    .child(arrow)
+                    .child(ui.label("Back to savegames", MUTED, 12.))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.browse_library(layout::LibraryPage::Savegames, cx);
+                    })),
+            )
+            .child(
+                div()
+                    .px_2()
+                    .pt_2()
+                    .pb_1()
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                ui.label("Snapshots", TEXT, 13.)
+                                    .font_weight(FontWeight::SEMIBOLD),
+                            )
+                            .child(ui.label(count.to_string(), MUTED, 11.)),
+                    )
+                    .child(ui.meta(selected).mt_1().truncate()),
             )
     }
 }

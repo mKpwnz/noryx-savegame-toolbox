@@ -135,7 +135,8 @@ struct Manager {
     ui: Ui,
     preferences: theme::Preferences,
     applied_caption: Option<bool>,
-    library_sidebar: layout::Sidebar,
+    library_page: layout::LibraryPage,
+    library_transition: u64,
     component_input: Entity<input::TextInput>,
     component_choice: bool,
     mod_status_pending: BTreeSet<PathBuf>,
@@ -236,7 +237,8 @@ impl Manager {
             ui,
             preferences,
             applied_caption: None,
-            library_sidebar: layout::Sidebar::Savegames,
+            library_page: layout::LibraryPage::Savegames,
+            library_transition: 0,
             component_input: cx.new(|cx| input::TextInput::new(cx, "My Sandbox")),
             component_choice: false,
             mod_status_pending: BTreeSet::new(),
@@ -292,7 +294,7 @@ impl Manager {
                 this.removal_blocks.clear();
                 this.selected_save = None;
                 this.selected_run = None;
-                this.library_sidebar = layout::Sidebar::Savegames;
+                this.browse_library(layout::LibraryPage::Savegames, cx);
                 this.status = "Choose a save from the library to manage its mods.".into();
                 if this.discovery.game.is_none() {
                     this.status =
@@ -316,7 +318,7 @@ impl Manager {
             .find(|e| e.path == path)
             .map(|e| e.thread_id.clone());
         self.selected_save = Some(path.clone());
-        self.library_sidebar = layout::Sidebar::Snapshots;
+        self.browse_library(layout::LibraryPage::Snapshots, cx);
         self.loaded = None;
         self.additions.clear();
         self.removals.clear();
