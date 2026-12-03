@@ -14,13 +14,15 @@ use std::{
     time::Duration,
 };
 
+#[cfg(target_os = "linux")]
+mod appimage;
 pub mod test_mode;
 
 const REPO: &str = "mKpwnz/noryx-uptime-tools";
 #[cfg(windows)]
 const ASSET: &str = "noryx-uptime-tools.exe";
 #[cfg(target_os = "linux")]
-const ASSET: &str = "noryx-uptime-tools-linux-x64";
+const ASSET: &str = "noryx-uptime-tools-linux-x64.AppImage";
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 const ASSET: &str = "noryx-uptime-tools-macos-arm64";
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
@@ -266,6 +268,14 @@ fn write_download(
     executable_permissions(file)?;
     Ok(())
 }
+
+fn update_target() -> Result<PathBuf> {
+    #[cfg(target_os = "linux")]
+    return appimage::target();
+    #[cfg(not(target_os = "linux"))]
+    Ok(std::env::current_exe()?.canonicalize()?)
+}
+
 pub fn download(release: Release, progress: crate::progress::Reporter<'_>) -> Result<Prepared> {
     let tag = format!("v{}", release.version);
     ensure!(
@@ -274,7 +284,7 @@ pub fn download(release: Release, progress: crate::progress::Reporter<'_>) -> Re
             || trusted_asset(&release.url, &release.version),
         "Untrusted update URL"
     );
-    let target = std::env::current_exe()?.canonicalize()?;
+    let target = update_target()?;
     let previous_hash = hash_file(&target)?;
     let cache = crate::avatars::cache_directory()
         .context("LOCALAPPDATA unavailable")?
@@ -394,7 +404,7 @@ fn restore(backup: &Path, target: &Path, old_hash: &str, new_hash: &str) -> Resu
 }
 pub fn install(prepared: Prepared, progress: crate::progress::Reporter<'_>) -> Result<()> {
     ensure!(
-        std::env::current_exe()?.canonicalize()? == prepared.target
+        update_target()? == prepared.target
             && hash_file(&prepared.target)? == prepared.previous_hash,
         "Running executable changed; restart the app before updating"
     );
@@ -420,8 +430,11 @@ pub fn install(prepared: Prepared, progress: crate::progress::Reporter<'_>) -> R
         "install",
         "Installing the verified update and restarting",
     );
-    let replacement = self_replace::self_replace(&prepared.stage);
-    let restarted = replacement.map_err(anyhow::Error::from).and_then(|_| {
+    #[cfg(target_os = "linux")]
+    let replacement = appimage::replace(&prepared);
+    #[cfg(not(target_os = "linux"))]
+    let replacement = self_replace::self_replace(&prepared.stage).map_err(anyhow::Error::from);
+    let restarted = replacement.and_then(|_| {
         let mut command = Command::new(&prepared.target);
         command
             .args([

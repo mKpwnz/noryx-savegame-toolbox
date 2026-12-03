@@ -25,7 +25,7 @@ The new world starts without customers, servers or switches. Fixed map infrastru
 
 ## Get started
 
-1. Download the file for your platform from [Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest): `noryx-uptime-tools.exe` for Windows or `noryx-uptime-tools-linux-x64` for Linux. Run it from a writable folder; on Linux, first allow the file to run as a program.
+1. Download the file for your platform from [Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest): `noryx-uptime-tools.exe` for Windows or `noryx-uptime-tools-linux-x64.AppImage` for Linux. Run it from a writable folder; on Linux, open **Properties → Permissions → Executable as Program**, then double-click the AppImage.
 2. Open **Mod manager**, choose a savegame and snapshot, and select your changes.
 3. Click **Review changes**, then **Create modded variant**. The new variant is saved beside the original, with a backup.
 4. Enable the matching mods in Uptime before loading your new variant.
@@ -47,7 +47,7 @@ When a newer version is available, a subtle blue **Review update** action appear
 ## Compatibility and important notes
 
 - **Windows 64-bit:** requires DirectX and installed Uptime. Game integration tested with **Uptime 0.1.87**.
-- **Linux x86-64:** built on Ubuntu 24.04, with Vulkan and X11 or Wayland. Requires a native Linux Uptime installation and its matching SDK tools. Linux game integration has not yet been checked on a native game installation; [platform details](docs/PLATFORMS.md).
+- **Linux x86-64:** AppImage built on Ubuntu 24.04 with desktop libraries included; requires glibc 2.39+, Vulkan and X11 or Wayland. Requires a native Linux Uptime installation and its matching SDK tools. Linux game integration has not yet been checked on a native game installation; [platform details](docs/PLATFORMS.md).
 - Existing saves support compatible **hardware** changes. A bundled scenario in an AI or Game Hosting pack does not replace your current scenario or add its customer types.
 - Packs with equipment still in use cannot be removed. Remove that equipment in Uptime and save first. Dependencies and required scenario packs are protected.
 - New variants and custom sandboxes are marked as modded, which can affect achievements or leaderboards.

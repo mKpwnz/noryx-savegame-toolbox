@@ -6,6 +6,7 @@ pub mod header;
 pub mod input;
 pub mod motion;
 pub mod scroll;
+pub mod shell;
 mod switch;
 pub mod text;
 mod theme;
