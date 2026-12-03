@@ -45,8 +45,9 @@ impl Manager {
 
     pub(super) fn open_page(&mut self, page: Page) {
         if self.page != page {
+            self.previous_page = Some(self.page);
+            self.page_started = Some(std::time::Instant::now());
             self.page = page;
-            self.page_transition = self.page_transition.wrapping_add(1);
         }
     }
 
@@ -56,6 +57,8 @@ impl Manager {
         }
         let destination = page.available(self.selected_run.is_some());
         if self.library_page != destination {
+            self.previous_library = Some(self.library_page);
+            self.library_started = Some(std::time::Instant::now());
             self.library_page = destination;
             self.library_transition = self.library_transition.wrapping_add(1);
             cx.notify();
@@ -68,7 +71,20 @@ impl Manager {
             LibraryPage::Savegames => self.groups_panel(cx),
             LibraryPage::Snapshots => self.snapshots_panel(cx),
         };
-        let content = motion::fade(panel, "library-route", self.library_transition);
+        let old = self
+            .previous_library
+            .filter(|_| motion::active(self.library_started))
+            .map(|previous| match previous {
+                LibraryPage::Savegames => self.groups_panel(cx).into_any_element(),
+                LibraryPage::Snapshots => self.snapshots_panel(cx).into_any_element(),
+            });
+        let content = motion::crossfade(
+            old,
+            panel.into_any_element(),
+            self.library_started,
+            self.ui.rgb(SIDEBAR),
+            true,
+        );
         div()
             .w(px(SIDEBAR_WIDTH))
             .h_full()

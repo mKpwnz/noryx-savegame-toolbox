@@ -173,21 +173,17 @@ impl Manager {
                     icon,
                     selected,
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, window, cx| {
                     if !this.is_busy() && this.settings_section != section {
-                        this.settings_transition = this.settings_transition.wrapping_add(1);
+                        this.previous_settings = Some(this.settings_section);
+                        this.settings_started = Some(std::time::Instant::now());
+                        this.focus.focus(window);
                         this.settings_section = section;
                         cx.notify();
                     }
                 })),
             );
         }
-        let content = match self.settings_section {
-            Section::General => self.general_settings(cx),
-            Section::Installation => self.installation_settings(cx),
-            Section::Saves => self.save_settings(),
-            Section::About => self.about_settings(cx),
-        };
         div()
             .flex_1()
             .min_w_0()
@@ -218,19 +214,18 @@ impl Manager {
                         .px_6()
                         .py_4()
                         .child(
-                            div()
-                                .w_full()
-                                .max_w(px(980.))
-                                .child(
-                                    ui.label(self.settings_section.name(), TEXT, 20.)
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .mb_4(),
-                                )
-                                .child(motion::fade(
-                                    content,
-                                    "settings-section",
-                                    self.settings_transition,
-                                )),
+                            div().w_full().max_w(px(980.)).child(motion::crossfade(
+                                self.previous_settings
+                                    .filter(|_| motion::active(self.settings_started))
+                                    .map(|section| {
+                                        self.settings_content(section, cx).into_any_element()
+                                    }),
+                                self.settings_content(self.settings_section, cx)
+                                    .into_any_element(),
+                                self.settings_started,
+                                ui.rgb(BG),
+                                false,
+                            )),
                         ),
                     cx,
                 )
@@ -288,5 +283,25 @@ impl Ui {
         value: impl Into<SharedString>,
     ) -> Div {
         self.row(title, description, self.read_only(value))
+    }
+}
+
+impl Manager {
+    fn settings_content(&self, section: Section, cx: &Context<Self>) -> Div {
+        let content = match section {
+            Section::General => self.general_settings(cx),
+            Section::Installation => self.installation_settings(cx),
+            Section::Saves => self.save_settings(),
+            Section::About => self.about_settings(cx),
+        };
+        div()
+            .w_full()
+            .child(
+                self.ui
+                    .label(section.name(), TEXT, 20.)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .mb_4(),
+            )
+            .child(content)
     }
 }

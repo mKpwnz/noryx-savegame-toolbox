@@ -6,7 +6,7 @@ impl Ui {
         div().rounded(px(8.)).bg(self.rgb(BG)).overflow_hidden()
     }
 
-    pub(super) fn selection(&self, id: impl Into<ElementId>, selected: bool) -> Stateful<Div> {
+    pub(super) fn selection(&self, id: impl Into<ElementId>, selected: bool) -> Control {
         div()
             .id(id)
             .rounded(px(4.))
@@ -22,7 +22,7 @@ impl Ui {
             })
     }
 
-    pub(super) fn refresh_button(&self, id: &'static str, enabled: bool) -> Stateful<Div> {
+    pub(super) fn refresh_button(&self, id: &'static str, enabled: bool) -> Control {
         div()
             .id(id)
             .size(px(32.))
@@ -32,10 +32,14 @@ impl Ui {
             .justify_center()
             .bg(self.rgb(SURFACE))
             .opacity(if enabled { 1. } else { 0.45 })
-            .when(enabled, |button| {
-                button.cursor_pointer().map(|element| {
-                    motion::background(element, self.rgb(SURFACE), self.rgb(0x26272F), 0.)
-                })
+            .when(enabled, |button| button.cursor_pointer())
+            .map(|element| {
+                motion::background(
+                    element,
+                    self.rgb(SURFACE),
+                    self.rgb(if enabled { 0x26272F } else { SURFACE }),
+                    0.,
+                )
             })
             .child(
                 svg()
@@ -198,7 +202,7 @@ impl Ui {
         description: impl Into<SharedString>,
         icon: &'static str,
         selected: bool,
-    ) -> Stateful<Div> {
+    ) -> Control {
         self.selection(id, selected)
             .p_3()
             .flex_shrink_0()

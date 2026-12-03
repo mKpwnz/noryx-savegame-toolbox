@@ -88,7 +88,7 @@ impl Manager {
         cx.notify();
     }
 
-    pub(super) fn select_button(&self, target: Target, cx: &Context<Self>) -> Stateful<Div> {
+    pub(super) fn select_button(&self, target: Target, cx: &Context<Self>) -> Control {
         let ui = self.ui;
         let anchor = self.select.anchors[target.index()].clone();
         let index = self.selected_index(target);
@@ -110,8 +110,16 @@ impl Manager {
             .items_center()
             .justify_between()
             .cursor_pointer()
-            .when(self.select.open != Some(target), |element| {
-                motion::border(element, ui.rgb(BORDER), ui.rgb(ACCENT))
+            .map(|element| {
+                motion::border(
+                    element,
+                    ui.rgb(if self.select.open == Some(target) {
+                        ACCENT
+                    } else {
+                        BORDER
+                    }),
+                    ui.rgb(ACCENT),
+                )
             })
             .child(ui.label(target.options()[index], TEXT, 13.))
             .child(

@@ -582,9 +582,6 @@ impl Render for TextInput {
             } else {
                 super::BORDER
             }))
-            .when(!self.focus_handle.is_focused(window), |element| {
-                super::motion::border(element, ui.rgb(super::BORDER), ui.rgb(super::ACCENT))
-            })
             .flex()
             .key_context("TextInput")
             .track_focus(&self.focus_handle(cx))
@@ -623,6 +620,17 @@ impl Render for TextInput {
                     .bg(ui.rgb(ui.input()))
                     .child(TextElement { input: cx.entity() }),
             )
+            .map(|element| {
+                super::motion::border(
+                    element,
+                    ui.rgb(if self.focus_handle.is_focused(window) {
+                        super::ACCENT
+                    } else {
+                        super::BORDER
+                    }),
+                    ui.rgb(super::ACCENT),
+                )
+            })
     }
 }
 

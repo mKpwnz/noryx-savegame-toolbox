@@ -6,6 +6,7 @@ use crate::{
 };
 use anyhow::Result;
 use gpui::{prelude::*, *};
+use motion::Control;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
@@ -129,8 +130,12 @@ struct Manager {
     status: String,
     error: bool,
     page: Page,
-    page_transition: u64,
-    settings_transition: u64,
+    previous_page: Option<Page>,
+    page_started: Option<std::time::Instant>,
+    previous_settings: Option<settings::Section>,
+    settings_started: Option<std::time::Instant>,
+    previous_library: Option<layout::LibraryPage>,
+    library_started: Option<std::time::Instant>,
     after_load_notice: Option<String>,
     focus: FocusHandle,
     creator: creator::Creator,
@@ -233,8 +238,12 @@ impl Manager {
             status: "Finding Uptime and your save library…".into(),
             error: false,
             page: Page::ModManager,
-            page_transition: 0,
-            settings_transition: 0,
+            previous_page: None,
+            page_started: None,
+            previous_settings: None,
+            settings_started: None,
+            previous_library: None,
+            library_started: None,
             after_load_notice: None,
             focus: cx.focus_handle(),
             creator: creator::Creator::new(cx),
@@ -674,16 +683,14 @@ impl Render for Manager {
                     .min_w_0()
                     .overflow_hidden()
                     .flex()
-                    .child(motion::fade(
-                        match self.page {
-                            Page::ModManager => self.mod_manager_page(cx),
-                            Page::Settings => self.settings_page(cx),
-                            Page::Components => self.components_page(cx),
-                            Page::Sandbox => self.creator_page(cx),
-                            Page::Diagnostics => self.diagnostics_page(cx),
-                        },
-                        "workspace-page",
-                        self.page_transition,
+                    .child(motion::crossfade(
+                        self.previous_page
+                            .filter(|_| motion::active(self.page_started))
+                            .map(|page| self.workspace_page(page, cx).into_any_element()),
+                        self.workspace_page(self.page, cx).into_any_element(),
+                        self.page_started,
+                        ui.rgb(SIDEBAR),
+                        true,
                     )),
             )
             .children(self.select_popup(cx))

@@ -39,7 +39,7 @@ impl Manager {
         version: &str,
         note: String,
         tone: Tone,
-        action: Stateful<Div>,
+        action: Control,
     ) -> Div {
         let ui = self.ui;
         let (_, foreground) = tone.colors();
@@ -111,7 +111,9 @@ impl Manager {
                         row.child(
                             div()
                                 .px_2()
-                                .py_1()
+                                .h(px(24.))
+                                .line_height(px(24.))
+                                .flex_shrink_0()
                                 .rounded(px(4.))
                                 .bg(ui.rgb(background))
                                 .child(ui.label(state, text, 12.).font_weight(FontWeight::MEDIUM)),
@@ -128,6 +130,7 @@ impl Manager {
                                 },
                                 12.,
                             )
+                            .line_height(px(24.))
                             .flex_1()
                             .min_w(px(140.))
                             .max_w_full()
@@ -288,13 +291,7 @@ impl Manager {
 }
 
 impl Ui {
-    pub(super) fn action(
-        &self,
-        id: String,
-        text: &str,
-        tone: Tone,
-        enabled: bool,
-    ) -> Stateful<Div> {
+    pub(super) fn action(&self, id: String, text: &str, tone: Tone, enabled: bool) -> Control {
         let ui = *self;
         let (background, foreground) = tone.colors();
         div()
@@ -313,12 +310,17 @@ impl Ui {
             } else {
                 foreground
             }))
-            .when(enabled, |button| {
+            .when(enabled, |button| button.cursor_pointer())
+            .map(|element| {
                 let base = ui.rgb(background);
                 motion::background(
-                    button.cursor_pointer(),
+                    element,
                     base,
-                    base.blend(ui.rgb(TEXT).opacity(0.08)),
+                    if enabled {
+                        base.blend(ui.rgb(TEXT).opacity(0.08))
+                    } else {
+                        base
+                    },
                     0.,
                 )
             })

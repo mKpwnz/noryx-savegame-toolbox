@@ -448,7 +448,7 @@ impl Ui {
         title: String,
         description: String,
         selected: bool,
-    ) -> Stateful<Div> {
+    ) -> Control {
         let ui = *self;
         ui.selection(SharedString::from(id), selected)
             .p_4()

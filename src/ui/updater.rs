@@ -128,7 +128,7 @@ impl Manager {
         self.updater.confirmation = None;
         cx.notify();
     }
-    fn update_button(&self, id: &'static str, header: bool, cx: &Context<Self>) -> Stateful<Div> {
+    fn update_button(&self, id: &'static str, header: bool, cx: &Context<Self>) -> Control {
         let label = if crate::update::test_mode::active() {
             "Review test update".into()
         } else {
@@ -163,7 +163,7 @@ impl Manager {
                 this.request_update(window, cx);
             }))
     }
-    pub(super) fn menu_update(&self, cx: &Context<Self>) -> Option<Stateful<Div>> {
+    pub(super) fn menu_update(&self, cx: &Context<Self>) -> Option<Control> {
         self.updater
             .available
             .as_ref()

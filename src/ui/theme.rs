@@ -169,7 +169,7 @@ impl Ui {
         text: impl Into<SharedString>,
         primary: bool,
         enabled: bool,
-    ) -> Stateful<Div> {
+    ) -> Control {
         let ui = *self;
         div()
             .id(id)
@@ -191,16 +191,21 @@ impl Ui {
             }))
             .border_1()
             .border_color(ui.rgb(if primary && enabled { ACCENT } else { BORDER }))
-            .when(enabled, |b| {
-                let base = ui.rgb(if primary { ACCENT } else { SURFACE });
-                let hover = ui.rgb(if primary {
-                    if ui.dark { 0x1FA0F8 } else { 0x066CB2 }
-                } else {
-                    0x30313B
-                });
-                motion::background(b.cursor_pointer(), base, hover, 1.)
-            })
+            .when(enabled, |b| b.cursor_pointer())
             .child(text.into())
+            .map(|element| {
+                let base = ui.rgb(if primary && enabled { ACCENT } else { SURFACE });
+                let hover = if !enabled {
+                    base
+                } else {
+                    ui.rgb(if primary {
+                        if ui.dark { 0x1FA0F8 } else { 0x066CB2 }
+                    } else {
+                        0x30313B
+                    })
+                };
+                motion::background(element, base, hover, 1.)
+            })
     }
 }
 

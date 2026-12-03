@@ -157,7 +157,7 @@ impl Manager {
         for (name, token) in [
             ("Canvas", SIDEBAR),
             ("Island", BG),
-            ("Surface", SURFACE),
+            ("Control", SURFACE),
             ("Border", BORDER),
             ("Primary", ACCENT),
             ("Addition", 0x042113),

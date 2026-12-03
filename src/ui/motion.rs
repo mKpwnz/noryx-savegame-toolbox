@@ -2,22 +2,8 @@
 use super::*;
 use std::time::{Duration, Instant};
 
-pub(super) fn fade<E: IntoElement + Styled + 'static>(
-    content: E,
-    name: &'static str,
-    revision: u64,
-) -> AnyElement {
-    if revision == 0 {
-        return content.into_any_element();
-    }
-    content
-        .with_animation(
-            SharedString::from(format!("{name}-{revision}")),
-            Animation::new(Duration::from_millis(160)).with_easing(ease_in_out),
-            |element, phase| element.opacity(phase),
-        )
-        .into_any_element()
-}
+mod crossfade;
+pub(super) use crossfade::{active, crossfade};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Tween {
@@ -64,141 +50,14 @@ pub(super) fn wheel_target(
     })
 }
 
-#[derive(Clone, Copy)]
-struct HoverState {
-    tween: Tween,
-    hovered: bool,
-}
+mod surface;
+pub(super) use surface::Control;
 
-pub(super) fn background(
-    element: Stateful<Div>,
-    base: Hsla,
-    hover: Hsla,
-    inset: f32,
-) -> Stateful<Div> {
-    surface(element, base, hover, inset, false)
+pub(super) fn background(element: Stateful<Div>, base: Hsla, hover: Hsla, _: f32) -> Control {
+    Control::new(element, base, hover, false)
 }
-pub(super) fn border(element: Stateful<Div>, base: Hsla, hover: Hsla) -> Stateful<Div> {
-    surface(element, base, hover, 0., true)
-}
-fn surface(
-    element: Stateful<Div>,
-    base: Hsla,
-    hover: Hsla,
-    inset: f32,
-    border: bool,
-) -> Stateful<Div> {
-    element
-        .relative()
-        .on_hover(|_, window, _| window.refresh())
-        .child(
-            div()
-                .absolute()
-                .inset(px(if border { -1. } else { 0. }))
-                .child(HoverPaint {
-                    base,
-                    hover,
-                    border,
-                    radius: if border { 4. } else { 4. - inset },
-                }),
-        )
-}
-struct HoverPaint {
-    base: Hsla,
-    hover: Hsla,
-    border: bool,
-    radius: f32,
-}
-impl IntoElement for HoverPaint {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-impl Element for HoverPaint {
-    type RequestLayoutState = ();
-    type PrepaintState = Hitbox;
-    fn id(&self) -> Option<ElementId> {
-        Some("soft-hover-surface".into())
-    }
-    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
-        None
-    }
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, ()) {
-        let style = Style {
-            size: size(relative(1.).into(), relative(1.).into()),
-            ..Default::default()
-        };
-        (window.request_layout(style, [], cx), ())
-    }
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut (),
-        window: &mut Window,
-        _: &mut App,
-    ) -> Hitbox {
-        window.insert_hitbox(bounds, HitboxBehavior::Normal)
-    }
-    fn paint(
-        &mut self,
-        id: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut (),
-        hitbox: &mut Hitbox,
-        window: &mut Window,
-        _: &mut App,
-    ) {
-        let Some(id) = id else {
-            return;
-        };
-        let now = Instant::now();
-        let hovered = hitbox.is_hovered(window);
-        let amount = window.with_element_state(id, |state: Option<HoverState>, window| {
-            let mut state = state.unwrap_or(HoverState {
-                tween: Tween {
-                    from: 0.,
-                    to: 0.,
-                    start: now,
-                    duration: Duration::from_millis(120),
-                },
-                hovered: false,
-            });
-            let (current, _) = state.tween.value(now);
-            if hovered != state.hovered {
-                state.hovered = hovered;
-                state.tween = Tween {
-                    from: current,
-                    to: if hovered { 1. } else { 0. },
-                    start: now,
-                    duration: Duration::from_millis(120),
-                };
-            }
-            let (value, active) = state.tween.value(now);
-            if active && state.tween.from != state.tween.to {
-                window.request_animation_frame();
-            }
-            (value, state)
-        });
-        let color = self.base.blend(self.hover.opacity(amount));
-        window.paint_quad(quad(
-            bounds,
-            px(self.radius),
-            if self.border { rgba(0).into() } else { color },
-            px(if self.border { 1. } else { 0. }),
-            color,
-            BorderStyle::default(),
-        ));
-    }
+pub(super) fn border(element: Stateful<Div>, base: Hsla, hover: Hsla) -> Control {
+    Control::new(element, base, hover, true)
 }
 
 #[cfg(test)]

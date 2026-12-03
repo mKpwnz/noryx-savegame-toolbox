@@ -1,0 +1,164 @@
+//! Animate the actual interactive Div, using its own hover events and native styles.
+use super::{Tween, *};
+use std::{cell::RefCell, rc::Rc};
+
+#[derive(Clone, Copy)]
+struct State {
+    tween: Tween,
+    hovered: bool,
+}
+
+pub(crate) struct Control {
+    element: Option<Stateful<Div>>,
+    id: ElementId,
+    base: Hsla,
+    hover: Hsla,
+    border: bool,
+    #[cfg(all(test, target_os = "linux"))]
+    probe: Option<Rc<RefCell<Probe>>>,
+}
+impl Control {
+    pub(super) fn new(element: Stateful<Div>, base: Hsla, hover: Hsla, border: bool) -> Self {
+        let id = Element::id(&element).expect("Controls require stable IDs");
+        Self {
+            id,
+            element: Some(element),
+            base,
+            hover,
+            border,
+            #[cfg(all(test, target_os = "linux"))]
+            probe: None,
+        }
+    }
+    fn root(&mut self) -> &mut Stateful<Div> {
+        self.element
+            .as_mut()
+            .expect("Control construction must precede layout")
+    }
+}
+impl Styled for Control {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.root().style()
+    }
+}
+impl ParentElement for Control {
+    fn extend(&mut self, children: impl IntoIterator<Item = AnyElement>) {
+        self.root().extend(children);
+    }
+}
+impl InteractiveElement for Control {
+    fn interactivity(&mut self) -> &mut Interactivity {
+        self.root().interactivity()
+    }
+}
+impl StatefulInteractiveElement for Control {}
+impl IntoElement for Control {
+    type Element = Self;
+    fn into_element(self) -> Self {
+        self
+    }
+}
+impl Element for Control {
+    type RequestLayoutState = AnyElement;
+    type PrepaintState = ();
+    fn id(&self) -> Option<ElementId> {
+        Some(self.id.clone())
+    }
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+    fn request_layout(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, AnyElement) {
+        let root = self
+            .element
+            .take()
+            .expect("Control layout runs once per render");
+        let id = id.expect("Animated controls require a stable element ID");
+        window.with_element_state(id, |state: Option<Rc<RefCell<State>>>, window| {
+            let now = Instant::now();
+            let state = state.unwrap_or_else(|| {
+                Rc::new(RefCell::new(State {
+                    tween: Tween {
+                        from: 0.,
+                        to: 0.,
+                        start: now,
+                        duration: Duration::from_millis(120),
+                    },
+                    hovered: false,
+                }))
+            });
+            let (amount, active) = state.borrow().tween.value(now);
+            if active && state.borrow().tween.from != state.borrow().tween.to {
+                window.request_animation_frame();
+            }
+            let color = self.base.blend(self.hover.opacity(amount));
+            #[cfg(all(test, target_os = "linux"))]
+            if let Some(probe) = &self.probe {
+                let mut probe = probe.borrow_mut();
+                probe.state = Some(state.clone());
+                probe.applied = Some(color);
+            }
+            let hover_state = state.clone();
+            let root = if self.border {
+                root.border_color(color)
+            } else {
+                root.bg(color)
+            };
+            let mut element = root
+                .on_hover(move |hovered, window, _| {
+                    let mut state = hover_state.borrow_mut();
+                    if state.hovered != *hovered {
+                        let now = Instant::now();
+                        let (current, _) = state.tween.value(now);
+                        state.hovered = *hovered;
+                        state.tween = Tween {
+                            from: current,
+                            to: if *hovered { 1. } else { 0. },
+                            start: now,
+                            duration: Duration::from_millis(120),
+                        };
+                        window.refresh();
+                    }
+                })
+                .into_any_element();
+            ((element.request_layout(window, cx), element), state)
+        })
+    }
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        element: &mut AnyElement,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        element.prepaint(window, cx);
+    }
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        element: &mut AnyElement,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        element.paint(window, cx);
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[derive(Default)]
+struct Probe {
+    state: Option<Rc<RefCell<State>>>,
+    applied: Option<Hsla>,
+}
+#[cfg(all(test, target_os = "linux"))]
+mod regression;

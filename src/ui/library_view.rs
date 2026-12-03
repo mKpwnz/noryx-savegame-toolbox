@@ -194,7 +194,7 @@ impl Manager {
         })
     }
 
-    fn library_back_button(&self, cx: &Context<Self>) -> Stateful<Div> {
+    fn library_back_button(&self, cx: &Context<Self>) -> Control {
         let ui = self.ui;
         let arrow = svg()
             .path("chevron-down.svg")

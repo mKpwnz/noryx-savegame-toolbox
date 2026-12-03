@@ -5,14 +5,20 @@ use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow},
     UI::{
+        HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi},
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
-        WindowsAndMessaging::{MINMAXINFO, WM_GETMINMAXINFO, WM_NCDESTROY},
+        WindowsAndMessaging::{
+            MINMAXINFO, SM_CXPADDEDBORDER, SM_CXSIZEFRAME, WM_GETMINMAXINFO, WM_NCDESTROY,
+        },
     },
 };
 
 const SUBCLASS_ID: usize = 0x4E4F5259;
 
-fn bounds(monitor: RECT, work: RECT) -> Option<(POINT, POINT)> {
+fn bounds(monitor: RECT, work: RECT, frame: i32) -> Option<(POINT, POINT)> {
+    if !(0..=128).contains(&frame) {
+        return None;
+    }
     if work.left < monitor.left
         || work.top < monitor.top
         || work.right > monitor.right
@@ -27,12 +33,12 @@ fn bounds(monitor: RECT, work: RECT) -> Option<(POINT, POINT)> {
     }
     Some((
         POINT {
-            x: work.left.checked_sub(monitor.left)?,
-            y: work.top.checked_sub(monitor.top)?,
+            x: work.left.checked_sub(monitor.left)?.checked_sub(frame)?,
+            y: work.top.checked_sub(monitor.top)?.checked_sub(frame)?,
         },
         POINT {
-            x: width,
-            y: height,
+            x: width.checked_add(frame.checked_mul(2)?)?,
+            y: height.checked_add(frame.checked_mul(2)?)?,
         },
     ))
 }
@@ -71,9 +77,12 @@ unsafe extern "system" fn procedure(
                 cbSize: size_of::<MONITORINFO>() as u32,
                 ..Default::default()
             };
+            let dpi = GetDpiForWindow(hwnd).max(96);
+            let frame = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
+                + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
             if !monitor.is_null()
                 && GetMonitorInfoW(monitor, &mut info) != 0
-                && let Some((position, size)) = bounds(info.rcMonitor, info.rcWork)
+                && let Some((position, size)) = bounds(info.rcMonitor, info.rcWork, frame)
             {
                 let limits = &mut *(lparam as *mut MINMAXINFO);
                 limits.ptMaxPosition = position;
@@ -127,7 +136,7 @@ mod tests {
             ),
             (monitor, (0, 0, 1920, 1080)),
         ] {
-            let (position, size) = bounds(monitor, work).unwrap();
+            let (position, size) = bounds(monitor, work, 0).unwrap();
             assert_eq!((position.x, position.y, size.x, size.y), expected);
         }
     }
@@ -158,13 +167,40 @@ mod tests {
                 ..monitor
             },
         ] {
-            assert!(bounds(monitor, work).is_none());
+            assert!(bounds(monitor, work, 0).is_none());
         }
         let enormous = RECT {
             left: i32::MIN,
             right: i32::MAX,
             ..monitor
         };
-        assert!(bounds(enormous, enormous).is_none());
+        assert!(bounds(enormous, enormous, 0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod resize_frame_tests {
+    use super::*;
+    #[test]
+    fn maximized_client_exactly_matches_work_area_after_gpui_frame_insets() {
+        let monitor = RECT {
+            left: -1920,
+            top: -100,
+            right: 0,
+            bottom: 980,
+        };
+        let work = RECT {
+            bottom: 932,
+            ..monitor
+        };
+        for frame in [0, 8, 12, 16, 24] {
+            let (origin, size) = bounds(monitor, work, frame).unwrap();
+            assert_eq!(monitor.left + origin.x + frame, work.left);
+            assert_eq!(monitor.top + origin.y + frame, work.top);
+            assert_eq!(size.x - frame * 2, work.right - work.left);
+            assert_eq!(size.y - frame * 2, work.bottom - work.top);
+        }
+        assert!(bounds(monitor, work, -1).is_none());
+        assert!(bounds(monitor, work, 129).is_none());
     }
 }

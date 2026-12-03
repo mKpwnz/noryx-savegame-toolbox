@@ -185,10 +185,11 @@ impl Manager {
                         ui.label(name, if selected { TEXT } else { MUTED }, 12.)
                             .font_weight(FontWeight::MEDIUM),
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .on_click(cx.listener(move |this, _, window, cx| {
                         if this.is_busy() || this.header_dragged {
                             return;
                         }
+                        this.focus.focus(window);
                         this.open_page(page);
                         if page == Page::Sandbox && !this.creator.is_loaded() {
                             this.load_sandbox_options(cx);
@@ -301,12 +302,7 @@ impl Ui {
             .child(ui.label(title, TEXT, 20.).font_weight(FontWeight::SEMIBOLD))
             .child(ui.label(subtitle, MUTED, 12.))
     }
-    pub(super) fn section_title(
-        &self,
-        title: &str,
-        count: usize,
-        action: Option<Stateful<Div>>,
-    ) -> Div {
+    pub(super) fn section_title(&self, title: &str, count: usize, action: Option<Control>) -> Div {
         let ui = *self;
         ui.island()
             .h(px(48.))
@@ -341,5 +337,17 @@ impl Ui {
             .flex()
             .flex_col()
             .gap_2()
+    }
+}
+
+impl Manager {
+    pub(super) fn workspace_page(&self, page: Page, cx: &Context<Self>) -> Div {
+        match page {
+            Page::ModManager => self.mod_manager_page(cx),
+            Page::Settings => self.settings_page(cx),
+            Page::Components => self.components_page(cx),
+            Page::Sandbox => self.creator_page(cx),
+            Page::Diagnostics => self.diagnostics_page(cx),
+        }
     }
 }
