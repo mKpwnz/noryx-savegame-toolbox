@@ -14,7 +14,7 @@ Players customizing a run or starting a sandbox. Search saves instantly.
 
 ## 🎮 Compatibility
 **Supported Game Branch:** Early Access — public branch
-**Supported Game Version:** Current preview: Uptime 0.1.88
+**Supported Game Version:** Uptime 0.1.88 (v0.1.2)
 **Platforms:** Windows x64 / Linux x86-64 (Ubuntu VM startup tested).
 
 ## 🚀 Usage

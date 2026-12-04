@@ -1,12 +1,12 @@
 # Shared Git-directory location keeps the same dev entry across linked worktrees.
-function Export-DevBuild([string]$Version, [string]$SourceRoot) {
+function Export-DevBuild([string]$Version, [string]$SourceRoot, [bool]$Diagnostics = $true, [bool]$ToolsOnly = $false) {
     $common = & git rev-parse --path-format=absolute --git-common-dir
     if ($LASTEXITCODE -ne 0) { throw 'Cannot locate development output.' }
     $devRoot = Join-Path (Split-Path -Parent $common.Trim()) 'dev'
-    $exports = @(
-        @('target/release/noryx-uptime-tools.exe', 'noryx-uptime-tools.exe'),
-        @('target/release/noryx-component-lab.exe', 'component-lab/noryx-component-lab.exe')
-    )
+    $exports = @(, @('target/release/noryx-uptime-tools.exe', 'noryx-uptime-tools.exe'))
+    if (-not $ToolsOnly) {
+        $exports += , @('target/release/noryx-component-lab.exe', 'component-lab/noryx-component-lab.exe')
+    }
     foreach ($entry in $exports) {
         $source = Join-Path $SourceRoot $entry[0]
         $destination = [IO.Path]::GetFullPath((Join-Path $devRoot $entry[1]))
@@ -26,7 +26,7 @@ function Export-DevBuild([string]$Version, [string]$SourceRoot) {
         Copy-Item -LiteralPath $source -Destination $destination -Force
     }
     $exe = Join-Path $devRoot 'noryx-uptime-tools.exe'
-    @{diagnostics=$true; version=$Version; sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant(); built_utc=[DateTime]::UtcNow.ToString('o'); source_commit=(& git rev-parse HEAD); working_tree_changes=(@(& git status --porcelain).Count -gt 0)} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $devRoot 'windows-build.json') -Encoding utf8
+    @{diagnostics=$Diagnostics; version=$Version; sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant(); built_utc=[DateTime]::UtcNow.ToString('o'); source_commit=(& git rev-parse HEAD); working_tree_changes=(@(& git status --porcelain).Count -gt 0)} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $devRoot 'windows-build.json') -Encoding utf8
     @'
 # Current development builds
 
@@ -36,7 +36,7 @@ Component Lab (development only): component-lab/
 
 The full build scripts refresh these fixed paths after successful verification.
 windows-build.json and linux-build.json identify the current platform builds.
-Tools development builds include Diagnostics. Public downloads keep it hidden.
+windows-build.json records whether Diagnostics is enabled. Public-only candidates keep it hidden.
 These are development builds; public downloads are on GitHub Releases.
 '@ | Set-Content -LiteralPath (Join-Path $devRoot 'README.md') -Encoding utf8
     Write-Output ('Current development executable: ' + $exe)

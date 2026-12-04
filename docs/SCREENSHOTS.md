@@ -11,6 +11,6 @@ Four historical, unedited app-client captures show v0.1.1 with its compact sideb
 
 These are captures of the actual application using isolated synthetic demonstration data, without foreground activation, mouse/keyboard takeover or access to player worlds. Sandbox choices use a sanitized copy of previously read Uptime 0.1.87 profiles; no game files or templates are redistributed. Screenshots illustrate the interface, not native migration certification. See [validation](VALIDATION.md) for functional test scope.
 
-The ready-to-copy English Discord sources are [the project thread](DISCORD_POST.md) and [v0.1.1 changelog](DISCORD_CHANGELOG.md). Nothing has been posted to Discord.
+The ready-to-copy English Discord sources are [the project thread](DISCORD_POST.md) and [v0.1.2 changelog](DISCORD_CHANGELOG.md). Nothing has been posted to Discord.
 
-The v0.1.2 search and development Diagnostics changes are not shown in these images. No new native UI capture was authorized for v0.1.2; in-memory UI tests do not activate or capture a desktop window.
+The v0.1.2 search is not shown in these images. Diagnostics is hidden in the v0.1.2 release. No new native UI capture was authorized for v0.1.2; in-memory UI tests do not activate or capture a desktop window.

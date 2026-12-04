@@ -1,12 +1,12 @@
 # NORYX | Uptime Tools roadmap
 
-## v0.1.2 local review
+## v0.1.2
 
-- Compatibility with Uptime 0.1.88 named CSIMD saves; retain CSIMC support.
-- Conventional Rust workspace with separate Tools, toolkit and Lab packages.
-- One canonical Rust project folder, with internal test/build/review output.
-- Live Savegames search and locally enabled read-only diagnosis boards.
+- Compatibility with Uptime 0.1.88 saves, retaining older-save support.
+- Live Savegames search.
+- Shared controls and a cleaned-up project structure.
+- Diagnostics hidden in the public and final-test client.
 
 ## Follow-up
 
-Verify a new RAM diagnostic profile separately before supporting the updated runner. Native Linux game integration and macOS packaging/runtime checks remain outstanding. Future applications become sibling workspace packages. CI remains disabled; builds and tests are local.
+Complete and verify the hybrid build pipeline before using the release branch for automated builds. This version uses manually uploaded local builds. Native Linux game integration and Apple Silicon macOS packaging/runtime checks remain outstanding. Diagnostic work and a new verified RAM profile remain development follow-ups.

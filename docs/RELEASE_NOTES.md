@@ -1,20 +1,25 @@
-# NORYX | Uptime Tools v0.1.2 — upcoming
-
-## New
-
-- Search savegames instantly by name, map or scenario.
+# NORYX | Uptime Tools v0.1.2
 
 ## Compatibility
 
-- Read and create Uptime 0.1.88 saves while retaining support for older 0.1.87 saves.
-- Preserve the native save format and existing registrations when creating modded variants.
-- Sandbox maps, EDD connections and compatible upgrades are read from the updated game.
+- Updated for savegames created with **Uptime 0.1.88**, while retaining support for older 0.1.87 saves.
+- Modded variants preserve the original save format, progress and existing mod registrations.
+- Sandbox creation works with the updated game data, including automatic EDD connections and compatible upgrades.
+
+## New
+
+- Find savegames instantly by name, map or scenario using the new sidebar search. Combine search terms and clear the field to restore the full list.
 
 ## Improvements
 
-- Internal project cleanup keeps shared controls and assets consistent across the app and its development tools.
-- Development builds expose the read-only diagnosis boards. Public downloads keep them hidden.
+- Internal improvements and project cleanup.
 
-## Notes
+## Downloads and notes
 
-The RAM log reader still requires its separately verified game build; newer game support for saves does not bypass that check. Native Linux game integration remains unverified. MMR EDD remains excluded because of the reported game issue. Original saves remain unchanged.
+Download **noryx-uptime-tools.exe** for Windows or **noryx-uptime-tools-linux-x64.AppImage** for Linux. On Linux, enable **Executable as Program** in the file properties once before starting it.
+
+Original saves remain untouched: mod changes create a separate variant, a verified backup and a receipt. Existing-save changes support compatible hardware packs; in-use equipment, scenarios, customer types and scripts are protected.
+
+Windows game integration was checked with Uptime 0.1.88. Linux requires a native Uptime installation and matching tools; native game integration on Linux remains unverified. MMR EDD (16×400G) remains temporarily unavailable because of an in-game issue. macOS is not included in this release.
+
+This is an independent community utility, not an official Uptime product.

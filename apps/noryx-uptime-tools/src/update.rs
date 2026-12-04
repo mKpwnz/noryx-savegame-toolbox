@@ -748,6 +748,7 @@ mod tests {
     fn rollback_restores_exact_backup_and_refuses_external_changes() {
         let root = std::env::temp_dir().join(format!("noryx-rollback-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
         let target = root.join("app.exe");
         let backup = root.join("backup.exe");
         fs::write(&target, b"new").unwrap();

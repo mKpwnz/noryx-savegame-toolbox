@@ -174,6 +174,7 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("noryx-update-fixture-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
         fs::create_dir(root.join("current")).unwrap();
         let payload = root.join(ASSET);
         fs::write(&payload, b"expected package").unwrap();

@@ -141,6 +141,10 @@ try {
         . (Join-Path $PSScriptRoot 'build-support/dev-output.ps1')
         if (-not $PublicOnly) { Export-DevBuild $package.version $PSScriptRoot }
     }
+    if ($PublicOnly) {
+        . (Join-Path $PSScriptRoot 'build-support/dev-output.ps1')
+        Export-DevBuild $package.version $PSScriptRoot $false $true
+    }
     Write-Output ('Cargo build executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
     Write-Output ('Built standalone release: ' + (Join-Path $destination 'noryx-uptime-tools.exe'))
 } finally {

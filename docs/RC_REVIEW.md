@@ -1,12 +1,12 @@
-# v0.1.2 local review
+# v0.1.2 final local review
 
-Open dev/noryx-uptime-tools.exe from the canonical NORYXUptimeTools checkout. Linux development builds are under dev/linux; Component Lab remains separate under dev/component-lab. No signing, push or release publication before the user reviews this combined change.
+Open dev/noryx-uptime-tools.exe in NORYXUptimeTools. Build with ./build.ps1 -PublicOnly to refresh this fixed path with the exact public EXE. The candidate reports preview_tools=false and diagnostics=false in dev/windows-build.json. Diagnostics is absent from navigation and its collection timer is not started. Component Lab is not part of this candidate.
 
-- In Mod manager, the Savegames header is followed by a live search input, then the list. Search name, map or scenario with mixed case/multiple terms; clear to restore all entries.
-- Selecting and leaving a savegame retains the existing no-mutation behavior. Filtering alone must not select or edit a snapshot.
-- Local navigation includes Diagnostics before Settings. Settings remains the last normal menu entry.
-- Public dist binaries report preview_tools=false. Local dev binaries report true.
-- Diagnostics memory support remains exact-build gated to the known 0.1.87 profile. Do not treat 0.1.88 as supported RAM telemetry merely because its normal save/sandbox workflows pass.
-- Shared Exo 2 controls and the independent Lab consume one toolkit implementation. There is no embedded Components demo or duplicate root asset tree.
+- Open a new CSIMD-format snapshot from Uptime 0.1.88 and review its mod list. Both CSIMD and older CSIMC remain supported.
+- Review selected additions/removals, create a separate variant, and check its title and native game reload. Original snapshots remain untouched, with a verified backup and receipt.
+- Check the Savegames live search and normal snapshot navigation.
+- Check Sandbox configuration if used; map/EDD/start-line choices are unchanged.
 
-Full local Windows/Linux builds and synthetic native checks are summarized in VALIDATION.md. No real player saves or installed mods are inputs to tests. New GUI operation/capture requires fresh, specific permission; the v0.1.1 screenshot consent does not extend to this change.
+The installed Windows runner hash still matches the previously validated Uptime 0.1.88 build. Existing isolated native evidence covers 20 sandbox combinations and addition/removal/native reload for both save formats. Latest Windows public-only checks and final binary receipts are under the ignored review/0.1.2-final-test-2026-12-04 folder. No user save or GUI is opened by the agent for this handoff.
+
+Await the user's final test before signing/pushing further changes or publishing. Hybrid CI bootstrap/macOS test-fixture fixes remain local and paused; macOS downloads are not yet certified.
