@@ -1,20 +1,12 @@
 # NORYX | Uptime Tools roadmap
 
-## v0.1.1
+## v0.1.2
 
-- Native Linux x86-64 AppImage and Windows executable, built and checked locally.
-- Separate offline updater-test launcher using an isolated temporary app.
-- Cursor-free README and Discord screenshots from the actual application.
-- Sandbox Maps sidebar, compact mod footer and Tab/Shift+Tab input traversal.
+- Compatibility with Uptime 0.1.88 saves, retaining older-save support.
+- Live Savegames search.
+- Shared controls and a cleaned-up project structure.
+- Diagnostics hidden in the public and final-test client.
 
-## Platform follow-up
+## Follow-up
 
-Verify native Linux game/SDK integration on a Linux Uptime installation. macOS has prepared platform definitions but still needs native builds, packaging, update signing and runtime verification before a release.
-
-## Possible extensions
-
-Additional sandbox settings such as starting reputation, optional equipment or difficulty controls require native compatibility checks. Existing player worlds remain outside the sandbox creator's scope.
-
-## After v0.1.1
-
-Restructure the development repository as a conventional Rust monorepo with separate Uptime Tools, shared UI and Component Lab packages. Rename the canonical local project folder to NORYXUptimeTools and keep one clear generated dev directory. This is intentionally deferred until after release; application behavior and public delivery boundaries stay intact.
+Complete and verify the hybrid build pipeline before using the release branch for automated builds. This version uses manually uploaded local builds. Native Linux game integration and Apple Silicon macOS packaging/runtime checks remain outstanding. Diagnostic work and a new verified RAM profile remain development follow-ups.

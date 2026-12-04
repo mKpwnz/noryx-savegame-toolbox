@@ -451,7 +451,7 @@ impl Element for TextElement {
         let style = window.text_style();
 
         let (display_text, text_color) = if content.is_empty() {
-            (input.placeholder.clone(), rgba(0xEFEFF180).into())
+            (input.placeholder.clone(), ui.rgb(crate::MUTED))
         } else {
             (content, style.color)
         };
@@ -620,6 +620,12 @@ impl TextInput {
             last_bounds: None,
             is_selecting: false,
         }
+    }
+
+    /// Placeholder uses the active shared theme; it never becomes the input value.
+    pub fn with_placeholder(mut self, placeholder: &str) -> Self {
+        self.placeholder = placeholder.chars().take(256).collect::<String>().into();
+        self
     }
 
     pub fn set_value(&mut self, value: &str, cx: &mut Context<Self>) {

@@ -15,7 +15,7 @@
 - EDD tiles are ordered by per-port capacity and then WAN-port count: Residential 1x1G, Business 2x1G, Carrier 2x10G, Aggregation 4x25G, Metro 4x200G for the current native profiles. Only display order changes; native EDD selection, templates and upgrade binding are untouched.
 - Settings and Sandbox share the same sidebar-item primitive, header/body island layout, icon position, title/description typography, spacing and selected/idle surfaces. Settings navigation has its own persistent scroll handle.
 - The redundant SETTINGS / GENERAL breadcrumb and generic subtitle were removed. The page title is 20 px, with tighter 24 x 16 px content padding.
-- Map SVGs were extracted from the user-supplied Wiki page and matched by all vector paths to the MIT free Hugeicons package. Provenance and license are in assets/map-icons-provenance.json and assets/MAP_ICONS_LICENSE.txt; the license is embedded in the app notices.
+- Map SVGs were extracted from the user-supplied Wiki page and matched by all vector paths to the MIT free Hugeicons package. Provenance and license are in crates/noryx-ui/assets/map-icons-provenance.json and crates/noryx-ui/assets/MAP_ICONS_LICENSE.txt; the license is embedded in the app notices.
 
 ## Design reference
 

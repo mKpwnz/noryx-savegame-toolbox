@@ -1,41 +1,25 @@
-# NORYX | Uptime Tools v0.1.1
-
-## New
-
-- Download the app as one Windows EXE or Linux x86-64 AppImage with its desktop libraries included.
-- Review available updates from the main menu or the **Update available** badge. See the target version and release changes, then confirm **Update and restart**.
-- Choose your sandbox map from a dedicated sidebar. Your EDD sets the starting connection and compatible upgrades automatically.
-- Move between sandbox inputs with **Tab** and **Shift+Tab**.
-
-## Improvements
-
-- A compact savegame sidebar opens snapshots like a folder. Snapshot cards show the day, mod status and balance without squeezing long titles beside large badges.
-- Larger, clearer text with Exo 2 throughout the app, plus consistent controls in System, Light and Dark appearance.
-- Clearer mod versions and status badges, Workshop previews and full-color cards for pending additions and removals. Long mod descriptions wrap within their cards.
-- Smoother hover feedback, page fades and wheel scrolling, with room beside visible scrollbars.
-- A larger progress window shows planned changes and the full checklist before work starts, with live activity updates.
-- Snapshot loading stays visible briefly so fast reads do not flash the progress window.
-- Clearer getting-started instructions and current screenshots in the README.
-- Internal project and development-delivery cleanup.
-
-## Fixes
-
-- Fixed savegame and snapshot text collapsing into narrow columns.
-- Fixed a crash while scrolling.
-- Improved header dragging, double-click maximization and window controls. Maximized windows preserve space for the taskbar.
-- **Back to savegames** now clears the current selection and pending changes.
-- Fixed inconsistent sidebar spacing, clipped descriptions and unreliable control hover feedback.
-- Ordered EDD choices by capacity.
-- Linux windows use rounded corners in normal window mode.
-- Linux startup preserves the system graphics stack while providing bundled library fallbacks.
-- Linux folder selection uses an integrated browser; folder-dialog errors are visible.
+# NORYX | Uptime Tools v0.1.2
 
 ## Compatibility
 
-Open **Mod manager** to change hardware mods in a separate save variant, or **New sandbox** to create a fresh world. Original saves are preserved.
+- Updated for savegames created with **Uptime 0.1.88**, while retaining support for older 0.1.87 saves.
+- Modded variants preserve the original save format, progress and existing mod registrations.
+- Sandbox creation works with the updated game data, including automatic EDD connections and compatible upgrades.
 
-Windows game integration was tested with Uptime 0.1.87. The Linux app is built on Ubuntu 24.04 and requires a native Linux game/SDK installation; native game integration on Linux still needs verification. Existing-save changes support compatible hardware packs, not new scenarios, customer types or scripts. In-use packs are protected. New variants remain marked modded.
+## New
 
-MMR EDD (16×400G) is temporarily unavailable because of an in-game issue.
+- Find savegames instantly by name, map or scenario using the new sidebar search. Combine search terms and clear the field to restore the full list.
+
+## Improvements
+
+- Internal improvements and project cleanup.
+
+## Downloads and notes
+
+Download **noryx-uptime-tools.exe** for Windows or **noryx-uptime-tools-linux-x64.AppImage** for Linux. On Linux, enable **Executable as Program** in the file properties once before starting it.
+
+Original saves remain untouched: mod changes create a separate variant, a verified backup and a receipt. Existing-save changes support compatible hardware packs; in-use equipment, scenarios, customer types and scripts are protected.
+
+Windows game integration was checked with Uptime 0.1.88. Linux requires a native Uptime installation and matching tools; native game integration on Linux remains unverified. MMR EDD (16×400G) remains temporarily unavailable because of an in-game issue. macOS is not included in this release.
 
 This is an independent community utility, not an official Uptime product.

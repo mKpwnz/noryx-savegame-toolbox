@@ -5,7 +5,7 @@
 Add hardware mods to an existing run, remove unused packs, or create a sandbox with your choice of map, starting money, seed and EDD. EDD upgrades are filled automatically.
 
 **Who is it useful for?**
-Players customizing a run or starting a sandbox.
+Players customizing a run or starting a sandbox. Search saves instantly.
 
 ## 🔗 Links
 **Source Code:** [GitHub](<https://github.com/mKpwnz/noryx-uptime-tools>)
@@ -14,7 +14,7 @@ Players customizing a run or starting a sandbox.
 
 ## 🎮 Compatibility
 **Supported Game Branch:** Early Access — public branch
-**Supported Game Version:** Tested with Uptime 0.1.87
+**Supported Game Version:** Uptime 0.1.88 (v0.1.2)
 **Platforms:** Windows x64 / Linux x86-64 (Ubuntu VM startup tested).
 
 ## 🚀 Usage
