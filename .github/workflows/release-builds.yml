@@ -9,7 +9,7 @@ on:
                 description: Platforms to build
                 type: choice
                 default: all
-                options: [all, windows, linux, macos]
+                options: [all, windows, linux, macos, macos-arm64, macos-x64]
 
 permissions:
     contents: read
@@ -104,10 +104,36 @@ jobs:
                   if-no-files-found: error
                   retention-days: 3
 
-    macos:
+    macos_graphics:
+        name: macOS graphics capability
         if: >-
             (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
-            (github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'macos')
+            (github.event_name == 'push' || contains(fromJSON('["all","macos","macos-arm64","macos-x64"]'), inputs.platform))
+        runs-on: [self-hosted, macOS, X64, mk-runner]
+        timeout-minutes: 5
+        env:
+            DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+            - name: Read Metal devices without opening a window
+              run: |
+                  set -euo pipefail
+                  xcrun swift -framework CoreGraphics build-support/macos-graphics.swift | tee "$RUNNER_TEMP/noryx-metal.json"
+                  printf '### Native Metal devices\n\n' >> "$GITHUB_STEP_SUMMARY"
+                  cat "$RUNNER_TEMP/noryx-metal.json" >> "$GITHUB_STEP_SUMMARY"
+
+    macos:
+        needs: macos_graphics
+        name: macOS ${{ matrix.architecture }}
+        if: >-
+            (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
+            (github.event_name == 'push' || contains(fromJSON('["all","macos","macos-arm64","macos-x64"]'), inputs.platform))
+        strategy:
+            fail-fast: false
+            matrix:
+                architecture: ${{ fromJSON(inputs.platform == 'macos-arm64' && '["arm64"]' || inputs.platform == 'macos-x64' && '["x64"]' || '["arm64","x64"]') }}
         runs-on: [self-hosted, macOS, X64, mk-runner]
         timeout-minutes: 35
         env:
@@ -122,27 +148,31 @@ jobs:
               with:
                   toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
                   components: rustfmt, clippy
-                  targets: aarch64-apple-darwin, x86_64-apple-darwin
+                  targets: ${{ matrix.architecture == 'arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
             - name: Restore Rust build cache
               uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
               with:
-                  workspaces: . -> target/cargo-macos-arm64
-                  key: macos-self-hosted-x64-to-arm64
+                  workspaces: . -> target/cargo-macos-${{ matrix.architecture }}
+                  key: macos-self-hosted-x64-to-${{ matrix.architecture }}
                   cache-on-failure: true
                   cache-bin: false
-            - name: Build and verify Apple Silicon Tools app
-              run: bash ./build-macos.sh arm64
-            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+            - name: Build and verify Tools app
+              env:
+                  NORYX_MACOS_ARCHITECTURE: ${{ matrix.architecture }}
+              run: bash ./build-macos.sh "$NORYX_MACOS_ARCHITECTURE"
+            - name: Report native graphics capability
+              if: always()
+              env:
+                  NORYX_MACOS_ARCHITECTURE: ${{ matrix.architecture }}
+              run: |
+                  report="target/macos/$NORYX_MACOS_ARCHITECTURE/graphics-capabilities.json"
+                  if [[ -f "$report" ]]; then
+                      printf '### Native runner graphics\n\n' >> "$GITHUB_STEP_SUMMARY"
+                      cat "$report" >> "$GITHUB_STEP_SUMMARY"
+                  fi
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
               with:
-                  name: uptime-tools-macos-arm64-${{ github.sha }}
-                  path: dist/*-macos-arm64/noryx-uptime-tools-macos-arm64.zip
-                  if-no-files-found: error
-                  retention-days: 3
-            - name: Build and verify Intel Tools app
-              run: bash ./build-macos.sh x64
-            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-              with:
-                  name: uptime-tools-macos-x64-${{ github.sha }}
-                  path: dist/*-macos-x64/noryx-uptime-tools-macos-x64.zip
+                  path: dist/*-macos-${{ matrix.architecture }}/noryx-uptime-tools-macos-${{ matrix.architecture }}.zip
+                  archive: false
                   if-no-files-found: error
                   retention-days: 3

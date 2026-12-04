@@ -37,11 +37,12 @@ export SDKROOT
 [[ -d "$SDKROOT" ]] || { printf 'The macOS SDK directory is unavailable.\n' >&2; exit 2; }
 linker="$(xcrun --sdk macosx --find clang)"
 export "$linker_variable=$linker"
-# Reuse the populated cache for both target triples without rebuilding host dependencies.
-export CARGO_TARGET_DIR="$project_root/target/cargo-macos-arm64"
+export CARGO_TARGET_DIR="$project_root/target/cargo-macos-$architecture"
 export MACOSX_DEPLOYMENT_TARGET=14.0
 output="$project_root/target/macos/$architecture"
 mkdir -p "$output" dist
+xcrun swift -framework CoreGraphics build-support/macos-graphics.swift > "$output/graphics-capabilities.json"
+cat "$output/graphics-capabilities.json"
 cargo fmt --all --check
 cargo metadata --locked --format-version 1 --no-deps > "$output/workspace.json"
 version="$(jq -er '.packages[] | select(.name == "noryx-uptime-tools") | .version' "$output/workspace.json")"
