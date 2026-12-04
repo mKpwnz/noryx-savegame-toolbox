@@ -1,19 +1,18 @@
-# 🛠️ NORYX | Uptime Tools — v0.1.2
+# 🛠️ NORYX | Uptime Tools — v0.1.3 preview
 
-## 🔧 Game compatibility
+## 🧭 Navigation
 
-- Supports saves created with **Uptime 0.1.88**, while keeping older 0.1.87 saves readable.
-- New variants retain the native save format, progress and existing mod registrations.
-- Sandbox connections and compatible upgrades follow the updated game data.
+- Switch between Mod manager, New sandbox and Settings directly in the header.
+- Tool actions stay directly on their pages, without Dashboard or command submenus.
+- New sandbox opens with a steady progress dialog instead of a brief flash.
+- A slim global status bar shows game detection, activity and errors with clear status colors.
 
-## 🔎 Savegames search
+## 🔄 Update experience
 
-Find saves instantly by name, map or scenario. Combine search terms or clear the search to show everything again.
+- A blue update action appears only when a new version is available; manual checks live in Settings → About.
+- Updates open on a dedicated page with readable, formatted release notes.
+- Headings, lists, emphasis, links and code formatting are shown properly.
+- Jump straight to the latest stable version and see the changes from all skipped releases, newest first.
+- Go back without losing your save selection. **Update and restart** explicitly starts installation.
 
-## ⚠️ Notes
-
-Original saves stay untouched. Existing-run changes support compatible hardware, with in-use packs protected. Native Linux game integration remains unverified. MMR 16×400G remains unavailable. macOS is not included yet.
-
-## 📥 Download
-
-[Windows EXE / Linux AppImage](https://github.com/mKpwnz/noryx-uptime-tools/releases/tag/v0.1.2)
+Local review candidate; not published yet. Savegame support and mod-management behavior are unchanged.

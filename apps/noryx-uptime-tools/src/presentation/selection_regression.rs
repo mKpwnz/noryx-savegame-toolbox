@@ -38,6 +38,7 @@ fn actual_savegame_and_snapshot_lists_preserve_metadata_width_with_overflow(
             Manager::with_preferences(cx, WindowAppearance::Dark, Preferences::default())
         });
         view.update(cx, |this, _| {
+            this.page = super::Page::ModManager;
             this.discovery.saves = (0..count)
                 .map(|index| SaveEntry {
                     path: format!("synthetic-{index}.save").into(),
@@ -131,7 +132,7 @@ fn actual_savegame_and_snapshot_lists_preserve_metadata_width_with_overflow(
 
 #[gpui::test]
 fn snapshot_read_waits_on_failure_and_cannot_finish_a_newer_activity(cx: &mut TestAppContext) {
-    use super::loading::{Operation, SNAPSHOT_MINIMUM_DISPLAY};
+    use super::loading::{MINIMUM_DISPLAY, Operation};
     let executor = cx.executor();
     executor.allow_parking();
     for superseded in [false, true] {
@@ -152,9 +153,10 @@ fn snapshot_read_waits_on_failure_and_cannot_finish_a_newer_activity(cx: &mut Te
                 this.status = "Newer activity".into();
             }
         });
-        executor.advance_clock(SNAPSHOT_MINIMUM_DISPLAY);
+        executor.advance_clock(MINIMUM_DISPLAY);
         executor.run_until_parked();
         view.update(cx, |this, _| {
+            this.page = super::Page::ModManager;
             assert!(this.loaded.is_none());
             if superseded {
                 assert!(matches!(this.operation, Some(Operation::Discover)));
@@ -197,6 +199,7 @@ fn portable_folder_dialog_renders_navigates_and_cancels_without_portal(cx: &mut 
     });
     executor.run_until_parked();
     view.update(cx, |this, _| {
+        this.page = super::Page::ModManager;
         let picker = this.folder_picker.as_ref().unwrap();
         assert!(!picker.busy && picker.error.is_none());
         assert_eq!(picker.folders.len(), 1);
@@ -207,6 +210,7 @@ fn portable_folder_dialog_renders_navigates_and_cancels_without_portal(cx: &mut 
     assert!(cx.debug_bounds("noryx-folder-dialog").is_some());
     cx.simulate_keystrokes("escape");
     view.update(cx, |this, _| {
+        this.page = super::Page::ModManager;
         assert!(this.folder_picker.is_none());
         assert!(!this.is_busy());
         assert_eq!(this.discovery.mods, vec![root.clone()]);

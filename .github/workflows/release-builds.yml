@@ -26,10 +26,10 @@ jobs:
         if: >-
             (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
             (github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'windows')
-        runs-on: windows-latest
+        runs-on: [self-hosted, windows, mk-runner]
         timeout-minutes: 35
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
                   persist-credentials: false
             - name: Activate tested Rust toolchain
@@ -41,8 +41,8 @@ jobs:
             - name: Restore Rust build cache
               uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
               with:
-                  key: windows-latest-tools
-                  cache-on-failure: false
+                  key: windows-self-hosted-tools
+                  cache-on-failure: true
             - name: Build and verify Tools only
               id: build
               shell: pwsh
@@ -50,7 +50,7 @@ jobs:
                   ./build.ps1 -PublicOnly
                   $release = Get-Content target/release-delivery.json -Raw | ConvertFrom-Json
                   "artifact=dist/noryx-uptime-tools-$($release.version)-windows-x64/noryx-uptime-tools.exe" >> $env:GITHUB_OUTPUT
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
               with:
                   name: uptime-tools-windows-x64-${{ github.sha }}
                   path: ${{ steps.build.outputs.artifact }}
@@ -64,7 +64,7 @@ jobs:
         runs-on: [self-hosted, linux, mk-runner]
         timeout-minutes: 45
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
                   persist-credentials: false
                   clean: false
@@ -73,11 +73,11 @@ jobs:
                   set -euo pipefail
                   [[ "$(git rev-parse --show-toplevel)" == "$GITHUB_WORKSPACE" ]]
                   git clean -ffdx -e /target/
-            - name: Activate tested Rust toolchain
-              run: |
-                  set -euo pipefail
-                  rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
-                  rustc --version
+            - name: Install and activate tested Rust toolchain
+              uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+              with:
+                  toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
+                  components: rustfmt, clippy
             - name: Build and verify Tools only
               id: build
               run: |
@@ -85,7 +85,7 @@ jobs:
                   bash ./build.sh --public-only
                   version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
                   printf 'artifact=dist/noryx-uptime-tools-%s-linux-appimage-x64/noryx-uptime-tools-linux-x64.AppImage\n' "$version" >> "$GITHUB_OUTPUT"
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
               with:
                   name: uptime-tools-linux-x64-${{ github.sha }}
                   path: ${{ steps.build.outputs.artifact }}
@@ -96,28 +96,29 @@ jobs:
         if: >-
             (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
             (github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'macos')
-        runs-on: macos-latest
+        runs-on: [self-hosted, macOS, X64, mk-runner]
         timeout-minutes: 35
         env:
             CARGO_BUILD_JOBS: 3
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
                   persist-credentials: false
             - name: Activate tested Rust toolchain
               run: |
                   set -euo pipefail
                   rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
+                  rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-apple-darwin
                   rustc --version
             - name: Restore Rust build cache
               uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
               with:
                   workspaces: . -> target/cargo-macos-arm64
-                  key: macos-latest-arm64
-                  cache-on-failure: false
+                  key: macos-self-hosted-x64-to-arm64
+                  cache-on-failure: true
             - name: Build and verify Tools app only
               run: bash ./build-macos.sh
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
               with:
                   name: uptime-tools-macos-arm64-${{ github.sha }}
                   path: dist/*-macos-arm64/noryx-uptime-tools-macos-arm64.zip

@@ -3,8 +3,13 @@ use super::*;
 pub(super) struct Updater {
     pub available: Option<crate::update::Release>,
     pub status: String,
-    checking: bool,
-    pub confirmation: Option<crate::update::Release>,
+    pub checking: bool,
+    pub review: Option<Review>,
+    return_page: Page,
+}
+pub(super) struct Review {
+    pub release: crate::update::Release,
+    pub document: noryx_ui::markdown::Document,
 }
 impl Default for Updater {
     fn default() -> Self {
@@ -12,7 +17,8 @@ impl Default for Updater {
             available: None,
             status: "Checking for updates…".into(),
             checking: false,
-            confirmation: None,
+            review: None,
+            return_page: Page::ModManager,
         }
     }
 }
@@ -71,6 +77,9 @@ impl Manager {
                         this.updater.status = format!("Update check unavailable: {error}")
                     }
                 }
+                if this.page == Page::Updates && this.updater.review.is_none() {
+                    this.prepare_update_review();
+                }
                 cx.notify();
             }));
         })
@@ -110,125 +119,116 @@ impl Manager {
         if self.is_busy() {
             return;
         }
-        self.updater.confirmation = self.updater.available.clone();
+        let Some(release) = self.updater.available.clone() else {
+            return;
+        };
+        let document = noryx_ui::markdown::Document::parse(&release.notes);
+        self.updater.review = Some(Review { release, document });
+        if self.page != Page::Updates {
+            self.updater.return_page = self.page;
+        }
+        self.open_page(Page::Updates);
         self.select.open = None;
         self.scroll_to_start(scrollbars::Area::ReleaseNotes);
         self.focus.focus(window);
         cx.notify();
     }
     pub(super) fn confirm_update(&mut self, cx: &mut Context<Self>) {
-        if self.operation.is_some() {
+        if self.page != Page::Updates || self.is_busy() {
             return;
         }
-        if let Some(release) = self.updater.confirmation.take() {
-            self.download_update(release, cx);
+        if let Some(review) = self.updater.review.as_ref() {
+            self.download_update(review.release.clone(), cx);
         }
     }
     pub(super) fn cancel_update(&mut self, cx: &mut Context<Self>) {
-        self.updater.confirmation = None;
+        if self.page != Page::Updates || self.is_busy() {
+            return;
+        }
+        self.open_page(self.updater.return_page);
         cx.notify();
     }
-    fn update_button(&self, id: &'static str, header: bool, cx: &Context<Self>) -> Control {
-        let label = if crate::update::test_mode::active() {
-            "Review test update".into()
-        } else {
-            self.updater.available.as_ref().map_or_else(
-                || "Review update".into(),
-                |r| format!("Review update · v{}", r.version),
-            )
-        };
-        self.ui
-            .selection(id, true)
-            .h(px(34.))
-            .px_3()
-            .flex()
-            .items_center()
-            .gap_2()
-            .opacity(if self.is_busy() { 0.5 } else { 1. })
-            .child(
-                svg()
-                    .path("refresh.svg")
-                    .size(px(14.))
-                    .text_color(self.ui.rgb(ACCENT_TEXT)),
-            )
-            .child(
-                self.ui
-                    .label(label, ACCENT_TEXT, noryx_ui::FONT_META)
-                    .font_weight(FontWeight::MEDIUM),
-            )
-            .on_click(cx.listener(move |this, _, window, cx| {
-                if header && this.header.dragged {
-                    return;
-                }
-                this.request_update(window, cx);
-            }))
-    }
-    pub(super) fn menu_update(&self, cx: &Context<Self>) -> Option<Control> {
-        self.updater
-            .available
-            .as_ref()
-            .map(|_| self.update_button("menu-review-update", true, cx))
-    }
-    pub(super) fn header_brand(&self, cx: &Context<Self>) -> Div {
-        let mut notices = div().flex().flex_col().items_end().flex_shrink_0().gap_1();
-        if crate::update::test_mode::active() {
-            notices = notices.child(
-                self.ui
-                    .badge("LOCAL TEST", false)
-                    .text_size(px(8.))
-                    .py_0()
-                    .px_1(),
-            );
-        }
-        if self.updater.available.is_some() {
-            notices = notices.child(
-                self.ui
-                    .selection("update-available-badge", true)
-                    .px_1()
-                    .h(px(14.))
-                    .flex()
-                    .items_center()
-                    .child(
-                        self.ui
-                            .label("Update available", ACCENT_TEXT, noryx_ui::FONT_SMALL),
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        if !this.header.dragged {
-                            this.request_update(window, cx);
-                        }
-                    })),
-            );
-        }
-        let show = crate::update::test_mode::active() || self.updater.available.is_some();
+    pub(super) fn header_brand(&self, window: &Window) -> Div {
+        let notice = crate::update::test_mode::active().then(|| {
+            self.ui
+                .badge("LOCAL TEST", false)
+                .text_size(px(8.))
+                .py_0()
+                .px_1()
+                .into_any_element()
+        });
         self.ui.brand(
-            layout::LIBRARY_HEADER_WIDTH,
-            show.then(|| notices.into_any_element()),
+            if window.viewport_size().width < px(840.) {
+                180.
+            } else {
+                layout::LIBRARY_HEADER_WIDTH
+            },
+            notice,
         )
     }
-    pub(super) fn updates_setting(&self, cx: &Context<Self>) -> Div {
-        let control = if self.updater.available.is_some() {
-            self.update_button("settings-download-update", false, cx)
+    pub(super) fn header_update(&self, window: &Window, cx: &Context<Self>) -> Option<Control> {
+        self.updater.available.as_ref()?;
+        let compact = window.viewport_size().width < px(1120.);
+        Some(
+            self.ui
+                .navigation_action(
+                    "menu-review-update",
+                    if compact {
+                        "Update"
+                    } else {
+                        "Update available"
+                    },
+                    "refresh.svg",
+                )
+                .debug_selector(|| "menu-updates".into())
+                .opacity(if self.is_busy() { 0.45 } else { 1. })
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.navigate(Page::Updates, window, cx)),
+                ),
+        )
+    }
+    pub(super) fn updates_settings(&self, cx: &Context<Self>) -> Div {
+        let label = if self.updater.checking {
+            "Checking…"
+        } else if self.updater.available.is_some() {
+            "Review update"
         } else {
+            "Check for updates"
+        };
+        self.ui.row(
+            "App updates",
+            self.updater.status.clone(),
             self.ui
                 .button(
-                    "check-updates",
-                    if self.updater.checking {
-                        "Checking…"
-                    } else {
-                        "Check for updates"
-                    },
-                    false,
-                    !self.updater.checking && !self.is_busy(),
+                    "settings-review-update",
+                    label,
+                    self.updater.available.is_some(),
+                    !self.is_busy() && !self.updater.checking,
                 )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    if !this.is_busy() {
-                        this.check_updates(cx);
-                    }
-                }))
-        };
-        div().child(
-            self.ui
-                .row("App updates", self.updater.status.clone(), control),
+                .on_click(cx.listener(|this, _, window, cx| this.show_updates(window, cx))),
         )
+    }
+    pub(super) fn show_updates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_busy() {
+            return;
+        }
+        if self.updater.available.is_some() {
+            self.request_update(window, cx);
+            return;
+        }
+        if self.page != Page::Updates {
+            self.updater.return_page = self.page;
+        }
+        self.updater.review = None;
+        self.open_page(Page::Updates);
+        self.focus.focus(window);
+        self.check_updates(cx);
+        cx.notify();
+    }
+    fn prepare_update_review(&mut self) {
+        if let Some(release) = self.updater.available.clone() {
+            let document = noryx_ui::markdown::Document::parse(&release.notes);
+            self.updater.review = Some(Review { release, document });
+        }
     }
 }

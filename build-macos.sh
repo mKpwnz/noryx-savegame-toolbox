@@ -4,16 +4,27 @@ cd -- "$(dirname -- "$0")"
 project_root="$PWD"
 [[ "$(uname -s)" == Darwin ]] || { printf 'Run this build on macOS with full Xcode.\n' >&2; exit 2; }
 [[ $# -eq 0 ]] || { printf 'Usage: bash build-macos.sh\n' >&2; exit 2; }
-for tool in cargo rustc jq xcrun iconutil codesign ditto plutil; do
+for tool in cargo rustc rustup jq xcrun iconutil codesign ditto plutil lipo otool; do
     command -v "$tool" >/dev/null || { printf 'Missing build tool: %s\n' "$tool" >&2; exit 2; }
 done
 xcrun --find metal
 xcrun --find metallib
 host="$(rustc -vV | sed -n 's/^host: //p')"
 case "$host" in
-    aarch64-apple-darwin) architecture=arm64 ;;
-    *) printf 'Only native Apple Silicon macOS hosts are supported: %s\n' "$host" >&2; exit 2 ;;
+    aarch64-apple-darwin|x86_64-apple-darwin) ;;
+    *) printf 'A macOS Apple Silicon or Intel host is required: %s\n' "$host" >&2; exit 2 ;;
 esac
+target=aarch64-apple-darwin
+architecture=arm64
+rustup target list --installed | grep -Fx "$target" >/dev/null || {
+    printf 'Missing Rust target. Install with: rustup target add %s\n' "$target" >&2
+    exit 2
+}
+SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+export SDKROOT
+[[ -d "$SDKROOT" ]] || { printf 'The macOS SDK directory is unavailable.\n' >&2; exit 2; }
+CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER="$(xcrun --sdk macosx --find clang)"
+export CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER
 export CARGO_TARGET_DIR="$project_root/target/cargo-macos-$architecture"
 export MACOSX_DEPLOYMENT_TARGET=14.0
 output="$project_root/target/macos/$architecture"
@@ -23,14 +34,22 @@ cargo metadata --locked --format-version 1 --no-deps > "$output/workspace.json"
 version="$(jq -er '.packages[] | select(.name == "noryx-uptime-tools") | .version' "$output/workspace.json")"
 package_id="$(jq -er '.packages[] | select(.name == "noryx-uptime-tools") | .id' "$output/workspace.json")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'Expected a stable patch version.\n' >&2; exit 2; }
-cargo run --manifest-path tools/notices/Cargo.toml --locked -- "$project_root" "$host" "$output/THIRD_PARTY_NOTICES.txt"
+cargo run --manifest-path tools/notices/Cargo.toml --locked --target "$host" -- "$project_root" "$target" "$output/THIRD_PARTY_NOTICES.txt"
 export NORYX_NOTICES_FILE="$output/THIRD_PARTY_NOTICES.txt"
-cargo clippy -p noryx-uptime-tools --all-targets --no-default-features --locked -- -D warnings
-cargo test -p noryx-uptime-tools --no-default-features --locked
-cargo build -p noryx-uptime-tools --release --no-default-features --locked --message-format json-render-diagnostics > "$output/build.jsonl"
-binary="$CARGO_TARGET_DIR/release/noryx-uptime-tools"
-"$binary" --verify-assets > "$output/asset-verification.json"
-jq -e --arg version "$version" '.platform == "macos" and .version == $version and .embedded_notices and (.preview_tools == false)' "$output/asset-verification.json" >/dev/null
+cargo clippy -p noryx-uptime-tools --target "$target" --all-targets --no-default-features --locked -- -D warnings
+cargo test -p noryx-uptime-tools --target "$host" --no-default-features --locked
+cargo build -p noryx-uptime-tools --target "$target" --release --no-default-features --locked --message-format json-render-diagnostics > "$output/build.jsonl"
+binary="$CARGO_TARGET_DIR/$target/release/noryx-uptime-tools"
+[[ "$(lipo -archs "$binary")" == arm64 ]] || { printf 'Expected an ARM64-only macOS executable.\n' >&2; exit 2; }
+otool -L "$binary" > "$output/linked-libraries.txt"
+otool -l "$binary" > "$output/macho-load-commands.txt"
+if [[ "$host" == "$target" ]]; then
+    "$binary" --verify-assets > "$output/asset-verification.json"
+    jq -e --arg version "$version" '.platform == "macos" and .version == $version and .embedded_notices and (.preview_tools == false)' "$output/asset-verification.json" >/dev/null
+else
+    jq -n --arg host "$host" --arg target "$target" --arg version "$version" \
+        '{host:$host,target:$target,version:$version,architecture:"arm64",runtime_verified:false,reason:"Apple Silicon execution is unavailable on an Intel host"}' > "$output/cross-verification.json"
+fi
 icon_source="$(jq -s -er --arg id "$package_id" '[.[] | select(.reason == "build-script-executed" and .package_id == $id) | .out_dir] | unique | if length == 1 then .[0] else error("Expected one Tools build-script output") end' "$output/build.jsonl")"
 bundle="$output/NORYX Uptime Tools.app"
 [[ ! -L "$bundle" ]] || { printf 'App bundle must not be a symlink.\n' >&2; exit 2; }
@@ -62,8 +81,11 @@ PLIST
 plutil -lint "$bundle/Contents/Info.plist"
 codesign --force --sign - --timestamp=none "$bundle"
 codesign --verify --deep --strict --verbose=2 "$bundle"
-"$bundle/Contents/MacOS/noryx-uptime-tools" --verify-assets > "$output/bundle-verification.json"
-jq -e --arg version "$version" '.platform == "macos" and .version == $version and .embedded_notices and (.preview_tools == false)' "$output/bundle-verification.json" >/dev/null
+[[ "$(lipo -archs "$bundle/Contents/MacOS/noryx-uptime-tools")" == arm64 ]] || { printf 'Bundle executable architecture mismatch.\n' >&2; exit 2; }
+if [[ "$host" == "$target" ]]; then
+    "$bundle/Contents/MacOS/noryx-uptime-tools" --verify-assets > "$output/bundle-verification.json"
+    jq -e --arg version "$version" '.platform == "macos" and .version == $version and .embedded_notices and (.preview_tools == false)' "$output/bundle-verification.json" >/dev/null
+fi
 delivery="$project_root/dist/noryx-uptime-tools-$version-macos-$architecture"
 mkdir -p "$delivery"
 archive="$delivery/noryx-uptime-tools-macos-$architecture.zip"
@@ -72,4 +94,4 @@ shopt -s nullglob dotglob
 entries=("$delivery"/*)
 [[ ${#entries[@]} -eq 1 && "${entries[0]}" == "$archive" && -f "$archive" && ! -L "$archive" ]] || { printf 'macOS delivery must contain only the Tools app archive.\n' >&2; exit 2; }
 shasum -a 256 "$archive" > "$output/SHA256SUMS.txt"
-printf 'Built macOS candidate: %s\nAd-hoc signed; Apple notarization and GUI/game validation are still required.\n' "$archive"
+printf 'Built macOS candidate: %s\nHost: %s | Target: %s\nAd-hoc signed; Apple notarization and Apple Silicon runtime/GUI/game validation are still required.\n' "$archive" "$host" "$target"

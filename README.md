@@ -27,11 +27,11 @@ The new world starts without customers, servers or switches. Fixed map infrastru
 ## Get started
 
 1. Download the file for your platform from [Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest): `noryx-uptime-tools.exe` for Windows or `noryx-uptime-tools-linux-x64.AppImage` for Linux. Run it from a writable folder; on Linux, open **Properties → Permissions → Executable as Program**, then double-click the AppImage.
-2. Open **Mod manager**, choose a savegame and snapshot, and select your changes.
+2. In **Mod manager**, choose a savegame and snapshot and select your changes.
 3. Click **Review changes**, then **Create modded variant**. The new variant is saved beside the original, with a backup.
 4. Enable the matching mods in Uptime before loading your new variant.
 
-Or open **New sandbox** to create a fresh world. There is no need to choose save-file or output paths.
+Or open **New sandbox** to create a fresh world. Switch between tools and Settings directly in the top navigation. There is no need to choose save-file or output paths.
 
 ## Follow your changes
 
@@ -43,7 +43,7 @@ Choose **System**, **Light** or **Dark** appearance in Settings. Choose a savega
 
 ## Updates
 
-When a newer version is available, a subtle blue **Review update** action appears in the main menu, with an **Update available** badge by the logo. Either opens the target version and release changes. Confirm **Update and restart** to continue. You can also check in **Settings → About**, or download the latest app from Releases yourself.
+When a newer version is available, a blue **Update available** action appears in the header. It opens the target version and formatted release notes. To check manually, use **Settings → About → App updates**. Confirm **Update and restart** to continue, or download the latest app from Releases yourself.
 
 ## Compatibility and important notes
 

@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 description = "Shared NORYX desktop components and interaction primitives"
 [dependencies]
+pulldown-cmark = { version = "=0.13.6", default-features = false }
 anyhow = "1.0.105"
 raw-window-handle = "0.6.2"
 serde = { version = "1.0.229", features = ["derive"] }

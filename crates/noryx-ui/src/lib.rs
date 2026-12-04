@@ -4,7 +4,9 @@ mod cards;
 pub use cards::{EntryCard, EntryKind};
 pub mod header;
 pub mod input;
+pub mod markdown;
 pub mod motion;
+pub mod placement;
 pub mod scroll;
 pub mod shell;
 mod switch;
@@ -13,12 +15,14 @@ mod theme;
 pub mod tokens;
 mod tone;
 mod widgets;
+mod workspace;
 pub use assets::Assets;
 use gpui::{prelude::*, *};
 pub use motion::Control;
 pub use theme::{Accent, Theme, Typography};
 pub use tokens::*;
 pub use tone::Tone;
+pub use workspace::{STATUS_BAR_HEIGHT, STATUS_ITEM_HEIGHT, StatusTone};
 pub const FONT_LICENSE: &str = include_str!("../assets/fonts/OFL.txt");
 pub fn install_fonts(cx: &App) -> anyhow::Result<()> {
     cx.text_system()

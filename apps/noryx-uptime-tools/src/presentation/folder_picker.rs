@@ -297,7 +297,7 @@ impl Manager {
                 .top(px(HEADER_HEIGHT))
                 .left_0()
                 .right_0()
-                .bottom_0()
+                .bottom(px(status_bar::HEIGHT))
                 .flex()
                 .items_center()
                 .justify_center()

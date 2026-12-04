@@ -12,6 +12,7 @@ fn typing_filters_the_real_sidebar_immediately_and_clearing_restores_entries(
         Manager::with_preferences(cx, WindowAppearance::Dark, theme::Preferences::default())
     });
     view.update(cx, |this, _| {
+        this.page = super::Page::ModManager;
         for (index, name) in ["Campus Build", "Garage Lab"].into_iter().enumerate() {
             this.discovery.saves.push(SaveEntry {
                 path: format!("synthetic-{index}.save").into(),

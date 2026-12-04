@@ -1,25 +1,22 @@
-# NORYX | Uptime Tools v0.1.2
+# NORYX | Uptime Tools v0.1.3 — preview
 
-## Compatibility
+## Navigation
 
-- Updated for savegames created with **Uptime 0.1.88**, while retaining support for older 0.1.87 saves.
-- Modded variants preserve the original save format, progress and existing mod registrations.
-- Sandbox creation works with the updated game data, including automatic EDD connections and compatible upgrades.
+- Switch directly between Mod manager, New sandbox and Settings in the top navigation.
+- Tool actions stay directly on their pages, with no Dashboard or command submenus.
+- The window starts at 1600×900 when space allows and adapts to smaller displays while keeping a 5% margin on every side.
+- Opening New sandbox keeps its progress dialog visible briefly so fast option reads do not flash.
 
-## New
+## Status bar
 
-- Find savegames instantly by name, map or scenario using the new sidebar search. Combine search terms and clear the field to restore the full list.
+- A slim island-style status row has a full Uptime field below the sidebar, consistent spacing, uppercase state labels and flexible space for activity details.
 
-## Improvements
+## Updates
 
-- Internal improvements and project cleanup.
+- A blue update action appears only when a new version is available. Manual checks live in Settings → About.
+- Review an update on its own page instead of in a modal window.
+- Release notes display headings, lists, emphasis, links and code formatting.
+- Update straight to the latest stable version and read the changes from every skipped release, newest first.
+- Return to your previous page without losing the selected save or snapshot. Installation starts only after clicking **Update and restart**.
 
-## Downloads and notes
-
-Download **noryx-uptime-tools.exe** for Windows or **noryx-uptime-tools-linux-x64.AppImage** for Linux. On Linux, enable **Executable as Program** in the file properties once before starting it.
-
-Original saves remain untouched: mod changes create a separate variant, a verified backup and a receipt. Existing-save changes support compatible hardware packs; in-use equipment, scenarios, customer types and scripts are protected.
-
-Windows game integration was checked with Uptime 0.1.88. Linux requires a native Uptime installation and matching tools; native game integration on Linux remains unverified. MMR EDD (16×400G) remains temporarily unavailable because of an in-game issue. macOS is not included in this release.
-
-This is an independent community utility, not an official Uptime product.
+This is a local review candidate. Existing savegame compatibility and mod-management behavior are unchanged. Downloads and publication will follow after review.

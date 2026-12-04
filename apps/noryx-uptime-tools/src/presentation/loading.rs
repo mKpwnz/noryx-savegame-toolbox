@@ -1,7 +1,7 @@
 use super::*;
 
 mod timing;
-pub(super) use timing::{SNAPSHOT_MINIMUM_DISPLAY, present_snapshot};
+pub(super) use timing::{MINIMUM_DISPLAY, present_activity};
 
 #[derive(Clone, Copy)]
 pub(super) enum Operation {
@@ -270,7 +270,7 @@ impl Manager {
             .top(px(HEADER_HEIGHT))
             .left_0()
             .right_0()
-            .bottom_0()
+            .bottom(px(status_bar::HEIGHT))
             .flex()
             .items_center()
             .justify_center()

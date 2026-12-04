@@ -129,7 +129,7 @@ impl Manager {
                 ),
                 ui.read_only("Community utility"),
             ))
-            .child(self.updates_setting(cx))
+            .child(self.updates_settings(cx))
             .child(ui.row("Open-source licenses", "Complete license texts are included in this executable.", ui.button("export-licenses", "Export licenses", false, true).on_click(cx.listener(|this, _, _, cx| {
                 match crate::licensing::export() { Ok(path) => this.updater.status = format!("Licenses saved to {}", path.display()), Err(error) => this.updater.status = format!("Could not export licenses: {error:#}") }
                 cx.notify();

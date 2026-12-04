@@ -72,6 +72,8 @@ impl Manager {
             }
         };
         let sender = self.begin_activity(loading::Operation::Options, cx);
+        let activity_id = self.activity_id;
+        let minimum_display = cx.background_executor().timer(loading::MINIMUM_DISPLAY);
         self.error = false;
         let task = cx.background_spawn(async move {
             sandbox::options(&game, &cache, &|message| {
@@ -79,8 +81,13 @@ impl Manager {
             })
         });
         cx.spawn(async move |this, cx| {
-            let result = task.await;
+            let result = loading::present_activity(task, minimum_display).await;
             drop(this.update(cx, |this, cx| {
+                if this.activity_id != activity_id
+                    || !matches!(this.operation, Some(loading::Operation::Options))
+                {
+                    return;
+                }
                 this.operation = None;
                 match result {
                     Ok(options) => {
@@ -105,7 +112,7 @@ impl Manager {
         cx.notify();
     }
 
-    fn create_sandbox(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn create_sandbox(&mut self, cx: &mut Context<Self>) {
         if self.is_busy() {
             return;
         }

@@ -134,35 +134,27 @@ impl Manager {
 impl Manager {
     pub(super) fn top_menu(&self, window: &Window, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut navigation = div().min_w_0().flex().h_full().items_center().gap_1();
-        for (page, id, name, icon) in [
-            (Page::ModManager, "menu-mods", "Mod manager", "mods.svg"),
-            (Page::Sandbox, "menu-sandbox", "New sandbox", "mods.svg"),
-            (
-                Page::Diagnostics,
-                "menu-diagnostics",
-                "Diagnostics",
-                "shield.svg",
-            ),
-            (Page::Settings, "menu-settings", "Settings", "settings.svg"),
-        ] {
+        let mut navigation = div()
+            .min_w_0()
+            .flex_shrink_0()
+            .flex()
+            .h_full()
+            .items_center()
+            .gap_1();
+        for &page in Page::tabs() {
             if !page.visible() {
                 continue;
             }
-            let selected = self.page == page;
-            navigation = navigation.child(ui.navigation_item(id, name, icon, selected).on_click(
-                cx.listener(move |this, _, window, cx| {
-                    if this.is_busy() || this.header.dragged {
-                        return;
-                    }
-                    this.focus.focus(window);
-                    this.open_page(page);
-                    if page == Page::Sandbox && !this.creator.is_loaded() {
-                        this.load_sandbox_options(cx);
-                    }
-                    cx.notify();
-                }),
-            ));
+            let (id, label, icon) = page.navigation();
+            let item = if window.viewport_size().width < px(1120.) {
+                ui.navigation_icon(id, icon, self.page == page)
+            } else {
+                ui.navigation_item(id, label, icon, self.page == page)
+            };
+            navigation =
+                navigation.child(item.debug_selector(move || id.into()).on_click(
+                    cx.listener(move |this, _, window, cx| this.navigate(page, window, cx)),
+                ));
         }
         div()
             .h(px(HEADER_HEIGHT))
@@ -170,14 +162,15 @@ impl Manager {
             .flex()
             .items_center()
             .gap_2()
-            .child(self.header_brand(cx))
+            .child(self.header_brand(window))
             .child(navigation)
+            .children(self.header_update(window, cx))
             .child(div().flex_1().h_full())
-            .children(self.menu_update(cx))
             .child(
                 div()
                     .h_full()
                     .flex_shrink_0()
+                    .debug_selector(|| "tools-window-controls".into())
                     .child(self.window_controls(window.is_maximized(), cx)),
             )
     }
@@ -261,6 +254,7 @@ impl Manager {
             Page::Settings => self.settings_page(cx),
             Page::Sandbox => self.creator_page(cx),
             Page::Diagnostics => self.diagnostics_page(cx),
+            Page::Updates => self.update_page(cx),
         }
     }
 }

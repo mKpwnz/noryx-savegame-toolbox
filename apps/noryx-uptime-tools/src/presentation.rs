@@ -38,12 +38,16 @@ enum Page {
     Sandbox,
     Settings,
     Diagnostics,
+    Updates,
 }
 
 impl Page {
     fn visible(self) -> bool {
         cfg!(feature = "diagnostics")
-            || matches!(self, Self::ModManager | Self::Sandbox | Self::Settings)
+            || matches!(
+                self,
+                Self::ModManager | Self::Sandbox | Self::Settings | Self::Updates
+            )
     }
 }
 
@@ -86,7 +90,7 @@ struct Manager {
     library_query: String,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 15],
+    scrolls: [scrollbars::ScrollState; 16],
     diagnostics: diagnostics_ui::State,
     select: select::State,
     header: noryx_ui::header::HeaderGesture,
@@ -146,9 +150,7 @@ fn save_name(entry: &SaveEntry) -> String {
 
 impl Manager {
     fn is_busy(&self) -> bool {
-        self.operation.is_some()
-            || self.updater.confirmation.is_some()
-            || self.folder_picker.is_some()
+        self.operation.is_some() || self.folder_picker.is_some()
     }
 
     fn new(cx: &mut Context<Self>, appearance: WindowAppearance) -> Self {
@@ -297,9 +299,7 @@ impl Manager {
         self.installed.clear();
         let progress = self.begin_activity(loading::Operation::Read, cx);
         let activity_id = self.activity_id;
-        let minimum_display = cx
-            .background_executor()
-            .timer(loading::SNAPSHOT_MINIMUM_DISPLAY);
+        let minimum_display = cx.background_executor().timer(loading::MINIMUM_DISPLAY);
         self.error = false;
         self.status = "Reading the save and installed mods…".into();
         let completion_notice = self.after_load_notice.take();
@@ -350,7 +350,7 @@ impl Manager {
             Ok::<_, anyhow::Error>((save, installed, blocks))
         });
         cx.spawn(async move |this, cx| {
-            let result = loading::present_snapshot(task, minimum_display).await;
+            let result = loading::present_activity(task, minimum_display).await;
             let _ = this.update(cx, |this, cx| {
                 if this.activity_id != activity_id
                     || !matches!(this.operation, Some(loading::Operation::Read))
@@ -563,6 +563,8 @@ mod diagnostics_ui;
 #[path = "presentation/diagnostics_unavailable.rs"]
 mod diagnostics_ui;
 mod folder_picker;
+mod navigation;
+mod status_bar;
 use noryx_ui::input;
 mod layout;
 #[cfg(windows)]
@@ -575,8 +577,10 @@ mod scrollbars;
 mod select;
 mod settings;
 mod theme;
-mod update_confirmation;
+mod update_page;
 mod updater;
+#[cfg(all(test, target_os = "linux"))]
+mod updater_regression;
 mod views;
 mod widgets;
 impl Render for Manager {
@@ -585,8 +589,8 @@ impl Render for Manager {
         let ui = self.ui;
         let surface = div()
             .id("toolbox")
-            .when(self.updater.confirmation.is_some(), |root| {
-                root.key_context("UpdateConfirmation")
+            .when(self.page == Page::Updates, |root| {
+                root.key_context("UpdatePage")
             })
             .relative()
             .size_full()
@@ -647,8 +651,8 @@ impl Render for Manager {
                         true,
                     )),
             )
+            .child(self.status_bar())
             .children(self.select_popup(cx))
-            .children(self.update_confirmation(cx))
             .children(self.folder_dialog(cx))
             .children(
                 self.operation
@@ -705,8 +709,7 @@ fn run_internal(audit_folder: Option<PathBuf>, release_assets: Option<PathBuf>) 
                 KeyBinding::new("ctrl-r", Refresh, None),
                 KeyBinding::new("escape", CancelFolder, Some("FolderPicker")),
                 KeyBinding::new("enter", BrowseFolder, Some("FolderPicker")),
-                KeyBinding::new("enter", ConfirmUpdate, Some("UpdateConfirmation")),
-                KeyBinding::new("escape", CancelUpdate, Some("UpdateConfirmation")),
+                KeyBinding::new("escape", CancelUpdate, Some("UpdatePage")),
                 KeyBinding::new("ctrl-shift-f12", CaptureScreenshot, None),
                 KeyBinding::new("ctrl-enter", Preview, None),
                 KeyBinding::new("ctrl-shift-s", SaveVariant, None),
@@ -717,13 +720,28 @@ fn run_internal(audit_folder: Option<PathBuf>, release_assets: Option<PathBuf>) 
                 }
             })
             .detach();
-            let bounds = Bounds::centered(None, size(px(1440.), px(860.)), cx);
+            let display = cx.primary_display();
+            let preferred = size(px(1600.), px(900.));
+            let bounds = display
+                .as_ref()
+                .and_then(|display| {
+                    noryx_ui::placement::fit_window(
+                        noryx_ui::placement::primary_work_area(display.bounds()),
+                        preferred,
+                    )
+                })
+                .unwrap_or_else(|| Bounds::centered(None, preferred, cx));
+            let minimum = size(
+                bounds.size.width.min(px(1120.)),
+                bounds.size.height.min(px(640.)),
+            );
             let opened = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    display_id: display.map(|display| display.id()),
                     focus: audit_folder.is_none(),
                     window_background: noryx_ui::shell::background(),
-                    window_min_size: Some(size(px(1120.), px(640.))),
+                    window_min_size: Some(minimum),
                     titlebar: Some(TitlebarOptions {
                         title: Some("NORYX | Uptime Tools".into()),
                         appears_transparent: true,

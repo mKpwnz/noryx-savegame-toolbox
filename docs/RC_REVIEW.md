@@ -1,12 +1,19 @@
-# v0.1.2 final local review
+# v0.1.3 local review
 
-Open dev/noryx-uptime-tools.exe in NORYXUptimeTools. Build with ./build.ps1 -PublicOnly to refresh this fixed path with the exact public EXE. The candidate reports preview_tools=false and diagnostics=false in dev/windows-build.json. Diagnostics is absent from navigation and its collection timer is not started. Component Lab is not part of this candidate.
+Open dev/noryx-uptime-tools.exe. Diagnostics stays disabled. The public-only build refreshes this fixed executable and keeps the separate Lab out of the delivery.
 
-- Open a new CSIMD-format snapshot from Uptime 0.1.88 and review its mod list. Both CSIMD and older CSIMC remain supported.
-- Review selected additions/removals, create a separate variant, and check its title and native game reload. Original snapshots remain untouched, with a verified backup and receipt.
-- Check the Savegames live search and normal snapshot navigation.
-- Check Sandbox configuration if used; map/EDD/start-line choices are unchanged.
+To see an available update without publishing a future version, open target/update-test/noryx-uptime-tools-update-test.exe. This existing standalone launcher creates a temporary isolated app copy; the normal client has no Local test badge. Do not select real saves in a development updater test.
 
-The installed Windows runner hash still matches the previously validated Uptime 0.1.88 build. Existing isolated native evidence covers 20 sandbox combinations and addition/removal/native reload for both save formats. Latest Windows public-only checks and final binary receipts are under the ignored review/0.1.2-final-test-2026-12-04 folder. No user save or GUI is opened by the agent for this handoff.
+- Start on Mod manager. Direct top tabs open Mod manager, New sandbox and Settings. Settings stays last among tools; only an available update adds a blue action after it. No Dashboard, Home button or command dropdowns are present. Tool actions remain on their pages.
+- Check the status row on every page: the entire 320 px left field is reserved for Uptime. All field, spacer and content gaps are 8 px, including outside margins. Neutral fields use the container surface. Short state labels/context names are uppercase; raw details preserve casing.
+- Long activity/error text must consume empty space before clipping and preserve the context badge.
+- New sandbox retains the 650 ms minimum options dialog without delaying slow reads further.
+- No Updates button appears in the header without an available version. A blue Update available action opens the Markdown review when available. Settings → About → App updates provides manual checks.
+- When skipping releases, verify the target is latest and the notes cover intervening stable versions newest first.
+- Check heading/list/bold/code/link formatting and scrolling. Notes do not fetch embedded images or execute HTML.
+- Back/Escape and the top navigation remain available; going back preserves the current save/snapshot selection. A background update check must not silently change the target being reviewed.
+- Only Update and restart starts installation; inspect changes before confirming.
 
-Await the user's final test before signing/pushing further changes or publishing. Hybrid CI bootstrap/macOS test-fixture fixes remain local and paused; macOS downloads are not yet certified.
+Headless GPUI tests use an in-memory TestPlatform, never a native desktop window, discovery or network installation. New native GUI use/capture requires fresh concrete consent. No CI, signing, push or publication is part of this local review handoff.
+
+- Normal startup prefers 1600x900 logical pixels, centered in the primary work area, with at least 5% on every side. Smaller work areas clamp each axis to 90%; the minimum size cannot force the startup window outside these bounds. On Windows the taskbar is excluded. Narrow windows use compact tool icons.
