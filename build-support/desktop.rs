@@ -38,14 +38,21 @@ pub fn build_desktop(product: &str, filename: &str, assets: &std::path::Path, ac
     let tree = resvg::usvg::Tree::from_data(svg, &resvg::usvg::Options::default())?;
     let sizes = [16u32, 24, 32, 48, 64, 128, 256];
     let mut frames = Vec::with_capacity(sizes.len());
-    for size in sizes {
+    let macos = env::var("CARGO_CFG_TARGET_OS")? == "macos";
+    for size in sizes.into_iter().chain([512, 1024].into_iter().take(if macos { 2 } else { 0 })) {
         let mut pixels = resvg::tiny_skia::Pixmap::new(size, size).ok_or("Invalid icon size")?;
         let scale = size as f32 / tree.size().width().max(tree.size().height());
         let x = (size as f32 - tree.size().width() * scale) / 2.;
         let y = (size as f32 - tree.size().height() * scale) / 2.;
         let transform = resvg::tiny_skia::Transform::from_row(scale, 0., 0., scale, x, y);
         resvg::render(&tree, transform, &mut pixels.as_mut());
-        frames.push((size, pixels.encode_png()?));
+        let png = pixels.encode_png()?;
+        if macos {
+            fs::write(output.join(format!("noryx-{size}.png")), &png)?;
+        }
+        if size <= 256 {
+            frames.push((size, png));
+        }
     }
     let mut icon = vec![0, 0, 1, 0, sizes.len() as u8, 0];
     let mut offset = 6 + frames.len() * 16;

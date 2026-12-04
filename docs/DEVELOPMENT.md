@@ -74,18 +74,11 @@ The Linux AppRun library policy is host-first with bundled fallback. apps/noryx-
 
 On Windows, `--release-screenshots ABSOLUTE_DEMO_ASSETS EMPTY_OUTPUT_DIRECTORY` renders the actual client with synthetic save data and supplied demo-only cached Workshop images/options. It disables discovery/update timers and never invokes the native SDK. Capture uses only this process's own window, without activation or input injection. Set APPDATA/LOCALAPPDATA only on the child process to an isolated profile. Capture reports identify the version and generated files; the progress shot captures a real synthetic snapshot read. This development CLI is never a separate public payload.
 
-## Local-only validation and releases
+## Release build runners
 
-GitHub Actions is disabled for this repository at the user's request. There are no CI workflows, automatic remote builds or CI artifact downloads. Every delivery must pass the complete local platform build: formatting, strict Clippy, workspace tests, optimized compilation and platform asset/notices checks. Preserve the checked artifact hashes and attach those exact files to the unpublished GitHub release draft. Verify GitHub's uploaded asset digests before marking the draft ready. Publishing remains a separate explicit user action.
+The authorized hybrid workflow uses the user's own Linux runner plus standard GitHub-hosted Windows/macOS runners. Only pushes to release/build-test or explicit dispatches trigger it; main pushes and pull requests do not. It builds only Uptime Tools, linking the UI as a dependency without a standalone Lab build. See BUILD_RUNNERS.md for prerequisites, cache/timeout controls, downloads, billing and the unverified macOS boundary. Local full developer builds remain available; use ./build.ps1 -PublicOnly or bash ./build.sh --public-only for a Tools-only release build.
 
-Windows: `./build.ps1`. Linux: `bash ./build.sh`. These scripts refresh the fixed `dev` paths and prepare the Tools-only `dist` folders. Component Lab stays in development output. Sign and push only after local testing/review, then integrate the tested feature branch into main; do not wait for remote CI.
-
-Ubuntu 24.04 build dependencies (for development, not AppImage users):
-
-```sh
-sudo apt-get update
-sudo apt-get install -y build-essential pkg-config clang cmake libfontconfig1-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev libxcb-randr0-dev libxcb-xinput-dev libxcb-cursor-dev libxcb-xkb-dev libasound2-dev libssl-dev libvulkan-dev
-```
+Public releases still require separate explicit publication approval. The workflow uploads short-lived build artifacts only; it does not create, replace or publish release drafts. Preserve verified delivery hashes when later attaching executable files to a release.
 
 ## Workspace ownership and local scope
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | Windows x64 | App build and isolated Uptime 0.1.88 workflows checked; CSIMC/CSIMD migration and native sandbox checks are recorded in VALIDATION.md. |
 | Linux x86-64 | Single-file AppImage built on Ubuntu 24.04 with bundled desktop libraries; workspace tests and isolated minimal-system startup passed. Requires X11 or Wayland and Vulkan. AppImage startup was confirmed by the user in an Ubuntu VM. Native Linux game/SDK integration remains unverified. |
-| macOS | Platform-layer preparation only. No macOS download or compatibility claim. |
+| macOS | Native Apple Silicon runner build and app packaging prepared; first hosted build and native runtime validation pending. No macOS compatibility claim. |
 
 Use the native game and matching SDK tools for the same operating system as the app. A Windows Uptime installation does not supply the Linux runner/validator.
 

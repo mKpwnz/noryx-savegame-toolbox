@@ -81,17 +81,20 @@ try {
     if (-not $SkipChecks) {
         & cargo fmt --all --check
         if ($LASTEXITCODE -ne 0) { throw 'Formatting failed.' }
-        & cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+        $checkScope = if ($PublicOnly) { @('-p', 'noryx-uptime-tools', '--no-default-features') } else { @('--workspace', '--all-features') }
+        & cargo clippy @checkScope --all-targets --locked -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy failed.' }
-        & cargo test --workspace --all-features --locked
+        & cargo test @checkScope --locked
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
     }
     Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
     & cargo build -p noryx-uptime-tools --release --no-default-features --locked
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
-    Preserve-LockedExecutable 'target/release/noryx-component-lab.exe'
-    & cargo build -p noryx-component-lab --release --locked
-    if ($LASTEXITCODE -ne 0) { throw 'Component Lab release build failed.' }
+    if (-not $PublicOnly) {
+        Preserve-LockedExecutable 'target/release/noryx-component-lab.exe'
+        & cargo build -p noryx-component-lab --release --locked
+        if ($LASTEXITCODE -ne 0) { throw 'Component Lab release build failed.' }
+    }
     $assetOutput = Join-Path $PSScriptRoot 'target/asset-verification.json'
     $assetError = Join-Path $PSScriptRoot 'target/asset-verification.stderr.txt'
     $assetProcess = Start-Process -FilePath (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe') -ArgumentList '--verify-assets' -WindowStyle Hidden -RedirectStandardOutput $assetOutput -RedirectStandardError $assetError -PassThru
@@ -128,14 +131,16 @@ try {
         if (-not $devAssets.preview_tools -or $devAssets.version -ne $package.version) { throw 'Diagnostics must be enabled only in the local development output.' }
     }
     Remove-ObsoleteBuilds
-    $testDirectory = Join-Path $PSScriptRoot 'target/update-test'
-    New-Item -ItemType Directory -Force $testDirectory | Out-Null
-    & rustfmt --edition 2024 --check tools/update-test.rs
-    if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher formatting failed.' }
-    & rustc --edition 2024 -D warnings -O tools/update-test.rs -o (Join-Path $testDirectory 'noryx-uptime-tools-update-test.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher build failed.' }
-    . (Join-Path $PSScriptRoot 'build-support/dev-output.ps1')
-    if (-not $PublicOnly) { Export-DevBuild $package.version $PSScriptRoot }
+    if (-not $PublicOnly) {
+        $testDirectory = Join-Path $PSScriptRoot 'target/update-test'
+        New-Item -ItemType Directory -Force $testDirectory | Out-Null
+        & rustfmt --edition 2024 --check tools/update-test.rs
+        if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher formatting failed.' }
+        & rustc --edition 2024 -D warnings -O tools/update-test.rs -o (Join-Path $testDirectory 'noryx-uptime-tools-update-test.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'Updater test launcher build failed.' }
+        . (Join-Path $PSScriptRoot 'build-support/dev-output.ps1')
+        if (-not $PublicOnly) { Export-DevBuild $package.version $PSScriptRoot }
+    }
     Write-Output ('Cargo build executable: ' + (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
     Write-Output ('Built standalone release: ' + (Join-Path $destination 'noryx-uptime-tools.exe'))
 } finally {
