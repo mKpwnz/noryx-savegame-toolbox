@@ -32,6 +32,18 @@ jobs:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
                   persist-credentials: false
+            - name: Expose installed Git shell and compression tools
+              shell: pwsh
+              run: |
+                  $ErrorActionPreference = 'Stop'
+                  $gitRoot = Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent
+                  $shellPath = Join-Path $gitRoot 'bin/bash.exe'
+                  if (-not (Test-Path -LiteralPath $shellPath -PathType Leaf)) { throw 'Install full Git for Windows with Git Bash on the runner.' }
+                  foreach ($directory in @('bin', 'usr/bin')) {
+                      $toolsPath = Join-Path $gitRoot $directory
+                      if (-not (Test-Path -LiteralPath $toolsPath -PathType Container)) { throw "Git tool directory missing: $toolsPath" }
+                      $toolsPath >> $env:GITHUB_PATH
+                  }
             - name: Install and activate tested Rust toolchain
               uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
               with:
