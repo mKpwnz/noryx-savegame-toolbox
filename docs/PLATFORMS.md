@@ -1,10 +1,11 @@
 # Platforms
 
-| Platform | v0.1.2 development status |
+| Platform | Current development status |
 | --- | --- |
 | Windows x64 | App build and isolated Uptime 0.1.88 workflows checked; CSIMC/CSIMD migration and native sandbox checks are recorded in VALIDATION.md. |
 | Linux x86-64 | Single-file AppImage built on Ubuntu 24.04 with bundled desktop libraries; workspace tests and isolated minimal-system startup passed. Requires X11 or Wayland and Vulkan. AppImage startup was confirmed by the user in an Ubuntu VM. Native Linux game/SDK integration remains unverified. |
-| macOS | Native Apple Silicon runner build and app packaging prepared; first hosted build and native runtime validation pending. No macOS compatibility claim. |
+| macOS ARM64 | Optimized Apple Silicon app archive cross-built and ad-hoc signature verified on the Intel Mac runner. 49 host tests passed; Apple Silicon execution and native GUI/game/SDK checks remain unverified. |
+| macOS Intel x64 | Separate native Intel app packaging prepared for macOS 14+. Complete release/asset verification and native GUI/game/SDK checks remain pending. |
 
 Use the native game and matching SDK tools for the same operating system as the app. A Windows Uptime installation does not supply the Linux runner/validator.
 
@@ -12,7 +13,7 @@ The Linux binary is built against Ubuntu 24.04 system libraries. The AppImage in
 
 ## Platform layer
 
-Windows, Linux and macOS have separate definitions for save/cache directories, Steam locations and native game tools. Linux uses XDG directories and GPUI X11/Wayland window operations. The shared Unix window backend and macOS path definitions prepare the macOS port without treating Linux paths as macOS paths. macOS update signing, executable validation, process identity and packaging remain explicitly disabled until implemented and tested on macOS.
+Windows, Linux and macOS have separate definitions for save/cache directories, Steam locations and native game tools. Linux uses XDG directories and GPUI X11/Wayland window operations. The shared Unix window backend and macOS path definitions prepare the macOS port without treating Linux paths as macOS paths. macOS automatic updating and game-process identity remain unavailable. App packaging includes target-architecture and ad-hoc signature checks; native asset verification runs when the host matches the app architecture. GUI/game/SDK compatibility and Apple notarization remain unverified.
 
 Public downloads are in [GitHub Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases). Current local development builds are in `dev/` in the primary checkout; the platform build manifests include their checksums. No test binaries are tracked in the repository.
 
