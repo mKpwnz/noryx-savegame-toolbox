@@ -9,6 +9,8 @@ pub struct RunGroup {
     pub site: String,
     pub cash: Option<f64>,
     pub count: usize,
+    pub modified_secs: u64,
+    pub customer_count: Option<u64>,
 }
 
 pub fn groups(saves: &[SaveEntry]) -> Vec<RunGroup> {
@@ -18,6 +20,12 @@ pub fn groups(saves: &[SaveEntry]) -> Vec<RunGroup> {
         if let Some(position) = index.get(&entry.thread_id).copied() {
             let group: &mut RunGroup = &mut groups[position];
             group.count += 1;
+            if entry.modified_secs > group.modified_secs {
+                group.modified_secs = entry.modified_secs;
+                group.customer_count = entry.customer_count;
+                group.cash = entry.cash;
+                group.site = entry.site.clone();
+            }
         } else {
             index.insert(entry.thread_id.clone(), groups.len());
             groups.push(RunGroup {
@@ -27,6 +35,8 @@ pub fn groups(saves: &[SaveEntry]) -> Vec<RunGroup> {
                 site: entry.site.clone(),
                 cash: entry.cash,
                 count: 1,
+                modified_secs: entry.modified_secs,
+                customer_count: entry.customer_count,
             });
         }
     }
@@ -53,7 +63,7 @@ pub fn filter_groups(groups: Vec<RunGroup>, query: &str) -> Vec<RunGroup> {
 
 pub fn snapshot_kind(entry: &SaveEntry) -> &'static str {
     let name = entry.path.file_stem().unwrap_or_default().to_string_lossy();
-    if name.contains("-noryx-modded") {
+    if name.contains("-noryx-modded") || name.contains("-noryx-edited-") {
         "VARIANT"
     } else if name.starts_with("autosave-") {
         "AUTO"
@@ -69,11 +79,23 @@ pub fn modded_marker(save: &crate::save::Save) -> Option<bool> {
         .as_bool()
 }
 
-pub fn saved_modded(path: &std::path::Path) -> Option<bool> {
-    crate::save::read(path)
-        .ok()
-        .as_ref()
-        .and_then(modded_marker)
+pub fn saved_details(path: &std::path::Path) -> (Option<bool>, Option<u64>) {
+    match crate::save::read(path) {
+        Ok(saved) => {
+            let count = saved
+                .section("customers")
+                .ok()
+                .and_then(|value| {
+                    value
+                        .as_array()
+                        .map(Vec::len)
+                        .or_else(|| value.as_map().map(Vec::len))
+                })
+                .map(|count| count as u64);
+            (modded_marker(&saved), count)
+        }
+        Err(_) => (None, None),
+    }
 }
 
 pub fn snapshot_status(kind: &str, modded: Option<bool>, pending: bool) -> String {
@@ -92,8 +114,32 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
+    fn overview_uses_latest_snapshot_date_and_customer_count_not_a_sum_or_older_value() {
+        let entry = |seconds, customers| SaveEntry {
+            path: PathBuf::from(format!("synthetic-{seconds}.save")),
+            label: "".into(),
+            modified_secs: seconds,
+            name: "Day 1".into(),
+            thread_id: "run".into(),
+            thread_name: "Run".into(),
+            scenario: "Sandbox".into(),
+            site: "Garage".into(),
+            cash: Some(seconds as f64),
+            day: Some(1),
+            modded: Some(false),
+            customer_count: customers,
+        };
+        let groups = groups(&[entry(10, Some(12)), entry(20, Some(0)), entry(15, Some(9))]);
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].modified_secs, 20);
+        assert_eq!(groups[0].customer_count, Some(0));
+        assert_eq!(groups[0].cash, Some(20.));
+    }
+    #[test]
     fn live_search_matches_all_terms_in_names_maps_and_scenarios_without_reordering() {
         let make = |name: &str, site: &str, scenario: &str| RunGroup {
+            modified_secs: 0,
+            customer_count: None,
             id: name.into(),
             name: name.into(),
             site: site.into(),
@@ -177,7 +223,7 @@ mod tests {
         std::fs::create_dir(&folder).unwrap();
         let path = folder.join("original.save");
         std::fs::write(&path, b"Unsupported synthetic fixture").unwrap();
-        assert_eq!(saved_modded(&path), None);
+        assert_eq!(saved_details(&path).0, None);
         assert_eq!(
             std::fs::read(&path).unwrap(),
             b"Unsupported synthetic fixture"
@@ -199,6 +245,7 @@ mod tests {
             cash: Some(cash),
             day: Some(1),
             modded: Some(false),
+            customer_count: None,
         }
     }
 

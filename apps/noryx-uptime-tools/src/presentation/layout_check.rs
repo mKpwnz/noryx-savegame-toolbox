@@ -1,8 +1,9 @@
 //! Explicit Windows-only synthetic layout audit. Never discovers or loads user worlds.
 use super::*;
 use noryx_ui::text::TextAudit;
-pub(super) fn manager(cx: &mut Context<Manager>) -> Manager {
+pub(super) fn manager(window: &mut Window, cx: &mut Context<Manager>) -> Manager {
     let mut manager = Manager::with_preferences(
+        window,
         cx,
         WindowAppearance::Dark,
         theme::Preferences {
@@ -49,12 +50,13 @@ pub(super) fn manager(cx: &mut Context<Manager>) -> Manager {
                 cash: Some(127823.),
                 day: Some(15),
                 modded: Some(true),
+                customer_count: None,
             });
         }
     }
     manager
 }
-pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut App) {
+pub(super) fn schedule(handle: ManagerWindow, folder: PathBuf, cx: &mut App) {
     TextAudit::enable(cx);
     cx.spawn(async move |cx| {
         let result: Result<()> = async {
@@ -63,19 +65,42 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
                 window.refresh();
                 Ok::<_, anyhow::Error>(())
             })??;
+            handle.update(cx, |this, window, cx| {
+                this.navigate(Page::Settings, window, cx);
+                anyhow::ensure!(this.page == Page::Settings, "Settings route failed");
+                this.navigate(Page::ModManager, window, cx);
+                anyhow::ensure!(this.page == Page::ModManager, "Mod manager route failed");
+                anyhow::ensure!(this.operation.is_none(), "Tool navigation unexpectedly started discovery");
+                this.previous_page = None;
+                Ok::<_, anyhow::Error>(())
+            })??;
             for (stage, snapshots) in [
+                ("update-available", false),
                 ("savegames", false),
+                ("status-long", false),
+                ("sandbox", false),
                 ("snapshots", true),
                 ("settings", false),
             ] {
-                handle.update(cx, |this, _, cx| {
+                handle.update(cx, |this, _window, cx| {
                     TextAudit::clear(cx);
-                    this.page = if stage == "settings" {
-                        Page::Settings
-                    } else {
-                        Page::ModManager
+                    this.page = match stage {
+                        "sandbox" => Page::Sandbox,
+                        "settings" => Page::Settings,
+                        _ => Page::ModManager,
                     };
-                    this.select.open = None;
+                    this.updater.available = if stage == "update-available" {
+                        Some(demo_update()?)
+                    } else {
+                        None
+                    };
+                    this.discovery.game =
+                        matches!(stage, "update-available" | "status-long").then(|| PathBuf::from("synthetic-game"));
+                    this.error = stage == "status-long";
+                    this.status = if this.error {
+                        "A selected hardware package needs attention. Check its installed version and dependencies before creating a new save variant. Your original savegame remains unchanged.".into()
+                    } else { "Ready".into() };
+                    this.select.dismiss = true;
                     this.selected_run = snapshots.then(|| "synthetic-run-1".into());
                     this.library_page = if snapshots {
                         layout::LibraryPage::Snapshots
@@ -83,11 +108,12 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
                         layout::LibraryPage::Savegames
                     };
                     cx.notify();
-                })?;
+                    Ok::<_, anyhow::Error>(())
+                })??;
                 Timer::after(std::time::Duration::from_millis(600)).await;
                 if stage == "settings" {
-                    handle.update(cx, |this, _, cx| {
-                        this.select.open = Some(select::Target::Appearance);
+                    handle.update(cx, |this, window, cx| {
+                        this.select.appearance.update(cx,|state,cx|state.open_menu(window,cx));
                         cx.notify();
                     })?;
                 }
@@ -115,7 +141,7 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
                 let scenario: Vec<_> = records
                     .iter()
                     .filter(|record| {
-                        if stage == "savegames" {
+                        if matches!(stage, "savegames" | "update-available" | "status-long") {
                             record.text == "NORYX Game Hosting - Final Test"
                         } else {
                             record.text.contains("From Co-op")
@@ -123,11 +149,13 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
                     })
                     .collect();
                 anyhow::ensure!(
-                    stage == "settings"
-                        || (!scenario.is_empty()
-                            && scenario.iter().all(|record| record.width >= 180.
-                                && record.height < 160.
-                                && record.wrapped.lines().count() <= 4)),
+                    matches!(
+                        stage,
+                        "settings" | "sandbox"
+                    ) || (!scenario.is_empty()
+                        && scenario.iter().all(|record| record.width >= 180.
+                            && record.height < 160.
+                            && record.wrapped.lines().count() <= 4)),
                     "Native scenario text still collapsed"
                 );
             }
@@ -142,4 +170,14 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
         let _ = cx.update(|cx| cx.quit());
     })
     .detach();
+}
+
+fn demo_update() -> Result<crate::update::Release> {
+    crate::update::parse_release(&serde_json::json!({
+        "tag_name": "v0.1.4", "draft": false, "prerelease": false,
+        "body": "# Update preview\n\n- Synthetic layout fixture; never downloaded.",
+        "assets": [{ "name": "noryx-uptime-tools.exe", "state": "uploaded",
+            "browser_download_url": "https://github.com/mKpwnz/noryx-uptime-tools/releases/download/v0.1.4/noryx-uptime-tools.exe",
+            "digest": format!("sha256:{}", "0".repeat(64)), "size": 1024 }]
+    }), env!("CARGO_PKG_VERSION"))?.ok_or_else(|| anyhow::anyhow!("Demo update not available"))
 }

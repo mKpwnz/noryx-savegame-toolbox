@@ -2,3 +2,7 @@
 
 # Preserve the upstream font license verbatim, including its original spacing.
 crates/noryx-ui/assets/fonts/OFL.txt whitespace=-blank-at-eol
+
+# Preserve inherited third-party notice/source EOF spacing.
+crates/noryx-ui/NOTICE-LUCIDE whitespace=-blank-at-eof
+vendor/gpui-component/src/theme/mod.rs whitespace=-blank-at-eof

@@ -69,10 +69,12 @@ fn offer_from(path: &Path) -> Result<Option<Release>> {
         url: String::new(),
         digest: hash_file(&payload)?,
         size: fs::metadata(&payload)?.len(),
-        notes: "Local updater exercise
+        notes: "# Local updater exercise
 
-- Replace only this temporary app copy.
-- Verify the local package and preserve a recovery copy.
+## Changes
+
+- Replace only **this temporary app copy**.
+- Verify the local package with `SHA-256` and preserve a recovery copy.
 - Restart this test window.
 
 Your normal app and saves stay unchanged. No GitHub release or public version change is involved."

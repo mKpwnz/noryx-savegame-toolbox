@@ -22,6 +22,9 @@ pub struct Plan {
     source_bytes: Vec<u8>,
     source_metadata: Option<Vec<u8>>,
     output_bytes: Vec<u8>,
+    edited_cash: Option<i64>,
+    editor_mode: bool,
+    beta_edits: Vec<save::editing::Edit>,
 }
 
 pub struct AutoVariant {
@@ -271,7 +274,62 @@ pub fn prepare_changes_with_progress(
         source_bytes: save.raw,
         source_metadata,
         output_bytes,
+        edited_cash: None,
+        editor_mode: false,
+        beta_edits: Vec::new(),
     })
+}
+
+/// Editor plans share the same exclusive-write, backup and receipt pipeline.
+pub fn prepare_cash(source: &Path, amount: i64) -> Result<Plan> {
+    crate::editor::validate_amount(amount)?;
+    let saved = save::read(source)?;
+    let output_bytes = save::edit_cash(&saved, amount)?;
+    Ok(Plan {
+        source: source.into(),
+        sdk: PathBuf::new(),
+        selected: Vec::new(),
+        installed: Vec::new(),
+        removals: Vec::new(),
+        source_metadata: metadata_bytes(source)?,
+        report: json!({"tool":"NORYX | Uptime Tools", "tool_version":env!("CARGO_PKG_VERSION"),
+            "scope":"savegame_cash_editor", "source":source, "source_sha256":save::hash(&saved.raw),
+            "output_sha256":save::hash(&output_bytes), "previous_cash_minor_units":save::cash(&saved)?,
+            "cash_minor_units":amount, "unrelated_save_bytes_identical":true, "original_untouched":true,
+            "modded_achievements_marker":true, "native_validation":"pending_for_this_save"}),
+        source_bytes: saved.raw,
+        output_bytes,
+        edited_cash: Some(amount),
+        editor_mode: true,
+        beta_edits: Vec::new(),
+    })
+}
+pub fn automatic_edited_output(source: &Path, title: &str) -> Result<AutoVariant> {
+    let parent = source.parent().context("Save has no parent")?;
+    save::regular_path(parent)?;
+    let stem = source
+        .file_stem()
+        .context("Save has no name")?
+        .to_string_lossy();
+    for sequence in 1..=10_000 {
+        let path = parent.join(format!("{stem}-noryx-edited-{sequence}.save"));
+        if !path.exists()
+            && !path.with_extension("meta.json").exists()
+            && [
+                ".source-backup",
+                ".source-backup.meta.json",
+                ".migration.json",
+            ]
+            .iter()
+            .all(|suffix| !sibling(&path, suffix).exists())
+        {
+            return Ok(AutoVariant {
+                path,
+                title: title.into(),
+            });
+        }
+    }
+    anyhow::bail!("Too many edited variants")
 }
 
 fn dependency_range(range: &str) -> Result<VersionReq> {
@@ -288,7 +346,7 @@ fn dependency_range(range: &str) -> Result<VersionReq> {
     VersionReq::parse(&tokens.join(", ")).context("Unsupported dependency version range")
 }
 
-fn metadata_bytes(source: &Path) -> Result<Option<Vec<u8>>> {
+pub(crate) fn metadata_bytes(source: &Path) -> Result<Option<Vec<u8>>> {
     let path = source.with_extension("meta.json");
     if path.exists() {
         Ok(Some(save::bounded_read(&path, 1024 * 1024)?))
@@ -327,7 +385,7 @@ fn check_cycles(versions: &BTreeMap<String, Version>, index: &BTreeMap<&str, &Pa
     Ok(())
 }
 
-fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(crate) fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -407,16 +465,35 @@ pub fn commit_with_progress(
     crate::progress::phase(
         progress,
         "revalidate",
-        "Revalidating packages before writing",
+        if plan.edited_cash.is_some() {
+            "Revalidating edited fields and preserved world data"
+        } else {
+            "Revalidating packages before writing"
+        },
     );
-    let fresh = prepare_changes_with_progress(
-        &plan.source,
-        &plan.sdk,
-        &plan.installed,
-        &ids,
-        &plan.removals,
-        progress,
-    )?;
+    let mut fresh = if plan.editor_mode {
+        prepare_editor(
+            &plan.source,
+            &plan.sdk,
+            &plan.installed,
+            &ids,
+            &plan.removals,
+            plan.edited_cash,
+            progress,
+        )?
+    } else {
+        prepare_changes_with_progress(
+            &plan.source,
+            &plan.sdk,
+            &plan.installed,
+            &ids,
+            &plan.removals,
+            progress,
+        )?
+    };
+    if !plan.beta_edits.is_empty() {
+        fresh.apply_beta(&plan.beta_edits)?;
+    }
     ensure!(
         fresh.output_bytes == plan.output_bytes,
         "Pack or save changed since preview"
@@ -447,6 +524,23 @@ pub fn commit_with_progress(
             .context("No output title")?
             .to_string_lossy();
         metadata["note"] = title.unwrap_or(filename.as_ref()).into();
+        metadata["saved_at"] = chrono::Utc::now().timestamp().into();
+        metadata["save_version"] = (plan.output_bytes[4] as u64).into();
+        if let Some(amount) = plan.edited_cash {
+            metadata["cash"] = json!(amount as f64 / 100_000_000.);
+        }
+        Some(serde_json::to_vec_pretty(&metadata)?)
+    } else if plan.editor_mode {
+        ensure!(
+            !metadata_path.exists() && !backup_metadata.exists(),
+            "Output metadata already exists"
+        );
+        let mut metadata = json!({"slot":output.file_stem().context("No output name")?.to_string_lossy(),"note":title.unwrap_or("Edited snapshot")});
+        metadata["saved_at"] = chrono::Utc::now().timestamp().into();
+        metadata["save_version"] = (plan.output_bytes[4] as u64).into();
+        if let Ok(amount) = save::cash(&save::decode(plan.output_bytes.clone())?) {
+            metadata["cash"] = json!(amount as f64 / crate::editor::UNITS as f64);
+        }
         Some(serde_json::to_vec_pretty(&metadata)?)
     } else {
         None
@@ -455,7 +549,7 @@ pub fn commit_with_progress(
     report["status"] = "staged_pending_native_load".into();
     report["output"] = json!(output);
     report["backup"] = json!(backup);
-    report["thread_metadata_preserved"] = json!(metadata.is_some());
+    report["thread_metadata_preserved"] = json!(plan.source_metadata.is_some());
     report["variant_title"] = json!(title.map(str::to_owned).unwrap_or_else(|| {
         output
             .file_stem()
@@ -611,3 +705,6 @@ mod tests {
         std::fs::remove_dir(folder).unwrap();
     }
 }
+
+mod editor_plan;
+pub use editor_plan::prepare_editor;

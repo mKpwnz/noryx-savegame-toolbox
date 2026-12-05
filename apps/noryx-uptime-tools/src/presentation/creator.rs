@@ -8,21 +8,26 @@ pub(super) struct Creator {
     site: String,
     edd: String,
     title: Entity<TextInput>,
-    cash: Entity<TextInput>,
-    seed: Entity<TextInput>,
+    cash: Entity<noryx_ui::catalog::controls::input::InputState>,
+    seed: Entity<noryx_ui::catalog::controls::input::InputState>,
     created: Option<PathBuf>,
 }
 
 impl Creator {
-    pub(super) fn new(cx: &mut Context<Manager>) -> Self {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<Manager>) -> Self {
         Self {
             options: None,
             site: String::new(),
             edd: String::new(),
             created: None,
             title: cx.new(|cx| TextInput::new(cx, "My Sandbox")),
-            cash: cx.new(|cx| TextInput::new(cx, "100000")),
-            seed: cx.new(|cx| TextInput::new(cx, "42")),
+            cash: numeric::new("100000", numeric::Rule::Money(false), window, cx),
+            seed: numeric::new(
+                "42",
+                numeric::Rule::Integer(0, u64::MAX as i128),
+                window,
+                cx,
+            ),
         }
     }
     #[cfg(windows)]
@@ -72,6 +77,8 @@ impl Manager {
             }
         };
         let sender = self.begin_activity(loading::Operation::Options, cx);
+        let activity_id = self.activity_id;
+        let minimum_display = cx.background_executor().timer(loading::MINIMUM_DISPLAY);
         self.error = false;
         let task = cx.background_spawn(async move {
             sandbox::options(&game, &cache, &|message| {
@@ -79,8 +86,13 @@ impl Manager {
             })
         });
         cx.spawn(async move |this, cx| {
-            let result = task.await;
+            let result = loading::present_activity(task, minimum_display).await;
             drop(this.update(cx, |this, cx| {
+                if this.activity_id != activity_id
+                    || !matches!(this.operation, Some(loading::Operation::Options))
+                {
+                    return;
+                }
                 this.operation = None;
                 match result {
                     Ok(options) => {
@@ -105,7 +117,7 @@ impl Manager {
         cx.notify();
     }
 
-    fn create_sandbox(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn create_sandbox(&mut self, cx: &mut Context<Self>) {
         if self.is_busy() {
             return;
         }
@@ -174,8 +186,10 @@ impl Manager {
                         entry.modded = Some(true);
                         this.discovery.saves.insert(0, entry);
                         this.creator.created = Some(path.clone());
-                        this.status =
-                            format!("Sandbox created and natively verified: {}", path.display());
+                        this.status = format!(
+                            "Sandbox created and natively verified: {}",
+                            crate::platform::display_path(&path)
+                        );
                     }
                     Err(error) => this.fail(error),
                 }
@@ -187,26 +201,30 @@ impl Manager {
     }
 
     fn creator_maps(&self, cx: &Context<Self>) -> Div {
-        let ui = self.ui;
-        let mut maps = div()
-            .id("sandbox-maps-scroll")
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
-            .gap_2();
+        use noryx_ui::sidebar::{Sidebar, SidebarItem};
+        let count = self
+            .creator
+            .options
+            .as_ref()
+            .map_or(0, |options| options.sites.len());
+        let mut sidebar = Sidebar::new(
+            "sandbox-maps",
+            &self.scrolls[scrollbars::Area::Maps as usize],
+        )
+        .area(scrollbars::Area::Maps)
+        .header(self.ui.section_title("Maps", count, None));
         if let Some(options) = &self.creator.options {
-            for (index, site) in options.sites.iter().enumerate().take(32) {
+            for (index, site) in options.sites.iter().take(32).enumerate() {
                 let id = site.id.clone();
                 let edd = site.default_edd.clone();
-                maps = maps.child(
-                    ui.sidebar_item(
+                sidebar = sidebar.item(
+                    SidebarItem::new(
                         SharedString::from(format!("sandbox-map-{index}")),
                         site.name.clone(),
-                        format!("Default: {}", site.default_edd),
-                        map_icon(&site.id),
-                        self.creator.site == site.id,
                     )
-                    .w_full()
+                    .icon_path(map_icon(&site.id))
+                    .selected(self.creator.site == site.id)
+                    .disabled(self.is_busy())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.is_busy() {
                             this.creator.site = id.clone();
@@ -218,42 +236,9 @@ impl Manager {
                 );
             }
         } else {
-            maps = maps.child(ui.meta("Read native options to choose a map.").p_3());
+            sidebar = sidebar.content(self.ui.meta("Read native options to choose a map.").p_3());
         }
-        div()
-            .w(px(layout::SIDEBAR_WIDTH))
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .child(
-                ui.island()
-                    .px_4()
-                    .h(px(48.))
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        ui.label("Maps", TEXT, noryx_ui::FONT_BODY)
-                            .font_weight(FontWeight::SEMIBOLD),
-                    )
-                    .child(
-                        ui.meta(
-                            self.creator
-                                .options
-                                .as_ref()
-                                .map_or(0, |o| o.sites.len())
-                                .to_string(),
-                        ),
-                    ),
-            )
-            .child(
-                self.scroller(scrollbars::Area::Maps, maps, cx)
-                    .p_2()
-                    .rounded(px(8.))
-                    .bg(ui.rgb(BG)),
-            )
+        div().h_full().min_h_0().flex_none().child(sidebar)
     }
 
     fn creator_options(&self, options: &sandbox::Options, cx: &Context<Self>) -> Div {
@@ -336,8 +321,8 @@ impl Manager {
         div().tab_group()
             .child(div().flex().gap_4()
                 .child(ui.input_field("Save title", "A new run is created; existing worlds are untouched.", self.creator.title.clone()))
-                .child(ui.input_field("Starting cash (USD)", "0–1000000000 · use digits and an optional decimal point", self.creator.cash.clone()))
-                .child(ui.input_field("Seed", "Use the same seed for repeatable starts.", self.creator.seed.clone())))
+                .child(ui.input_field("Starting cash (USD)", "0–1000000000 · use digits and an optional decimal point", numeric::view(&self.creator.cash,!self.is_busy())))
+                .child(ui.input_field("Seed", "Use the same seed for repeatable starts.", numeric::view(&self.creator.seed,!self.is_busy()))))
             .child(ui.label("EDD", TEXT, 15.).font_weight(FontWeight::SEMIBOLD).mt_6().mb_3())
             .child(self.scroller(scrollbars::Area::Edds, edds, cx))
             .child(div().mt_4().child(lines))

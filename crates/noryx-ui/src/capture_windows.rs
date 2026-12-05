@@ -141,3 +141,25 @@ pub fn show_without_activation(window: &gpui::Window) -> Result<()> {
     }
     Ok(())
 }
+
+/// Blurs only this process's client surface in memory; no desktop or file capture.
+pub fn blurred_image(handle: usize) -> Result<std::sync::Arc<gpui::RenderImage>> {
+    // SAFETY: pixels validates ownership, dimensions and all GDI resources.
+    let (width, height, bytes) = unsafe { pixels(handle as HWND)? };
+    let rgba = image::RgbaImage::from_raw(width, height, bytes).context("Invalid client image")?;
+    let scale = (960. / width.max(height) as f32).min(1.);
+    let reduced = image::imageops::resize(
+        &rgba,
+        (width as f32 * scale).max(1.) as u32,
+        (height as f32 * scale).max(1.) as u32,
+        image::imageops::FilterType::Triangle,
+    );
+    let mut blurred = image::imageops::blur(&reduced, 7.);
+    // RenderImage consumes BGRA, unlike the PNG encoder above.
+    for pixel in blurred.pixels_mut() {
+        pixel.0.swap(0, 2);
+    }
+    Ok(std::sync::Arc::new(gpui::RenderImage::new(vec![
+        image::Frame::new(blurred),
+    ])))
+}

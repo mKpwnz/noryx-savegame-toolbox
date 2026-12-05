@@ -14,11 +14,14 @@ impl Manager {
         self.selected_run = Some(id);
         self.browse_library(layout::LibraryPage::Snapshots, cx);
         self.selected_save = None;
+        self.pending_save = None;
+        self.legacy_source = None;
         self.loaded = None;
         self.installed.clear();
         self.additions.clear();
         self.removals.clear();
         self.removal_blocks.clear();
+        self.dependency_blocks.clear();
         self.plan = None;
         self.status = "Choose a snapshot from this savegame.".into();
         self.error = false;
@@ -26,15 +29,30 @@ impl Manager {
         cx.notify();
     }
 
-    fn inspect_snapshot_status(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn inspect_snapshot_status(&mut self, cx: &mut Context<Self>) {
+        let mut latest: BTreeMap<&str, &SaveEntry> = BTreeMap::new();
+        if self.selected_run.is_none() {
+            for entry in self.discovery.saves.iter().take(4096) {
+                let slot = latest.entry(entry.thread_id.as_str()).or_insert(entry);
+                if entry.modified_secs > slot.modified_secs {
+                    *slot = entry;
+                }
+            }
+        }
+        let overview: BTreeSet<_> = latest
+            .values()
+            .take(128)
+            .map(|entry| entry.path.clone())
+            .collect();
         let paths: Vec<_> = self
             .discovery
             .saves
             .iter()
             .take(4096)
             .filter(|entry| {
-                Some(&entry.thread_id) == self.selected_run.as_ref()
-                    && entry.modded.is_none()
+                (Some(&entry.thread_id) == self.selected_run.as_ref()
+                    || self.selected_run.is_none() && overview.contains(&entry.path))
+                    && (entry.modded.is_none() || entry.customer_count.is_none())
                     && !self.mod_status_pending.contains(&entry.path)
             })
             .map(|entry| (entry.path.clone(), entry.modified_secs))
@@ -49,7 +67,7 @@ impl Manager {
             paths
                 .into_iter()
                 .map(|(path, modified)| {
-                    let status = library::saved_modded(&path);
+                    let status = library::saved_details(&path);
                     (path, modified, status)
                 })
                 .collect::<Vec<_>>()
@@ -68,7 +86,10 @@ impl Manager {
                         .iter_mut()
                         .find(|entry| entry.path == path && entry.modified_secs == modified)
                     {
-                        entry.modded = status;
+                        entry.modded = status.0;
+                        if status.1.is_some() {
+                            entry.customer_count = status.1;
+                        }
                     }
                 }
                 cx.notify();
@@ -83,9 +104,7 @@ impl Manager {
             library::filter_groups(library::groups(&self.discovery.saves), &self.library_query);
         let mut list = div()
             .id("groups-scroll")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
+            .flex_none()
             .flex()
             .flex_col()
             .gap_2();
@@ -114,19 +133,25 @@ impl Manager {
         let refresh = ui
             .refresh_button("refresh-library", !self.is_busy())
             .on_click(cx.listener(|this, _, _, cx| this.refresh(cx)));
-        ui.column(layout::SIDEBAR_WIDTH, "groups-panel")
-            .child(ui.section_title("Savegames", groups.len(), Some(refresh)))
+        div()
+            .id("groups-panel")
+            .w(px(layout::SIDEBAR_WIDTH))
+            .h_full()
+            .min_h_0()
             .child(
-                ui.island()
-                    .p_2()
-                    .flex_shrink_0()
-                    .child(self.library_search.clone()),
-            )
-            .child(
-                self.scroller(scrollbars::Area::Groups, list, cx)
-                    .p_2()
-                    .bg(ui.rgb(BG))
-                    .rounded(px(8.)),
+                noryx_ui::sidebar::Sidebar::new(
+                    "savegames-sidebar",
+                    &self.scrolls[scrollbars::Area::Groups as usize],
+                )
+                .area(scrollbars::Area::Groups)
+                .header(ui.section_title("Savegames", groups.len(), Some(refresh)))
+                .toolbar(
+                    ui.island()
+                        .p_2()
+                        .flex_shrink_0()
+                        .child(self.library_search.clone()),
+                )
+                .content(list),
             )
     }
 
@@ -142,21 +167,19 @@ impl Manager {
             .collect();
         let mut list = div()
             .id("snapshots-scroll")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
+            .flex_none()
             .flex()
             .flex_col()
             .gap_2();
         for (index, entry) in &entries {
             let selected = self.selected_save.as_ref() == Some(&entry.path);
             let path = entry.path.clone();
-            let card = noryx_ui::EntryCard {
-                kind: noryx_ui::EntryKind::Snapshot,
+            let card = noryx_uptime_ui::EntryCard {
+                kind: noryx_uptime_ui::EntryKind::Snapshot,
                 corner_badge: Some(format!("Day {}", entry.day.unwrap_or(1)).into()),
                 title: save_name(entry).into(),
                 subtitle: entry.scenario.clone().into(),
-                detail: None,
+                detail: Some(entry_metadata(entry.modified_secs, entry.customer_count).into()),
                 balance: money(entry.cash).into(),
                 badge: library::snapshot_status(
                     library::snapshot_kind(entry),
@@ -175,14 +198,20 @@ impl Manager {
                 .on_click(cx.listener(move |this, _, _, cx| this.select(path.clone(), cx))),
             );
         }
-        ui.column(layout::SIDEBAR_WIDTH, "snapshots-panel")
-            .child(self.snapshot_group_summary())
-            .child(self.library_back_button(cx))
+        div()
+            .id("snapshots-panel")
+            .w(px(layout::SIDEBAR_WIDTH))
+            .h_full()
+            .min_h_0()
             .child(
-                self.scroller(scrollbars::Area::Snapshots, list, cx)
-                    .p_2()
-                    .bg(ui.rgb(BG))
-                    .rounded(px(8.)),
+                noryx_ui::sidebar::Sidebar::new(
+                    "snapshots-sidebar",
+                    &self.scrolls[scrollbars::Area::Snapshots as usize],
+                )
+                .area(scrollbars::Area::Snapshots)
+                .header(self.snapshot_group_summary())
+                .toolbar(self.library_back_button(cx))
+                .content(list),
             )
     }
 }
@@ -206,45 +235,25 @@ impl Manager {
 
     fn library_back_button(&self, cx: &Context<Self>) -> Control {
         let ui = self.ui;
-        let arrow = svg()
-            .path("chevron-down.svg")
-            .size(px(16.))
-            .text_color(ui.rgb(MUTED))
-            .with_animation(
-                SharedString::from(format!("library-back-arrow-{}", self.library_transition)),
-                Animation::new(std::time::Duration::from_millis(160)).with_easing(ease_in_out),
-                |arrow, phase| {
-                    arrow.with_transformation(Transformation::rotate(percentage(
-                        0.125 + phase * 0.125,
-                    )))
-                },
-            );
-        div()
-            .id("library-back-to-savegames")
-            .h(px(32.))
-            .w_full()
-            .px_3()
-            .flex_shrink_0()
-            .rounded(px(4.))
-            .flex()
-            .items_center()
-            .gap_2()
-            .cursor_pointer()
-            .map(|element| motion::background(element, ui.rgb(SIDEBAR), ui.rgb(SURFACE), 0.))
-            .child(arrow)
-            .child(ui.label("Back to savegames", MUTED, noryx_ui::FONT_META))
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.leave_savegame(cx);
-            }))
+        ui.button(
+            "library-back-to-savegames",
+            "Back to savegames",
+            false,
+            !self.is_busy(),
+        )
+        .w_full()
+        .justify_start()
+        .child(noryx_ui::icons::Icon::new(noryx_ui::icons::IconName::ArrowLeft01).size(16.))
+        .on_click(cx.listener(|this, _, _, cx| this.leave_savegame(cx)))
     }
 }
 
-fn run_entry(group: &library::RunGroup) -> noryx_ui::EntryCard {
-    noryx_ui::EntryCard {
-        kind: noryx_ui::EntryKind::Savegame,
+fn run_entry(group: &library::RunGroup) -> noryx_uptime_ui::EntryCard {
+    noryx_uptime_ui::EntryCard {
+        kind: noryx_uptime_ui::EntryKind::Savegame,
         corner_badge: None,
         title: group.name.clone().into(),
-        subtitle: group.scenario.clone().into(),
+        subtitle: entry_metadata(group.modified_secs, group.customer_count).into(),
         detail: Some(group.site.clone().into()),
         balance: money(group.cash).into(),
         badge: group.count.to_string().into(),
@@ -264,19 +273,56 @@ impl Manager {
         }
         self.selected_run = None;
         self.selected_save = None;
+        self.pending_save = None;
+        self.legacy_source = None;
         self.loaded = None;
         self.installed.clear();
         self.additions.clear();
         self.removals.clear();
         self.removal_blocks.clear();
+        self.dependency_blocks.clear();
         self.plan = None;
         self.mod_status_generation = self.mod_status_generation.wrapping_add(1);
         self.mod_status_pending.clear();
         self.library_page = layout::LibraryPage::Savegames;
         self.previous_library = None;
         self.library_started = None;
+        self.inspect_snapshot_status(cx);
         self.status = "Choose a savegame to view its snapshots.".into();
         self.error = false;
         cx.notify();
     }
+}
+
+impl Manager {
+    pub(super) fn save_date_label(&self, seconds: Option<u64>) -> String {
+        seconds
+            .filter(|value| *value > 0)
+            .and_then(|value| i64::try_from(value).ok())
+            .and_then(|value| chrono::DateTime::from_timestamp(value, 0))
+            .map(|date| {
+                format!(
+                    "Last saved: {}",
+                    date.with_timezone(&chrono::Local).format("%d.%m.%Y %H:%M")
+                )
+            })
+            .unwrap_or_else(|| "Save date unavailable".into())
+    }
+}
+
+fn entry_metadata(seconds: u64, customers: Option<u64>) -> String {
+    let date = i64::try_from(seconds)
+        .ok()
+        .filter(|value| *value > 0)
+        .and_then(|value| chrono::DateTime::from_timestamp(value, 0))
+        .map(|date| {
+            date.with_timezone(&chrono::Local)
+                .format("%d.%m.%Y %H:%M")
+                .to_string()
+        })
+        .unwrap_or_else(|| "Date unavailable".into());
+    let customers = customers
+        .map(|count| format!("{count} customers"))
+        .unwrap_or_else(|| "Customers: —".into());
+    format!("{date} · {customers}")
 }

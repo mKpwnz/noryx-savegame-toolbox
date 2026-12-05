@@ -38,7 +38,7 @@ Use absolute paths. Separate mod roots with `;`. Use `--remove=PACK_ID` in place
 
 ## Save handling
 
-Named MessagePack `CSIMC` (0.1.87) and `CSIMD` (0.1.88) are supported. The current native protocol is 84; it is read dynamically from the private runner announcement. Mod changes preserve every byte outside the `mods` value. Unselected registrations and unknown fields are preserved, and historical gameplay-modded flags are never cleared. Original save/metadata files are never overwritten.
+Named MessagePack CSIM save versions 67 (0.1.87) and 68 (0.1.88) are supported. The envelope is the four bytes `CSIM` followed by one numeric version byte; 0x43/0x44 must be displayed as 67/68, not C/D. The current native protocol is 84; it is read dynamically from the private runner announcement. Mod changes preserve every byte outside the `mods` value. Unselected registrations and unknown fields are preserved, and historical gameplay-modded flags are never cleared. Original save/metadata files are never overwritten.
 
 Variants receive `.save.source-backup`, `.save.migration.json`, preserved `.meta.json` with a distinct title and `.save.source-backup.meta.json`. Mod management does not edit `threads.json`. Sandbox creation adds a new run entry with an index backup, preserving existing entries and unknown fields.
 
@@ -89,3 +89,25 @@ Use only this repository for project reads/writes, scripts, local test profiles,
 `./build.ps1` creates the checked public EXE in dist, then builds a separate diagnostics-enabled local EXE in dev. `./build.ps1 -PublicOnly` prepares only the public variant. `bash ./build.sh` likewise keeps the public AppImage in dist and exports a separate diagnostics-enabled development AppImage to dev/linux. The public variant is checked for hidden preview tools; the dev variant must report diagnostics enabled. Both share complete local format/lint/test gates. No build uploads, signs or publishes automatically.
 
 The Savegames search filters the in-memory group list immediately by name, map and scenario. It does not rescan disk or change snapshot selection. Typing, empty matches, clearing and restoration are covered with the actual shared input in GPUI's in-memory platform.
+
+## Update review UI
+
+v0.1.3 routes the direct Updates tab to a normal Updates workspace page. The shared noryx-ui Markdown component parses a bounded CommonMark document once per selected release, renders native text styles and opens HTTP(S) links only after explicit clicks. HTML and automatic image loading are not enabled. The reviewed release payload stays frozen even if a background check returns another release. Top navigation and Back/Escape remain usable; only the explicit Update and restart action initiates the existing verified installation path. The retired confirmation overlay and its global Enter-to-install binding are removed.
+
+The updater already installs the asset selected from GitHub's latest stable release directly, without sequential installations. v0.1.3 additionally fetches up to four 50-entry release-history pages when an update is available, filters published non-prerelease versions between current and target, deduplicates/sorts them newest first, and renders the combined changelog. Missing history, API failures or large notes produce a visible partial-history notice and a GitHub history link; the validated target URL/hash/version stay unchanged. Oversized display content remains bounded.
+
+## Direct navigation and loading
+
+The initial route is Mod manager. Direct navigation exposes Mod manager, Sandbox and Settings (last), with Diagnostics gated from public builds. The Dashboard/Home and command-dropdown prototypes were withdrawn from the client. Generic toolkit launch/menu components remain reusable; the Tools application has no duplicate inactive dashboard/menu implementations. Tool actions stay on their pages. A separate intrinsically sized blue action appears only when an update is available, after Settings; it never changes the reviewed target. Manual checks are available under Settings/About; Updates without a target checks asynchronously and populates notes only when no review exists.
+
+The global status row reserves 32 px including its 8 px bottom margin. Its 24 px rounded fields have 8 px gaps matching content islands. The full 320 px sidebar-aligned field reports installation detection: blue while detecting, green found, red missing and yellow attention needed. Neutral fields use the container surface; right-side blank space flexes before activity text clips. Short state/context labels are uppercase while literal details and paths preserve case. Activity and portable folder overlays leave the row visible.
+Snapshot and sandbox-option reads share the same 650 ms presentation future. Its timer starts beside the real work, and both errors and successes wait only for the remaining minimum. Sandbox results check the activity generation/type before applying options or clearing the overlay. Portable deadline tests cover fast success/error and slow work; ordinary iteration builds/tests Windows only. Linux artifacts from a previous batch do not certify subsequent UI changes and must be refreshed before a release.
+
+Startup uses shared placement geometry: preferred 1600x900 logical pixels, centered in the selected primary display area, each dimension bounded by floor(90% of available size). Windows reads the primary monitor work rectangle and converts its taskbar-excluded coordinates to the same logical scale as GPUI. Other platforms fall back to GPUI display bounds pending native platform review. The declared minimum is clamped to the fitted initial size, preventing a small screen from violating the five-percent margins. Below 1120 px the tool navigation becomes icon-only; below 840 px the brand is compact. This sizing affects the Tools client; Lab defaults remain independent.
+
+
+## Snapshot editor validation
+
+Selection stays provisional until read and package scan complete; no configured mod locations is a valid empty catalog for a vanilla snapshot. Legacy CSIM: produces a typed compatibility error and an explicit copy action, leaving the editor inactive. General fields have independent locked/draft/confirmed states. In-memory GPUI tests dispatch real field-button clicks and exercise validation, Reset, Restore, minimum loading lifetime, failure cleanup and successful default-General selection.
+
+Developer-only `--legacy-load-probe GAME SOURCE EMPTY_WORK` loads only a newly owned source copy. `--legacy-publish-probe GAME SOURCE EMPTY_WORK` first copies the supplied source and metadata into EMPTY_WORK, then tests native conversion and exclusive publication beside that owned source. Neither command loads or writes the supplied original. Testing a real user's save still requires specific authorization; private fixtures/reports belong only under ignored project review output.

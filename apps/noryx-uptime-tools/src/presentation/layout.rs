@@ -3,6 +3,14 @@ use super::*;
 pub(super) const SIDEBAR_WIDTH: f32 = noryx_ui::SIDEBAR_WIDTH;
 pub(super) const LIBRARY_HEADER_WIDTH: f32 = SIDEBAR_WIDTH + 8.;
 
+/// Reserve extra label space for developer-only tools as well as an update.
+/// Both navigation and the update action must switch density together.
+pub(super) fn compact_navigation(window: &Window) -> bool {
+    let visible_tabs = Page::tabs().iter().filter(|page| page.visible()).count();
+    let additional_tabs = visible_tabs.saturating_sub(3);
+    window.viewport_size().width < px(1120. + additional_tabs as f32 * 160.)
+}
+
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub(super) enum LibraryPage {
     #[default]
@@ -152,11 +160,13 @@ mod tests {
             (350., 30.),
             (800., 2.),
             (1100., 50.),
+            (1000., 0.),
+            (1110., 36.),
             (20., 63.),
         ] {
             assert!(header_drag_point(point(px(x), px(y)), 1120.));
         }
-        for (x, y) in [(1110., 16.), (1000., 0.), (10., 64.), (-1., 10.)] {
+        for (x, y) in [(1110., 16.), (1000., 8.), (10., 64.), (-1., 10.)] {
             assert!(!header_drag_point(point(px(x), px(y)), 1120.));
         }
     }

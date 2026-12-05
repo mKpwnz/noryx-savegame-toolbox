@@ -1,9 +1,11 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod avatars;
+mod compatibility;
 #[cfg(windows)]
 mod diagnostics;
 mod discovery;
+mod editor;
 mod library;
 mod licensing;
 mod native;
@@ -28,6 +30,25 @@ use std::path::Path;
 
 fn cli(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        Some("--beta-editor-probe") if args.len() == 3 => {
+            editor::probe::beta(Path::new(&args[1]), Path::new(&args[2]))?
+        }
+        Some("--save-structure") if args.len() == 2 => {
+            editor::probe::structure(Path::new(&args[1]))?
+        }
+        Some("--legacy-publish-probe") if args.len() == 4 => editor::probe::legacy_publish(
+            Path::new(&args[1]),
+            Path::new(&args[2]),
+            Path::new(&args[3]),
+        )?,
+        Some("--legacy-load-probe") if args.len() == 4 => editor::probe::legacy_load(
+            Path::new(&args[1]),
+            Path::new(&args[2]),
+            Path::new(&args[3]),
+        )?,
+        Some("--editor-probe") if args.len() == 3 => {
+            editor::probe::run(Path::new(&args[1]), Path::new(&args[2]))?
+        }
         #[cfg(windows)]
         Some("--release-screenshots") if args.len() == 3 => {
             presentation::run_release_capture(args[1].clone().into(), args[2].clone().into())?

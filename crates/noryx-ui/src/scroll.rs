@@ -22,6 +22,9 @@ pub enum Area {
     ReleaseNotes,
     SettingsNav,
     FolderPicker,
+    Dashboard,
+    RecordFields,
+    RecordProperties,
 }
 
 impl Area {
@@ -46,6 +49,9 @@ impl Area {
             Self::ReleaseNotes => "update-release-notes",
             Self::SettingsNav => "settings-navigation",
             Self::FolderPicker => "folder-picker",
+            Self::Dashboard => "dashboard",
+            Self::RecordFields => "record-fields",
+            Self::RecordProperties => "record-properties",
         }
     }
 }

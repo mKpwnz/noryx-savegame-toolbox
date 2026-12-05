@@ -9,6 +9,22 @@ use std::{
     path::Path,
 };
 
+mod header;
+pub use header::{label as format_label, version as format_version};
+
+#[derive(Debug)]
+pub struct LegacyFormat(pub u8);
+impl std::fmt::Display for LegacyFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "This snapshot uses the older CSIM save version {}. Create a compatible copy or load and save a new snapshot in the current Uptime version. The original was not changed.",
+            self.0
+        )
+    }
+}
+impl std::error::Error for LegacyFormat {}
+
 pub const MAX_SAVE: u64 = 64 * 1024 * 1024;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -28,6 +44,7 @@ pub struct ActivePack {
 
 pub struct Save {
     pub raw: Vec<u8>,
+    pub source_hash: String,
     pub mods: Value,
     pub active: Vec<ActivePack>,
     pub summary: serde_json::Value,
@@ -105,10 +122,16 @@ pub fn decode(raw: Vec<u8>) -> Result<Save> {
         raw.len() > 5 && raw.len() as u64 <= MAX_SAVE,
         "Invalid save size"
     );
-    ensure!(
-        matches!(&raw[..5], b"CSIMC" | b"CSIMD"),
-        "Unsupported save format: expected named CSIMC or CSIMD MessagePack"
-    );
+    let version = format_version(&raw)
+        .context("Invalid save header: expected CSIM magic and a numeric version byte")?;
+    if !header::SUPPORTED_VERSIONS.contains(&version) {
+        if legacy_header(&raw) {
+            return Err(LegacyFormat(version).into());
+        }
+        bail!(
+            "Unsupported CSIM save version {version}. Tools can edit save versions 67 and 68. The original was not changed."
+        );
+    }
     let mut cursor = Cursor::new(&raw[5..]);
     let count = rmp::decode::read_map_len(&mut cursor).context("Expected named save map")?;
     ensure!((100..=1024).contains(&count), "Unsupported save layout");
@@ -156,6 +179,7 @@ pub fn decode(raw: Vec<u8>) -> Result<Save> {
     let unique: BTreeSet<_> = active.iter().map(|p| &p.id).collect();
     ensure!(unique.len() == active.len(), "Duplicate active pack IDs");
     Ok(Save {
+        source_hash: hash(&raw),
         raw,
         mods,
         active,
@@ -265,6 +289,56 @@ pub fn change(save: &Save, packs: &[ActivePack], removals: &[String]) -> Result<
         bail!("Modded marker did not persist");
     }
     Ok(output)
+}
+
+/// The editor changes only cash and the durable edited-game marker.
+pub fn cash(save: &Save) -> Result<i64> {
+    let (begin, end) = save.spans.get("cash").context("Cash field missing")?;
+    rmpv::decode::read_value(&mut Cursor::new(&save.raw[*begin..*end]))?
+        .as_i64()
+        .context("Cash is not a supported signed integer amount")
+}
+pub fn edit_cash(save: &Save, amount: i64) -> Result<Vec<u8>> {
+    let _ = cash(save)?;
+    let mut mods = save.mods.clone();
+    set(&mut mods, "gameplay_modded_ever", true.into())?;
+    let mut edits = Vec::new();
+    for (key, value) in [("cash", amount.into()), ("mods", mods)] {
+        let span = *save.spans.get(key).context("Missing editor field")?;
+        let mut bytes = Vec::new();
+        rmpv::encode::write_value(&mut bytes, &value)?;
+        edits.push((span, bytes));
+    }
+    edits.sort_by_key(|(span, _)| span.0);
+    let mut output = Vec::with_capacity(save.raw.len() + 16);
+    let mut cursor = 0;
+    for ((begin, end), value) in edits {
+        output.extend_from_slice(&save.raw[cursor..begin]);
+        output.extend_from_slice(&value);
+        cursor = end;
+    }
+    output.extend_from_slice(&save.raw[cursor..]);
+    let checked = decode(output)?;
+    ensure!(cash(&checked)? == amount, "Edited cash verification failed");
+    ensure!(
+        field(&checked.mods, "gameplay_modded_ever")?.as_bool() == Some(true),
+        "Edited marker missing"
+    );
+    ensure!(
+        field(&save.mods, "active")? == field(&checked.mods, "active")?,
+        "Editor changed mod registrations"
+    );
+    for (key, &(start, end)) in &save.spans {
+        if key == "cash" || key == "mods" {
+            continue;
+        }
+        let &(new_start, new_end) = checked.spans.get(key).context("Field lost during edit")?;
+        ensure!(
+            save.raw[start..end] == checked.raw[new_start..new_end],
+            "Editor changed unrelated field {key}"
+        );
+    }
+    Ok(checked.raw)
 }
 
 pub fn content_references(save: &Save, id: &str) -> Result<Vec<String>> {
@@ -389,7 +463,7 @@ mod tests {
     }
 
     #[test]
-    fn csimd_changes_preserve_header_unknown_fields_and_every_non_mod_byte() {
+    fn version_68_changes_preserve_header_unknown_fields_and_every_non_mod_byte() {
         let mut bytes = fixture();
         bytes[..5].copy_from_slice(b"CSIMD");
         let original = decode(bytes).unwrap();
@@ -412,7 +486,8 @@ mod tests {
         assert!(removed.active.is_empty());
         let mut unknown = fixture();
         unknown[..5].copy_from_slice(b"CSIMZ");
-        assert!(decode(unknown).is_err());
+        let error = decode(unknown).err().unwrap().to_string();
+        assert!(error.contains("save version 90") && !error.contains("CSIMZ"));
     }
 
     #[test]
@@ -522,5 +597,23 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+}
+
+/// Known historical envelope sequence, never future/newer or arbitrary file headers.
+pub fn legacy_header(raw: &[u8]) -> bool {
+    header::legacy(raw)
+}
+
+pub mod analysis;
+pub mod editing;
+impl Save {
+    pub fn section(&self, key: &str) -> Result<Value> {
+        let &(begin, end) = self
+            .spans
+            .get(key)
+            .with_context(|| format!("Snapshot section {key} is unavailable"))?;
+        rmpv::decode::read_value_with_max_depth(&mut Cursor::new(&self.raw[begin..end]), 128)
+            .context("Invalid snapshot section")
     }
 }

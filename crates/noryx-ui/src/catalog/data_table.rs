@@ -1,0 +1,685 @@
+//! A reusable typed data table with header filter popovers.
+use super::{controls as c, table_model as model};
+use crate::{ButtonVariant, ControlSize, Theme, tokens::*};
+use c::{
+    checkbox::Checkbox,
+    input::{Input, InputState},
+    popover::Popover,
+    scroll::ScrollableElement,
+    table::{Column, ColumnSort, Table, TableDelegate, TableState},
+};
+use gpui::{prelude::*, *};
+use std::collections::BTreeSet;
+pub type CellFormatter = fn(&model::Column, &model::Value) -> String;
+pub struct DataTable {
+    state: Entity<TableState<Delegate>>,
+    _watch: Subscription,
+    _events: Subscription,
+    fill_column: Option<usize>,
+    fill_width: f32,
+}
+#[derive(Clone, Debug)]
+pub struct RowAction {
+    pub source_row: usize,
+}
+impl EventEmitter<RowAction> for DataTable {}
+struct Delegate {
+    owner: WeakEntity<DataTable>,
+    row_actions: bool,
+    action_column: Column,
+    model: model::Model,
+    columns: Vec<Column>,
+    editors: Vec<Entity<FilterEditor>>,
+    formatter: CellFormatter,
+}
+struct FilterEditor {
+    table: WeakEntity<TableState<Delegate>>,
+    column: usize,
+    kind: model::Kind,
+    text: Entity<InputState>,
+    reset_requested: bool,
+    operation: usize,
+    operation_open: bool,
+    operation_highlight: usize,
+    operation_focus: FocusHandle,
+    selected: BTreeSet<String>,
+    error: SharedString,
+    _watch: Subscription,
+}
+impl DataTable {
+    /// Select a visible row, rejecting stale/out-of-range indices without mutation.
+    pub fn select_row(&self, index: usize, cx: &mut App) -> bool {
+        if index >= self.state.read(cx).delegate().model.row_count() {
+            return false;
+        }
+        self.state
+            .update(cx, |state, cx| state.set_selected_row(index, cx));
+        true
+    }
+    /// Optional generic Details action and double-click event, always using original row identity.
+    pub fn row_actions(self, cx: &mut App) -> Self {
+        self.state.update(cx, |table, cx| {
+            table.delegate_mut().row_actions = true;
+            table.refresh(cx);
+        });
+        self
+    }
+    /// Let one content column absorb available space while keeping actions compact.
+    pub fn fill_column(mut self, index: usize, cx: &mut App) -> Self {
+        assert!(index < self.state.read(cx).delegate().columns.len());
+        self.fill_column = Some(index);
+        self
+    }
+    fn fit_width(&mut self, available: f32, cx: &mut Context<Self>) {
+        if !available.is_finite() || available < 1. || (available - self.fill_width).abs() < 1. {
+            return;
+        }
+        let Some(index) = self.fill_column else {
+            return;
+        };
+        self.fill_width = available;
+        self.state.update(cx, |table, cx| {
+            let delegate = table.delegate_mut();
+            let occupied: f32 = delegate
+                .columns
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| *i != index)
+                .map(|(_, column)| column.width / px(1.))
+                .sum::<f32>()
+                + if delegate.row_actions {
+                    delegate.action_column.width / px(1.)
+                } else {
+                    0.
+                };
+            let width = px((available - occupied - 2.).clamp(144., 2048.));
+            delegate.columns[index].width = width;
+            assert!(
+                table.set_column_width(index, width, cx),
+                "Validated fill column"
+            );
+        });
+    }
+    pub fn replace_rows(&self, rows: Vec<Vec<model::Value>>, cx: &mut App) -> anyhow::Result<()> {
+        self.state.update(cx, |table, cx| {
+            table.delegate_mut().model.replace_rows(rows)?;
+            cx.notify();
+            Ok(())
+        })
+    }
+    pub fn reset_view(&self, cx: &mut App) {
+        self.state.update(cx, |table, cx| {
+            let delegate = table.delegate_mut();
+            delegate.model.reset_view();
+            for column in &mut delegate.columns {
+                column.sort = Some(ColumnSort::Default);
+            }
+            let editors = delegate.editors.clone();
+            for editor in editors {
+                editor.update(cx, |editor, cx| {
+                    editor.reset_requested = true;
+                    cx.notify();
+                });
+            }
+            table.refresh(cx);
+            table.scroll_to_row(0, cx);
+            cx.notify();
+        });
+    }
+    pub fn search(&self, query: &str, cx: &mut App) {
+        self.state.update(cx, |table, cx| {
+            table.delegate_mut().model.search(query);
+            cx.notify();
+        });
+    }
+    pub fn new(model: model::Model, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let widths = vec![180.; model.columns.len()];
+        Self::new_with_columns(model, &widths, |_, value| value.display(), window, cx)
+    }
+    pub fn new_with_columns(
+        model: model::Model,
+        widths: &[f32],
+        formatter: CellFormatter,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        assert_eq!(
+            widths.len(),
+            model.columns.len(),
+            "Widths must match model columns"
+        );
+        assert!(
+            widths
+                .iter()
+                .all(|width| width.is_finite() && (48. ..=2048.).contains(width)),
+            "Invalid column width"
+        );
+        let columns = model
+            .columns
+            .iter()
+            .zip(widths)
+            .map(|(column, width)| {
+                Column::new(column.id.clone(), column.label.clone())
+                    .width(*width)
+                    .sortable()
+            })
+            .collect();
+        let specs = model.columns.clone();
+        let owner = cx.entity().downgrade();
+        let state = cx.new(|cx| {
+            TableState::new(
+                Delegate {
+                    owner,
+                    row_actions: false,
+                    action_column: Column::new("row-actions", "Actions")
+                        .width(76.)
+                        .resizable(false),
+                    model,
+                    columns,
+                    editors: Vec::new(),
+                    formatter,
+                },
+                window,
+                cx,
+            )
+            .col_movable(false)
+            .sortable(true)
+        });
+        let editors = specs
+            .into_iter()
+            .enumerate()
+            .map(|(index, col)| {
+                cx.new(|cx| FilterEditor::new(state.downgrade(), index, col.kind, window, cx))
+            })
+            .collect();
+        state.update(cx, |state, _| state.delegate_mut().editors = editors);
+        let watch = cx.observe(&state, |_, _, cx| cx.notify());
+        let events = cx.subscribe(&state, |_, table, event: &c::table::TableEvent, cx| {
+            if let c::table::TableEvent::DoubleClickedRow(visible) = event {
+                let delegate = table.read(cx).delegate();
+                if delegate.row_actions
+                    && let Some(&source_row) = delegate.model.visible.get(*visible)
+                {
+                    cx.emit(RowAction { source_row });
+                }
+            }
+        });
+        Self {
+            state,
+            _watch: watch,
+            _events: events,
+            fill_column: None,
+            fill_width: 0.,
+        }
+    }
+}
+impl Render for DataTable {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let ui = Theme::get(cx);
+        let available = self.state.read(cx).viewport_width() / px(1.);
+        self.fit_width(available, cx);
+        div()
+            .relative()
+            .size_full()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .min_h_0()
+                    .flex_1()
+                    .child(Table::new(&self.state).bordered(true).stripe(true)),
+            )
+            .child(
+                ui.meta(format!(
+                    "{} rows · Use the column icons to sort or filter",
+                    self.state.read(cx).delegate().model.row_count()
+                ))
+                .flex_shrink_0(),
+            )
+    }
+}
+impl TableDelegate for Delegate {
+    fn columns_count(&self, _: &App) -> usize {
+        self.columns.len() + usize::from(self.row_actions)
+    }
+    fn rows_count(&self, _: &App) -> usize {
+        self.model.row_count()
+    }
+    fn column(&self, index: usize, _: &App) -> &Column {
+        self.columns.get(index).unwrap_or(&self.action_column)
+    }
+    fn render_th(
+        &mut self,
+        index: usize,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> impl IntoElement {
+        let ui = Theme::get(cx);
+        if index == self.columns.len() {
+            return ui.label("Actions", TEXT, FONT_BODY).into_any_element();
+        }
+        let editor = self.editors[index].clone();
+        let filtered = self.model.filters[index] != model::Filter::Any;
+        let empty = self.model.row_count() == 0;
+        div()
+            .w_full()
+            .h_full()
+            .min_w_0()
+            .flex()
+            .items_center()
+            .gap_1()
+            .child(
+                ui.label(self.columns[index].name.clone(), TEXT, FONT_BODY)
+                    .flex_1()
+                    .min_w_0(),
+            )
+            .child(
+                Popover::new(("column-filter", index))
+                    .trigger_element(
+                        div()
+                            .id(("filter-trigger", index))
+                            .size(px(24.))
+                            .flex_shrink_0()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(4.))
+                            .cursor_pointer()
+                            .debug_selector(move || {
+                                format!("table-{}column-{index}", if empty { "empty-" } else { "" })
+                            })
+                            .hover(move |style| style.bg(ui.rgb(HOVER)))
+                            .child(
+                                svg()
+                                    .path("filter.svg")
+                                    .size(px(14.))
+                                    .text_color(ui.rgb(if filtered { ACCENT_TEXT } else { MUTED })),
+                            ),
+                    )
+                    .content(move |_, _, _| editor.clone())
+                    .text_color(ui.rgb(TEXT)),
+            )
+            .into_any_element()
+    }
+    fn render_last_empty_col(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<TableState<Self>>,
+    ) -> impl IntoElement {
+        Empty
+    }
+    fn perform_sort(
+        &mut self,
+        index: usize,
+        order: ColumnSort,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) {
+        for (column_index, column) in self.columns.iter_mut().enumerate() {
+            column.sort = Some(if column_index == index {
+                order
+            } else {
+                ColumnSort::Default
+            });
+        }
+        match order {
+            ColumnSort::Default => self.model.clear_sort(),
+            ColumnSort::Ascending | ColumnSort::Descending => {
+                self.model
+                    .sort(index, order == ColumnSort::Ascending)
+                    .expect("Valid visible sort column");
+            }
+        }
+        cx.notify();
+    }
+
+    fn render_td(
+        &mut self,
+        row: usize,
+        col: usize,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> impl IntoElement {
+        let ui = Theme::get(cx);
+        if col == self.columns.len() {
+            let source_row = self.model.visible[row];
+            let owner = self.owner.clone();
+            return div()
+                .h_full()
+                .flex()
+                .items_center()
+                .child(
+                    ui.button_variant(
+                        ("table-row-details", source_row),
+                        "Open",
+                        ButtonVariant::Primary,
+                        ControlSize::XSmall,
+                        true,
+                    )
+                    .debug_selector(move || format!("table-row-action-{source_row}"))
+                    .on_click(move |_, _, cx| {
+                        cx.stop_propagation();
+                        let _ = owner.update(cx, |_, cx| cx.emit(RowAction { source_row }));
+                    }),
+                )
+                .into_any_element();
+        }
+        div()
+            .h_full()
+            .w_full()
+            .text_color(ui.rgb(TEXT))
+            .flex()
+            .items_center()
+            .pr_2()
+            .child((self.formatter)(
+                &self.model.columns[col],
+                self.model.cell(row, col),
+            ))
+            .into_any_element()
+    }
+}
+impl FilterEditor {
+    fn new(
+        table: WeakEntity<TableState<Delegate>>,
+        column: usize,
+        kind: model::Kind,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let selected = match &kind {
+            model::Kind::Choices(options) => options.iter().cloned().collect(),
+            _ => BTreeSet::new(),
+        };
+        let text = cx.new(|cx| InputState::new(window, cx).placeholder("Filter or search values…"));
+        let watch = cx.observe(&text, |_, _, cx| cx.notify());
+        Self {
+            table,
+            column,
+            kind,
+            selected,
+            error: "".into(),
+            text,
+            _watch: watch,
+            reset_requested: false,
+            operation: 0,
+            operation_open: false,
+            operation_highlight: 0,
+            operation_focus: cx.focus_handle(),
+        }
+    }
+    fn operations(&self) -> &'static [&'static str] {
+        if matches!(self.kind, model::Kind::Number) {
+            &["Equals", "At least", "At most"]
+        } else {
+            &["Contains", "Equals"]
+        }
+    }
+    fn operation_picker(&self, ui: Theme, cx: &Context<Self>) -> impl IntoElement {
+        let labels = self.operations();
+        assert!(self.operation < labels.len() && labels.len() <= 3);
+        let mut picker = div()
+            .id("filter-operation-picker")
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .track_focus(&self.operation_focus)
+            .debug_selector(|| "table-filter-operation".into())
+            .on_key_down(cx.listener(Self::operation_key))
+            .child(
+                ui.select_trigger_state(
+                    "filter-operation-trigger",
+                    labels[self.operation],
+                    self.operation_open,
+                    true,
+                )
+                .w_full()
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.operation_focus.focus(window);
+                    this.operation_open = !this.operation_open;
+                    this.operation_highlight = this.operation;
+                    cx.notify();
+                })),
+            );
+        if self.operation_open {
+            let mut options = div()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .p_1()
+                .rounded(px(CONTROL_RADIUS))
+                .bg(ui.rgb(SURFACE));
+            for (index, label) in labels.iter().enumerate() {
+                options = options.child(
+                    ui.select_option(
+                        ("filter-operation-option", index),
+                        *label,
+                        self.operation == index,
+                        self.operation_highlight == index,
+                    )
+                    .debug_selector(move || format!("filter-operation-option-{index}"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.operation = index;
+                        this.operation_highlight = index;
+                        this.operation_open = false;
+                        this.operation_focus.focus(window);
+                        cx.notify();
+                    })),
+                );
+            }
+            picker = picker
+                .child(crate::motion::popup_fade("filter-options-appear", options))
+                .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                    this.operation_open = false;
+                    cx.notify();
+                }));
+        }
+        picker
+    }
+    fn operation_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let count = self.operations().len();
+        match event.keystroke.key.as_str() {
+            "up" | "down" => {
+                if self.operation_open {
+                    self.operation_highlight = if event.keystroke.key == "up" {
+                        (self.operation_highlight + count - 1) % count
+                    } else {
+                        (self.operation_highlight + 1) % count
+                    };
+                } else {
+                    self.operation_highlight = self.operation;
+                }
+                self.operation_open = true;
+            }
+            "enter" | "space" => {
+                if self.operation_open {
+                    self.operation = self.operation_highlight;
+                }
+                self.operation_open = !self.operation_open;
+            }
+            "escape" if self.operation_open => self.operation_open = false,
+            _ => return,
+        }
+        window.prevent_default();
+        cx.stop_propagation();
+        cx.notify();
+    }
+    fn apply(&mut self, clear: bool, cx: &mut Context<Self>) {
+        let text = self.text.read(cx).value().to_string();
+        let op = self.operations()[self.operation];
+        let filter = if clear {
+            Ok(model::Filter::Any)
+        } else {
+            match self.kind {
+                model::Kind::Choices(_) => Ok(model::Filter::Selected(self.selected.clone())),
+                model::Kind::Number => text
+                    .parse::<f64>()
+                    .map_err(|_| "Enter a finite number".to_owned())
+                    .and_then(|value| {
+                        if !value.is_finite() {
+                            return Err("Enter a finite number".into());
+                        }
+                        Ok(match op {
+                            "At least" => model::Filter::AtLeast(value),
+                            "At most" => model::Filter::AtMost(value),
+                            _ => model::Filter::Equals(text.clone()),
+                        })
+                    }),
+                model::Kind::Text => Ok(if text.is_empty() {
+                    model::Filter::Any
+                } else if op == "Equals" {
+                    model::Filter::Equals(text.clone())
+                } else {
+                    model::Filter::Contains(text.clone())
+                }),
+            }
+        };
+        let result = filter.and_then(|filter| {
+            self.table
+                .update(cx, |state, cx| {
+                    let result = state
+                        .delegate_mut()
+                        .model
+                        .filter(self.column, filter)
+                        .map_err(|e| e.to_string());
+                    if result.is_ok() {
+                        state.clear_selection(cx);
+                        state.refresh(cx);
+                        cx.notify();
+                    }
+                    result
+                })
+                .map_err(|_| "Table is closed".to_owned())
+                .and_then(|v| v)
+        });
+        self.error = result
+            .err()
+            .unwrap_or_else(|| "Filter applied".into())
+            .into();
+        cx.notify();
+    }
+    fn choices(&self, options: &[String], cx: &Context<Self>) -> Div {
+        let search = self.text.read(cx).value().to_lowercase();
+        let mut choices = div()
+            .id("column-values")
+            .h(px(180.))
+            .overflow_y_scrollbar()
+            .flex()
+            .flex_col()
+            .gap_1();
+        for (index, value) in options
+            .iter()
+            .filter(|v| v.to_lowercase().contains(&search))
+            .enumerate()
+        {
+            let value = value.clone();
+            let selector = value.clone();
+            choices = choices.child(
+                div().child(
+                    Checkbox::new(("column-choice", index))
+                        .debug_selector(move || format!("filter-choice-{selector}"))
+                        .label(value.clone())
+                        .checked(self.selected.contains(&value))
+                        .on_click(cx.listener(move |this, checked, _, cx| {
+                            if *checked {
+                                this.selected.insert(value.clone());
+                            } else {
+                                this.selected.remove(&value);
+                            }
+                            cx.notify();
+                        })),
+                ),
+            );
+        }
+        div().child(choices)
+    }
+}
+impl Render for FilterEditor {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.reset_requested {
+            self.reset_requested = false;
+            self.operation = 0;
+            self.operation_highlight = 0;
+            self.operation_open = false;
+            self.error = "".into();
+            self.selected = match &self.kind {
+                model::Kind::Choices(options) => options.iter().cloned().collect(),
+                _ => BTreeSet::new(),
+            };
+            self.text
+                .update(cx, |text, cx| text.set_value("", window, cx));
+        }
+        let ui = Theme::get(cx);
+        let mut body = div()
+            .w(px(272.))
+            .debug_selector(|| "table-filter-editor".into())
+            .p_1()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(ui.label("Filter", TEXT, FONT_TITLE));
+        if !matches!(self.kind, model::Kind::Choices(_)) {
+            body = body.child(self.operation_picker(ui, cx));
+        }
+        body = body.child(
+            div()
+                .debug_selector(|| "table-filter-text".into())
+                .child(Input::new(&self.text)),
+        );
+        if let model::Kind::Choices(options) = &self.kind {
+            let all = options.clone();
+            body = body
+                .child(
+                    div()
+                        .flex()
+                        .gap_2()
+                        .child(
+                            ui.button_variant(
+                                "all-values",
+                                "All",
+                                ButtonVariant::Secondary,
+                                ControlSize::Small,
+                                true,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    this.selected = all.iter().cloned().collect();
+                                    cx.notify();
+                                },
+                            )),
+                        )
+                        .child(
+                            ui.button_variant(
+                                "no-values",
+                                "None",
+                                ButtonVariant::Secondary,
+                                ControlSize::Small,
+                                true,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.selected.clear();
+                                cx.notify();
+                            })),
+                        ),
+                )
+                .child(self.choices(options, cx));
+        }
+        body.child(
+            div()
+                .flex()
+                .gap_2()
+                .child(
+                    ui.button("apply-filter", "Apply", true, true)
+                        .debug_selector(|| "table-apply-filter".into())
+                        .on_click(cx.listener(|this, _, _, cx| this.apply(false, cx))),
+                )
+                .child(
+                    ui.button("clear-filter", "Clear", false, true)
+                        .on_click(cx.listener(|this, _, _, cx| this.apply(true, cx))),
+                ),
+        )
+        .child(ui.meta(self.error.clone()))
+    }
+}

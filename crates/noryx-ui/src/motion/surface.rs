@@ -15,6 +15,9 @@ pub struct Control {
     hover: Hsla,
     border: bool,
     forced_hover: bool,
+    active_hover: bool,
+    enabled: bool,
+    duration: Duration,
     #[cfg(all(test, target_os = "linux"))]
     probe: Option<Rc<RefCell<Probe>>>,
 }
@@ -28,6 +31,9 @@ impl Control {
             hover,
             border,
             forced_hover: false,
+            active_hover: false,
+            enabled: true,
+            duration: Duration::from_millis(120),
             #[cfg(all(test, target_os = "linux"))]
             probe: None,
         }
@@ -35,6 +41,33 @@ impl Control {
     /// Freeze the actual hover rendering for component-state galleries.
     pub fn preview_hover(mut self) -> Self {
         self.forced_hover = true;
+        self
+    }
+    /// Share the short hover tween with keyboard/menu highlighting.
+    pub fn active_hover(mut self, active: bool) -> Self {
+        self.active_hover = active;
+        self
+    }
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+    pub fn hover_duration(mut self, duration: Duration) -> Self {
+        self.duration = duration.clamp(Duration::from_millis(20), Duration::from_millis(250));
+        self
+    }
+    pub fn on_click(
+        mut self,
+        listener: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        if self.enabled {
+            self.element = Some(
+                self.element
+                    .take()
+                    .expect("Control root")
+                    .on_click(listener),
+            );
+        }
         self
     }
     fn root(&mut self) -> &mut Stateful<Div> {
@@ -86,6 +119,8 @@ impl Element for Control {
             .take()
             .expect("Control layout runs once per render");
         let id = id.expect("Animated controls require a stable element ID");
+        let duration = self.duration;
+        let active_hover = self.active_hover && self.enabled;
         window.with_element_state(id, |state: Option<Rc<RefCell<State>>>, window| {
             let now = Instant::now();
             let state = state.unwrap_or_else(|| {
@@ -94,11 +129,28 @@ impl Element for Control {
                         from: 0.,
                         to: 0.,
                         start: now,
-                        duration: Duration::from_millis(120),
+                        duration,
                     },
                     hovered: false,
                 }))
             });
+            {
+                let mut state = state.borrow_mut();
+                let target = if state.hovered || active_hover {
+                    1.
+                } else {
+                    0.
+                };
+                if state.tween.to != target {
+                    let (current, _) = state.tween.value(now);
+                    state.tween = Tween {
+                        from: current,
+                        to: target,
+                        start: now,
+                        duration,
+                    };
+                }
+            }
             let (amount, active) = state.borrow().tween.value(now);
             if !self.forced_hover && active && state.borrow().tween.from != state.borrow().tween.to
             {
@@ -127,9 +179,9 @@ impl Element for Control {
                         state.hovered = *hovered;
                         state.tween = Tween {
                             from: current,
-                            to: if *hovered { 1. } else { 0. },
+                            to: if *hovered || active_hover { 1. } else { 0. },
                             start: now,
-                            duration: Duration::from_millis(120),
+                            duration,
                         };
                         window.refresh();
                     }

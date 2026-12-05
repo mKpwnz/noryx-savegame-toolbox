@@ -330,3 +330,5 @@ mod tests {
         std::fs::remove_dir(path).unwrap();
     }
 }
+
+pub mod dependencies;

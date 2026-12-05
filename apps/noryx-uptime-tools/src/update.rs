@@ -16,6 +16,7 @@ use std::{
 
 #[cfg(target_os = "linux")]
 mod appimage;
+mod history;
 pub mod test_mode;
 
 const REPO: &str = "mKpwnz/noryx-uptime-tools";
@@ -169,7 +170,8 @@ pub fn check() -> Result<Option<Release>> {
     if test_mode::active() {
         return test_mode::offer();
     }
-    let response = client(false)?
+    let client = client(false)?;
+    let response = client
         .get(format!(
             "https://api.github.com/repos/{REPO}/releases/latest"
         ))
@@ -179,13 +181,43 @@ pub fn check() -> Result<Option<Release>> {
     if response.status().as_u16() == 404 {
         return Ok(None);
     }
+    let latest = response_json(response)?;
+    let Some(release) = parse_release(&latest, env!("CARGO_PKG_VERSION"))? else {
+        return Ok(None);
+    };
+    Ok(Some(history::include(
+        release,
+        &latest,
+        env!("CARGO_PKG_VERSION"),
+        |page| {
+            let response = client
+                .get(format!(
+                    "https://api.github.com/repos/{REPO}/releases?per_page=50&page={page}"
+                ))
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2026-03-10")
+                .send()?;
+            let more = response
+                .headers()
+                .get("link")
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(|value| value.contains("rel=\"next\""));
+            match response_json(response)? {
+                Value::Array(releases) => Ok((releases, more)),
+                _ => anyhow::bail!("Release history is not a list"),
+            }
+        },
+    )))
+}
+fn response_json(response: http::blocking::Response) -> Result<Value> {
     let response = response.error_for_status()?;
     ensure!(response.status().is_success(), "Unexpected GitHub response");
     let mut bytes = Vec::new();
     response.take(2 * 1024 * 1024 + 1).read_to_end(&mut bytes)?;
     ensure!(bytes.len() <= 2 * 1024 * 1024, "Release response too large");
-    parse_release(&serde_json::from_slice(&bytes)?, env!("CARGO_PKG_VERSION"))
+    Ok(serde_json::from_slice(&bytes)?)
 }
+
 pub fn hash_file(path: &Path) -> Result<String> {
     crate::save::regular_path(path)?;
     ensure!(

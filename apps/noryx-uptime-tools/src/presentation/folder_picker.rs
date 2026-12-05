@@ -3,13 +3,13 @@ use super::*;
 use anyhow::{Context as _, ensure};
 
 pub(super) struct Picker {
-    game: bool,
+    pub(super) game: bool,
     path: PathBuf,
     input: Entity<input::TextInput>,
     pub(super) folders: Vec<PathBuf>,
     pub(super) error: Option<String>,
     pub(super) busy: bool,
-    sequence: u64,
+    pub(super) sequence: u64,
     focus: FocusHandle,
 }
 
@@ -57,7 +57,7 @@ impl Manager {
         self.folder_picker = Some(Picker {
             game,
             path: path.clone(),
-            input: cx.new(|cx| input::TextInput::new(cx, &path.to_string_lossy())),
+            input: cx.new(|cx| input::TextInput::new(cx, &crate::platform::display_path(&path))),
             folders: Vec::new(),
             error: None,
             busy: false,
@@ -91,9 +91,9 @@ impl Manager {
                 picker.busy = false;
                 match result {
                     Ok((path, folders)) => {
-                        picker
-                            .input
-                            .update(cx, |input, cx| input.set_value(&path.to_string_lossy(), cx));
+                        picker.input.update(cx, |input, cx| {
+                            input.set_value(&crate::platform::display_path(&path), cx)
+                        });
                         picker.path = path;
                         picker.folders = folders;
                         this.scroll_to_start(scrollbars::Area::FolderPicker);
@@ -208,29 +208,18 @@ impl Manager {
         rows
     }
 
-    pub(super) fn folder_dialog(&self, cx: &Context<Self>) -> Option<Stateful<Div>> {
+    pub(super) fn folder_body(&self, cx: &Context<Self>) -> Option<Stateful<Div>> {
         let picker = self.folder_picker.as_ref()?;
         let ui = self.ui;
         let parent = picker.path.parent().map(std::path::Path::to_path_buf);
-        let mut body = ui
-            .island()
-            .w(px(760.))
-            .max_w(relative(0.94))
-            .h(px(560.))
-            .max_h(relative(0.9))
-            .p_5()
+        let mut body = div()
+            .id("noryx-folder-dialog")
+            .debug_selector(|| "noryx-folder-dialog".into())
+            .h(px(400.))
+            .max_h(relative(0.6))
             .flex()
             .flex_col()
             .gap_3()
-            .child(ui.label(
-                if picker.game {
-                    "Choose Uptime installation"
-                } else {
-                    "Choose mod location"
-                },
-                TEXT,
-                noryx_ui::FONT_SECTION,
-            ))
             .child(
                 div()
                     .flex()
@@ -288,22 +277,8 @@ impl Manager {
                     ),
             );
         Some(
-            div()
-                .id("folder-picker-overlay")
-                .debug_selector(|| "noryx-folder-dialog".into())
-                .key_context("FolderPicker")
+            body.key_context("FolderPicker")
                 .track_focus(&picker.focus)
-                .absolute()
-                .top(px(HEADER_HEIGHT))
-                .left_0()
-                .right_0()
-                .bottom_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(rgba(0x000000A6))
-                .occlude()
-                .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
                 .on_action(cx.listener(|this, _: &CancelFolder, window, cx| {
                     this.folder_picker = None;
                     this.focus.focus(window);
@@ -311,8 +286,7 @@ impl Manager {
                 }))
                 .on_action(
                     cx.listener(|this, _: &BrowseFolder, _, cx| this.browse_picker_input(cx)),
-                )
-                .child(body),
+                ),
         )
     }
 }

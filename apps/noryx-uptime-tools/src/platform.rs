@@ -1,5 +1,7 @@
 //! Desktop platform definitions. macOS paths/backends are prepared, not release-certified.
 use std::path::{Path, PathBuf};
+mod display;
+pub use display::display_path;
 #[cfg(target_os = "linux")]
 pub(crate) mod launcher;
 
