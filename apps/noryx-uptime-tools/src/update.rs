@@ -90,6 +90,18 @@ fn trusted_host(url: &http::Url) -> bool {
             )
         )
 }
+fn versioned_asset(version: &str) -> String {
+    let platform = if cfg!(windows) {
+        "windows-x64.exe"
+    } else if cfg!(target_os = "linux") {
+        "linux-x64.AppImage"
+    } else if cfg!(target_arch = "aarch64") {
+        "macos-arm64.dmg"
+    } else {
+        "macos-x64.dmg"
+    };
+    format!("noryx-uptime-tools-v{version}-{platform}")
+}
 fn trusted_asset(value: &str, tag: &str) -> bool {
     let Ok(url) = http::Url::parse(value) else {
         return false;
@@ -98,7 +110,12 @@ fn trusted_asset(value: &str, tag: &str) -> bool {
         && url.host_str() == Some("github.com")
         && url.query().is_none()
         && url.fragment().is_none()
-        && url.path() == format!("/{REPO}/releases/download/{tag}/{ASSET}")
+        && [
+            ASSET.to_owned(),
+            versioned_asset(tag.strip_prefix('v').unwrap_or(tag)),
+        ]
+        .iter()
+        .any(|name| url.path() == format!("/{REPO}/releases/download/{tag}/{name}"))
 }
 fn release_notes(body: Option<&str>) -> String {
     let text: String = body
@@ -121,7 +138,9 @@ pub fn parse_release(data: &Value, current: &str) -> Result<Option<Release>> {
         .as_str()
         .context("Release tag unavailable")?;
     ensure!(tag.len() <= 64, "Release tag too long");
-    let version = Version::parse(tag.strip_prefix('v').unwrap_or(tag))?;
+    let version = Version::parse(tag.strip_prefix('v').unwrap_or(tag)).context(
+        "The latest release has an invalid version tag. Open downloads to update manually",
+    )?;
     if !version.pre.is_empty() || version <= Version::parse(current)? {
         return Ok(None);
     }
@@ -129,15 +148,25 @@ pub fn parse_release(data: &Value, current: &str) -> Result<Option<Release>> {
         .as_array()
         .context("Release assets unavailable")?;
     ensure!(assets.len() <= 64, "Release has too many assets");
-    let matches: Vec<_> = assets
-        .iter()
-        .filter(|a| a["name"].as_str() == Some(ASSET) && a["state"].as_str() == Some("uploaded"))
-        .collect();
+    let canonical = versioned_asset(&version.to_string());
+    let matching = |name: &str| {
+        assets
+            .iter()
+            .filter(|asset| {
+                asset["name"].as_str() == Some(name) && asset["state"].as_str() == Some("uploaded")
+            })
+            .collect::<Vec<_>>()
+    };
+    let versioned = matching(&canonical);
+    let legacy = matching(ASSET);
     ensure!(
-        matches.len() == 1,
-        "This release does not provide one standalone Windows EXE"
+        versioned.len() <= 1 && legacy.len() <= 1,
+        "Release contains duplicate update files"
     );
-    let asset = matches[0];
+    let asset = versioned
+        .first()
+        .or_else(|| legacy.first())
+        .context("This release does not provide an update for this platform")?;
     let url = asset["browser_download_url"]
         .as_str()
         .context("Download URL unavailable")?;
@@ -228,7 +257,7 @@ pub fn hash_file(path: &Path) -> Result<String> {
     let mut hash = Sha256::new();
     let mut total = 0;
     let mut buffer = vec![0; BLOCK];
-    for _ in 0..MAX_EXE.div_ceil(BLOCK as u64) + 1 {
+    for _ in 0..=MAX_EXE {
         let n = file.read(&mut buffer)?;
         if n == 0 {
             return Ok(format!("sha256:{:x}", hash.finalize()));
@@ -271,8 +300,15 @@ fn write_download(
     let mut bytes = vec![0; BLOCK];
     let mut total = 0u64;
     let mut hash = Sha256::new();
-    for index in 0..MAX_EXE.div_ceil(BLOCK as u64) + 1 {
-        let n = stream.read(&mut bytes)?;
+    ensure!(
+        (1..=MAX_EXE).contains(&release.size),
+        "Unsupported download size"
+    );
+    let mut next_report = 0;
+    // Every nonempty read advances by at least one byte, even with fragmented HTTP/2 frames.
+    for _ in 0..=release.size {
+        let limit = (release.size - total + 1).min(BLOCK as u64) as usize;
+        let n = stream.read(&mut bytes[..limit])?;
         if n == 0 {
             break;
         }
@@ -283,7 +319,8 @@ fn write_download(
         );
         file.write_all(&bytes[..n])?;
         hash.update(&bytes[..n]);
-        if index % 8 == 0 {
+        if total >= next_report {
+            next_report = total + 8 * BLOCK as u64;
             progress(&format!(
                 "Downloaded {:.1} / {:.1} MB",
                 total as f64 / 1048576.,
@@ -725,6 +762,42 @@ mod tests {
         assert!(parse_release(&data, "0.1.1").unwrap().is_none());
     }
     #[test]
+    fn versioned_download_is_preferred_and_legacy_alias_remains_compatible() {
+        let mut data = release();
+        let mut canonical = data["assets"][0].clone();
+        let name = versioned_asset("0.1.2");
+        canonical["name"] = name.clone().into();
+        let url = format!("https://github.com/{REPO}/releases/download/v0.1.2/{name}");
+        canonical["browser_download_url"] = url.clone().into();
+        data["assets"]
+            .as_array_mut()
+            .unwrap()
+            .push(canonical.clone());
+        assert_eq!(parse_release(&data, "0.1.1").unwrap().unwrap().url, url);
+        data["assets"].as_array_mut().unwrap().push(canonical);
+        assert!(parse_release(&data, "0.1.1").is_err());
+        assert!(parse_release(&release(), "0.1.1").unwrap().is_some());
+        assert!(!trusted_asset(&url.replace("v0.1.2/", "v0.1.3/"), "v0.1.2"));
+    }
+
+    #[test]
+    fn invalid_release_tags_explain_manual_recovery_without_trusting_the_title() {
+        let mut data = release();
+        data["tag_name"] = "untagged-82460629a9b5d73acfcd".into();
+        data["name"] = "NORYX | Uptime Tools v0.1.3".into();
+        let error = parse_release(&data, "0.1.1").unwrap_err();
+        assert!(error.to_string().contains("invalid version tag"));
+        assert!(error.to_string().contains("Open downloads"));
+        data["tag_name"] = "v0.1.3".into();
+        data["assets"][0]["browser_download_url"] =
+            format!("https://github.com/{REPO}/releases/download/v0.1.3/{ASSET}").into();
+        assert_eq!(
+            parse_release(&data, "0.1.2").unwrap().unwrap().version,
+            "0.1.3"
+        );
+    }
+
+    #[test]
     fn old_zip_only_release_does_not_offer_a_downgrade() {
         assert!(
             parse_release(
@@ -776,6 +849,60 @@ mod tests {
         fs::remove_file(path).unwrap();
         fs::remove_dir(root).unwrap();
     }
+    struct Fragmented<'a> {
+        data: std::io::Cursor<&'a [u8]>,
+        chunk: usize,
+    }
+    impl Read for Fragmented<'_> {
+        fn read(&mut self, output: &mut [u8]) -> std::io::Result<usize> {
+            let limit = output.len().min(self.chunk);
+            self.data.read(&mut output[..limit])
+        }
+    }
+    #[test]
+    fn fragmented_downloads_reach_eof_without_a_full_block_read_assumption() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .join(format!("updater-fragments-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root).unwrap();
+        for (index, (size, chunk)) in [(4097, 1), (8193, 3), (33 * 1024 * 1024, 16384)]
+            .into_iter()
+            .enumerate()
+        {
+            let data = vec![0x5a; size];
+            let release = Release {
+                version: "0.1.4".into(),
+                url: String::new(),
+                digest: crate::save::hash(&data),
+                size: size as u64,
+                notes: String::new(),
+                local_file: None,
+            };
+            let path = root.join(format!("{index}.part"));
+            let mut file = fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(&path)
+                .unwrap();
+            let reports = std::cell::Cell::new(0);
+            write_download(
+                Fragmented {
+                    data: std::io::Cursor::new(&data),
+                    chunk,
+                },
+                &mut file,
+                &release,
+                &|_| reports.set(reports.get() + 1),
+            )
+            .unwrap();
+            drop(file);
+            assert_eq!(fs::read(&path).unwrap(), data);
+            assert!(reports.get() <= 1 + size / (8 * BLOCK));
+            fs::remove_file(path).unwrap();
+        }
+        fs::remove_dir(root).unwrap();
+    }
+
     #[test]
     fn rollback_restores_exact_backup_and_refuses_external_changes() {
         let root = std::env::temp_dir().join(format!("noryx-rollback-{}", uuid::Uuid::new_v4()));

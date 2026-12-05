@@ -4,6 +4,7 @@ pub(super) struct Updater {
     pub available: Option<crate::update::Release>,
     pub status: String,
     pub checking: bool,
+    pub last_error: Option<String>,
     pub review: Option<Review>,
     return_page: Page,
 }
@@ -17,6 +18,7 @@ impl Default for Updater {
             available: None,
             status: "Checking for updates…".into(),
             checking: false,
+            last_error: None,
             review: None,
             return_page: Page::ModManager,
         }
@@ -89,6 +91,7 @@ impl Manager {
         if self.is_busy() {
             return;
         }
+        self.updater.last_error = None;
         let sender = self.begin_activity(loading::Operation::Update, cx);
         let task = cx.background_spawn(async move {
             let report = |message: &str| {
@@ -105,6 +108,7 @@ impl Manager {
                     Ok(()) => cx.quit(),
                     Err(error) => {
                         this.updater.available = None;
+                        this.updater.last_error = Some(format!("{error:#}"));
                         this.updater.status = format!("Update failed: {error:#}");
                         this.fail(error);
                         cx.notify();
@@ -195,20 +199,45 @@ impl Manager {
         } else {
             "Check for updates"
         };
-        self.ui
-            .row(
-                "App updates",
-                self.updater.status.clone(),
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
                 self.ui
-                    .button(
-                        "settings-review-update",
-                        label,
-                        self.updater.available.is_some(),
-                        !self.is_busy() && !self.updater.checking,
+                    .row(
+                        "App updates",
+                        self.updater.status.clone(),
+                        self.ui
+                            .button(
+                                "settings-review-update",
+                                label,
+                                self.updater.available.is_some(),
+                                !self.is_busy() && !self.updater.checking,
+                            )
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.show_updates(window, cx)),
+                            ),
                     )
-                    .on_click(cx.listener(|this, _, window, cx| this.show_updates(window, cx))),
+                    .rounded(px(8.)),
             )
-            .rounded(px(8.))
+            .children(self.update_failure(cx))
+    }
+    pub(super) fn update_failure(&self, cx: &Context<Self>) -> Option<Div> {
+        let message = self.updater.last_error.as_ref()?;
+        let details = format!(
+            "NORYX Uptime Tools v{}\nUpdate failed: {message}",
+            env!("CARGO_PKG_VERSION")
+        );
+        Some(self.ui.row(
+            "Last update attempt failed",
+            message.clone(),
+            div().flex().items_center().gap_2()
+                .child(self.ui.button("copy-update-error", "Copy details", false, !self.is_busy())
+                    .on_click(cx.listener(move |_, _, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(details.clone())))))
+                .child(self.ui.button("manual-update-download", "Open downloads", false, !self.is_busy())
+                    .on_click(cx.listener(|_, _, _, cx| cx.open_url("https://github.com/mKpwnz/noryx-uptime-tools/releases/latest"))))
+        ).rounded(px(8.)))
     }
     pub(super) fn show_updates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_busy() {

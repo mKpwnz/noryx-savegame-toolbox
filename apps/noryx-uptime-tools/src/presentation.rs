@@ -103,7 +103,6 @@ struct Manager {
     editor: editor_ui::Editor,
     notifications: Option<Entity<noryx_ui::catalog::notifications::NotificationList>>,
     catalog_theme: Option<Ui>,
-    license_exporting: bool,
 }
 
 fn money(value: Option<f64>) -> String {
@@ -251,7 +250,6 @@ impl Manager {
             editor: editor_ui::Editor::new(window, cx),
             notifications: None,
             catalog_theme: None,
-            license_exporting: false,
             diagnostics: diagnostics_ui::State::new(cx),
         }
     }

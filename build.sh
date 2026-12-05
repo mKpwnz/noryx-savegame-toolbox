@@ -22,7 +22,7 @@ else
     cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
     cargo test --workspace --all-features --locked
 fi
-cargo build -p noryx-uptime-tools --release --no-default-features --locked
+cargo build -p noryx-uptime-tools --release --no-default-features --locked --timings
 if [[ "$public_only" == false ]]; then
     cargo build -p noryx-component-lab --release --locked
 fi

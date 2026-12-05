@@ -15,7 +15,7 @@ belong in noryx-uptime-ui. Preserve unrelated work in the shared checkout.
 | Buttons, switches, input frames/editable text | Theme controls and persistent noryx_ui::input entities |
 | Activity and portable folder dialogs | catalog::dialog::open_if with shared Dialog/blur |
 | Operation steps | TaskList with domain-supplied state/labels |
-| License export feedback | catalog notifications |
+| License download feedback | catalog notifications; version-pinned GitHub link |
 | Update notes | shared Markdown renderer |
 | Scrollbars, motion, status islands, typography and icons | noryx-ui renderers/tokens |
 | Savegame, snapshot and mod cards | noryx-uptime-ui composed from shared controls |
@@ -72,3 +72,8 @@ same-modal part selection are Tools domain composition over the shared Badge,
 tooltip and Dialog APIs. Semantic colors remain toolkit-owned. The generic table
 row action uses XS; the domain Fields-count column was removed. Source identity,
 filters, sorting, double-click and central field staging remain unchanged.
+
+
+## Measured package-size follow-up (0.1.4)
+
+The Windows 0.1.2/0.1.3 packages measured 17,624,576 / 34,927,104 bytes. PE code grew by 7,447,040 bytes and read-only data by 9,501,696 bytes. The current shared icon registry embeds its complete 6,200,074-byte SVG pack; a runtime asset registry keeps all those bytes reachable even when Tools uses only some icons. Tools also enables the catalog and its shared initialization. Component Lab itself is not linked or delivered. The full notice text is about 4.6 MB in 0.1.3 and is externalized for 0.1.4. No toolkit-owned icon/initialization implementation was changed here; a future targeted-assets/init API belongs to the shared UI work.

@@ -5,7 +5,6 @@ use gpui::{
     Entity, IntoElement, Modifiers, TestAppContext, VisualTestContext, WindowAppearance, point, px,
     size,
 };
-use std::path::PathBuf;
 fn fixture(cx: &mut TestAppContext) -> (Entity<Manager>, &mut VisualTestContext) {
     let (view, cx) = cx.add_window_view(|window, cx| {
         Manager::with_preferences(
@@ -54,17 +53,14 @@ fn selected_snapshot_becomes_grouped_settings_and_can_return_to_snapshot_selecti
         && this.library_page == layout::LibraryPage::Snapshots));
 }
 #[gpui::test]
-fn license_success_and_failure_only_push_shared_notifications(cx: &mut TestAppContext) {
+fn license_download_notice_only_pushes_a_shared_notification(cx: &mut TestAppContext) {
     let (view, cx) = fixture(cx);
     view.update(cx, |this, _| {
         this.updater.status = "You are up to date".into()
     });
-    for result in [
-        Ok(PathBuf::from("synthetic-licenses.txt")),
-        Err(anyhow::anyhow!("Synthetic export failure")),
-    ] {
+    for _ in 0..2 {
         cx.update(|window, cx| {
-            view.update(cx, |this, cx| this.license_exported(result, window, cx))
+            view.update(cx, |this, cx| this.license_download_notice(window, cx))
         });
         assert_eq!(
             view.read_with(cx, |this, _| this.updater.status.clone()),

@@ -10,11 +10,12 @@ exclude = ["tools/notices", "tools/linux-renderer-probe", "vendor/gpui-component
 resolver = "3"
 
 [workspace.package]
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 license = "MIT"
 
 [profile.release]
+debug = 0
 lto = true
 codegen-units = 1
 strip = true
