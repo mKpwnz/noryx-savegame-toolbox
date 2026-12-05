@@ -1,20 +1,25 @@
 # NORYX | Uptime Tools roadmap
 
-## v0.1.1
+## v0.1.2
 
-- Native Linux x86-64 AppImage and Windows executable, built and checked locally.
-- Separate offline updater-test launcher using an isolated temporary app.
-- Cursor-free README and Discord screenshots from the actual application.
-- Sandbox Maps sidebar, compact mod footer and Tab/Shift+Tab input traversal.
+- Compatibility with Uptime 0.1.88 saves, retaining older-save support.
+- Live Savegames search.
+- Shared controls and a cleaned-up project structure.
+- Diagnostics hidden in the public and final-test client.
 
-## Platform follow-up
+## Follow-up
 
-Verify native Linux game/SDK integration on a Linux Uptime installation. macOS has prepared platform definitions but still needs native builds, packaging, update signing and runtime verification before a release.
+Complete and verify the hybrid build pipeline before using the release branch for automated builds. This version uses manually uploaded local builds. Native Linux game integration remains outstanding. macOS compatibility and runner work are deferred. Diagnostic work and a new verified RAM profile remain development follow-ups.
 
-## Possible extensions
+## Current v0.1.3 UI catalog
 
-Additional sandbox settings such as starting reputation, optional equipment or difficulty controls require native compatibility checks. Existing player worlds remain outside the sandbox creator's scope.
+Keep GPUI and the integrated custom titlebar. Expand `noryx-ui` with an optional advanced-control catalog, consumed by the independent Component Lab. Both clients use NORYX Blue. Current build/compatibility work targets Windows and Linux; macOS follows later. Production Tools adopts individual catalog controls only when intentionally integrated and reviewed.
 
-## After v0.1.1
 
-Restructure the development repository as a conventional Rust monorepo with separate Uptime Tools, shared UI and Component Lab packages. Rename the canonical local project folder to NORYXUptimeTools and keep one clear generated dev directory. This is intentionally deferred until after release; application behavior and public delivery boundaries stay intact.
+## Current v0.1.3 savegame preview
+
+- One Savegame editor entry: select a snapshot, then use grouped General / Mods / World & progress navigation.
+- Exact balance editing and a title for a separately saved, backed-up copy; scenario/equipment data remain untouched.
+- Shared notifications for independent license-export/editor feedback.
+- Research complete for a Workshop browser; direct installation needs a supported standalone Steam integration. See SAVEGAME_EDITOR.md and WORKSHOP_BROWSER_FEASIBILITY.md.
+- Career-to-Sandbox conversion is deferred pending complete migration rules and native verification.

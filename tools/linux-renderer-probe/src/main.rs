@@ -1,4 +1,4 @@
-#[path = "../../../src/platform/launcher.rs"]
+#[path = "../../../apps/noryx-uptime-tools/src/platform/launcher.rs"]
 mod launcher;
 // Initialize exactly GPUI's Vulkan context without connecting to a desktop or creating a window.
 struct Logger;

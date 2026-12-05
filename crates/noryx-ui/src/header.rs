@@ -10,7 +10,7 @@ impl HeaderGesture {
         width.is_finite()
             && (0. ..width).contains(&x)
             && (0. ..64.).contains(&y)
-            && !(x >= width - 138. && y < 32.)
+            && !(x >= width - 120. && (8. ..36.).contains(&y))
     }
     pub fn press(&mut self, event: &MouseDownEvent, window: &mut Window) -> anyhow::Result<bool> {
         if event.button != MouseButton::Left

@@ -132,8 +132,8 @@ fn actual_select_options_tint_selection_and_only_fill_other_rows_on_hover(cx: &m
             if selected {
                 assert_eq!(
                     resting,
-                    ui.rgb(crate::ACCENT_BG),
-                    "Selection must retain its accent fill without hover"
+                    ui.rgb(crate::HOVER),
+                    "Selection must retain its neutral fill without hover"
                 );
             } else {
                 assert_eq!(
@@ -153,7 +153,7 @@ fn actual_select_options_tint_selection_and_only_fill_other_rows_on_hover(cx: &m
             });
             assert_eq!(
                 probe.borrow().applied,
-                Some(ui.rgb(if selected { crate::ACCENT_BG } else { SURFACE })),
+                Some(ui.rgb(crate::HOVER)),
                 "Hover must preserve the selected fill and remain neutral for other rows"
             );
         }

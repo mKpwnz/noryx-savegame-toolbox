@@ -1,61 +1,78 @@
 # NORYX | Uptime Tools
 
-Make your Uptime worlds your own. Add hardware mods to an existing run, remove unused packs, or create a sandbox with the map, starting money and EDD you choose.
+Edit your Uptime snapshots, manage their hardware mods or create a sandbox with the map, starting money and EDD you choose.
 
-[Download for Windows or Linux](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest) · [Release notes](docs/RELEASE_NOTES.md) · [Roadmap](docs/ROADMAP.md)
+[Downloads](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest) · [v0.1.3 release notes](docs/RELEASE_NOTES.md) · [Roadmap](docs/ROADMAP.md)
 
-## Manage mods in your saves
+**Both macOS builds — Apple Silicon (ARM64) and Intel (x64) — are EXPERIMENTAL.** Startup and game integration are unverified. See the platform notes below before downloading.
 
-Uptime Tools finds your game, installed mods and savegames automatically. Choose a savegame, then a snapshot, to see which mods are installed and which are already in that save.
+## One editor for your snapshot
 
-- Add compatible hardware packs to an existing run.
-- Remove hardware packs that are no longer used.
-- Review your changes before saving a separate variant.
-- Keep your original save, money, equipment, customers and progress.
+Choose a savegame and snapshot in **Savegame editor**. Its sidebar then shows General, Mods and the available editing/diagnostic pages.
 
-![Manage hardware mods in a separate save variant](docs/screenshots/01-mod-manager.png)
+- Find savegames by name, map or scenario; compare save dates and customer counts.
+- Edit a title or balance, and add or remove compatible hardware mods.
+- Explore **BETA** service settings/unlocks, hardware and installed parts, network, customers and offline diagnostics.
+- Unlock each field explicitly, stage its value and review all confirmed edits together.
+- Save a separate modded snapshot with a verified backup and receipt. Your source stays unchanged.
 
-## Create your own sandbox
+![Snapshot editor with grouped navigation and shared review bar](docs/screenshots/05-savegame-editor.png)
 
-Choose a map from the sidebar, then set the save title, starting money, seed and EDD. The starting connection and available upgrades follow your selected EDD automatically.
+Hardware tables show devices with their parts grouped in the device dialog. Parts have local numbering and saved-condition colors; unknown data stays unknown. Only recognized, validated fields can be edited. Diagnostics inspect saved data and do not simulate live performance.
 
-The new world starts without customers, servers or switches. Fixed map infrastructure and your chosen EDD remain. You can add hardware mods afterward through **Manage its mods**.
+![Device details with installed parts and editable properties](docs/screenshots/06-device-details.png)
+
+## Manage hardware mods
+
+See installed packs and the registrations already in your snapshot. Dependencies and equipment still in use protect required packs from removal. Review the combined field/mod changes before saving a new copy.
+
+![Hardware mod selection inside Savegame editor](docs/screenshots/01-mod-manager.png)
+
+Adding a hardware pack does not replace your current scenario or add its customer types. Enable matching mods and versions in Uptime before loading the new snapshot.
+
+## Create a sandbox
+
+Choose a map, title, starting money, seed and EDD in **New sandbox**. Starting connections and available upgrades follow your selected EDD automatically. The new world has no customers, servers or switches; fixed map infrastructure and your chosen EDD remain.
 
 ![Sandbox setup and automatic connection upgrades](docs/screenshots/04-sandbox-creator.png)
 
 ## Get started
 
-1. Download the file for your platform from [Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest): `noryx-uptime-tools.exe` for Windows or `noryx-uptime-tools-linux-x64.AppImage` for Linux. Run it from a writable folder; on Linux, open **Properties → Permissions → Executable as Program**, then double-click the AppImage.
-2. Open **Mod manager**, choose a savegame and snapshot, and select your changes.
-3. Click **Review changes**, then **Create modded variant**. The new variant is saved beside the original, with a backup.
-4. Enable the matching mods in Uptime before loading your new variant.
+1. Download your platform's file from [Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest), then run it from a writable folder.
+2. Open **Savegame editor**, choose a run and snapshot, and make your changes. Fields start locked; **Save** beside a field stages that value.
+3. Use the central **Review changes**, then **Save snapshot**, to write the new copy. Keep the backup and load the copy in Uptime to verify it.
+4. Or use **New sandbox** to start a fresh world. If game detection fails, check **Settings → Game & mods**.
 
-Or open **New sandbox** to create a fresh world. There is no need to choose save-file or output paths.
+On Linux, enable **Properties → Permissions → Executable as Program** once after downloading the AppImage. Browsers do not preserve execute permissions. On macOS, open the DMG and copy **NORYXUptimeTools.app** to Applications; experimental builds are not notarized and may be blocked by system security.
 
 ## Follow your changes
 
-Reviewing and saving show the full checklist, the changes you selected and the current activity. Added packs are green; packs selected for removal are red.
+Review and save dialogs show the selected changes, operation checklist and current activity. A slim status bar shows game detection and errors. When a snapshot is selected in Savegame editor, click its short hash badge to copy the full identifier for support.
 
-![Reading a snapshot with the complete progress checklist](docs/screenshots/02-snapshot-progress.png)
+![Snapshot progress with its complete checklist](docs/screenshots/02-snapshot-progress.png)
 
-Choose **System**, **Light** or **Dark** appearance in Settings. Choose a savegame to open its snapshots in the same sidebar. Use **Back to savegames** to return and clear the current selection and planned changes. In the sandbox form, use **Tab** and **Shift+Tab** to move between inputs.
+Settings offers System, Light and Dark appearance. Returning to savegames clears the current selection and pending changes. Eligible older, unmodded built-in snapshots offer an explicit **Create compatible copy** action; unsupported custom or modded legacy cases remain guarded.
 
 ## Updates
 
-When a newer version is available, a subtle blue **Review update** action appears in the main menu, with an **Update available** badge by the logo. Either opens the target version and release changes. Confirm **Update and restart** to continue. You can also check in **Settings → About**, or download the latest app from Releases yourself.
+A compact blue update action appears when a newer version is available. It opens a dedicated page with formatted release notes, including skipped versions. **Update and restart** explicitly starts installation to the latest stable version. Manual checks live in **Settings → About → App updates**. macOS currently requires manual downloads.
 
 ## Compatibility and important notes
 
-- **Windows 64-bit:** requires DirectX and installed Uptime. Game integration tested with **Uptime 0.1.87**.
-- **Linux x86-64:** AppImage built on Ubuntu 24.04 with desktop libraries included; requires glibc 2.39+, Vulkan and X11 or Wayland. Requires a native Linux Uptime installation and its matching SDK tools. App startup was confirmed in an Ubuntu VM. Linux game integration has not yet been checked on a native game installation; [platform details](docs/PLATFORMS.md).
-- Existing saves support compatible **hardware** changes. A bundled scenario in an AI or Game Hosting pack does not replace your current scenario or add its customer types.
-- Packs with equipment still in use cannot be removed. Remove that equipment in Uptime and save first. Dependencies and required scenario packs are protected.
-- New variants and custom sandboxes are marked as modded, which can affect achievements or leaderboards.
-- Multiplayer players need matching mods and versions. After updating a mod, follow its compatibility notes before loading a world.
-- **MMR EDD (16×400G)** is temporarily unavailable in the sandbox creator because of an in-game issue.
-- Originals are preserved. Keep your backups, and save and reload a new variant in Uptime to confirm it before continuing your run.
+| Platform | Download | Requirements and limits |
+| --- | --- | --- |
+| Windows x64 | `noryx-uptime-tools.exe` | DirectX; Uptime 0.1.88 and matching native tools |
+| Linux x86-64 | `noryx-uptime-tools-linux-x64.AppImage` | glibc 2.39+, Vulkan, X11/Wayland; native Linux game tools. App startup confirmed in an Ubuntu VM; game integration unverified |
+| macOS Apple Silicon | `noryx-uptime-tools-macos-arm64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
+| macOS Intel | `noryx-uptime-tools-macos-x64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
 
-If the game or mods are not detected, check **Settings → Game & mods**.
+**Both Mac builds are experimental, ad-hoc signed and not Apple-notarized. Desktop/game integration is unverified; startup or rendering may fail.** Packaging checks do not certify a usable Mac desktop session. [Platform details](docs/PLATFORMS.md).
+
+- BETA editing does not create missing hardware, topology or contracts. Career-to-Sandbox conversion is not included.
+- New edited snapshots and custom sandboxes are modded, which can affect achievements or leaderboards.
+- Multiplayer players need matching mods and versions. Follow each mod's compatibility notes before loading a world.
+- **MMR EDD (16×400G)** remains temporarily unavailable in the sandbox creator because of an in-game issue.
+- Keep backups and verify each new copy in Uptime before continuing your run.
 
 ## Community project
 
@@ -63,4 +80,4 @@ NORYX | Uptime Tools is a community-created, third-party project. It is not crea
 
 [MIT license](LICENSE). Third-party notices are included in the app and can be exported from **Settings → About**.
 
-[Development and command-line usage](docs/DEVELOPMENT.md) · [Validation details](docs/VALIDATION.md) · [Discord post and screenshots](docs/SCREENSHOTS.md)
+[Development](docs/DEVELOPMENT.md) · [Validation](docs/VALIDATION.md) · [Discord text and screenshots](docs/SCREENSHOTS.md) · [Workspace layout](docs/WORKSPACE.md)

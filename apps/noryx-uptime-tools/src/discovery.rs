@@ -1,0 +1,367 @@
+//! Read-only discovery of Steam libraries, Uptime and save files. Never follows reparse points.
+use crate::save::{bounded_read, regular_path};
+use anyhow::{Result, ensure};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    time::SystemTime,
+};
+
+const APP_ID: &str = "4813880";
+
+#[derive(Debug, Default, serde::Serialize)]
+pub struct Discovery {
+    pub game: Option<PathBuf>,
+    pub sdk: Option<PathBuf>,
+    pub mods: Vec<PathBuf>,
+    pub saves_dir: PathBuf,
+    pub saves: Vec<SaveEntry>,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct SaveEntry {
+    pub path: PathBuf,
+    pub label: String,
+    pub modified_secs: u64,
+    pub name: String,
+    pub thread_id: String,
+    pub thread_name: String,
+    pub scenario: String,
+    pub site: String,
+    pub cash: Option<f64>,
+    pub day: Option<u64>,
+    pub modded: Option<bool>,
+    pub customer_count: Option<u64>,
+}
+
+fn vdf_field(text: &str, field: &str) -> Vec<String> {
+    let mut result = Vec::new();
+    for line in text.lines().take(16384) {
+        let tokens: Vec<_> = line.split('"').take(6).collect();
+        if tokens.len() >= 4 && tokens[1] == field {
+            result.push(tokens[3].replace("\\\\", "\\"));
+        }
+    }
+    result
+}
+
+#[cfg(windows)]
+fn registry_steam() -> Option<PathBuf> {
+    use windows_sys::Win32::System::Registry::*;
+    let key: Vec<u16> = "Software\\Valve\\Steam\0".encode_utf16().collect();
+    let name: Vec<u16> = "SteamPath\0".encode_utf16().collect();
+    let mut data = [0u16; 32768];
+    let mut bytes = std::mem::size_of_val(&data) as u32;
+    // SAFETY: registry output is bounded by the fixed buffer and decoded only on success.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            data.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if status != 0 {
+        return None;
+    }
+    let end = data.iter().position(|v| *v == 0)?;
+    Some(PathBuf::from(String::from_utf16_lossy(&data[..end])))
+}
+
+fn from_libraries_with_progress(
+    roots: &[PathBuf],
+    appdata: &Path,
+    progress: crate::progress::Reporter<'_>,
+) -> Discovery {
+    let saves_dir = appdata.join("Uptime/saves");
+    let mut found = Discovery {
+        saves_dir: saves_dir.clone(),
+        ..Discovery::default()
+    };
+    let local = appdata.join("Uptime/mods");
+    if local.is_dir() {
+        found.mods.push(local);
+    }
+    let mut libraries: BTreeSet<PathBuf> = roots.iter().cloned().collect();
+    for root in roots.iter().take(64) {
+        for filename in ["steamapps/libraryfolders.vdf", "config/libraryfolders.vdf"] {
+            if let Ok(raw) = bounded_read(&root.join(filename), 1024 * 1024)
+                && let Ok(text) = String::from_utf8(raw)
+            {
+                libraries.extend(
+                    vdf_field(&text, "path")
+                        .into_iter()
+                        .take(64)
+                        .map(PathBuf::from),
+                );
+            }
+        }
+    }
+    let mut seen = BTreeSet::new();
+    for library in libraries.into_iter().take(128) {
+        let key = library.to_string_lossy().replace('\\', "/").to_lowercase();
+        if !seen.insert(key) {
+            continue;
+        }
+        let workshop = library.join("steamapps/workshop/content").join(APP_ID);
+        if workshop.is_dir() {
+            found.mods.push(workshop);
+        }
+        let manifest = library.join(format!("steamapps/appmanifest_{APP_ID}.acf"));
+        let Ok(raw) = bounded_read(&manifest, 1024 * 1024) else {
+            continue;
+        };
+        let Ok(text) = String::from_utf8(raw) else {
+            continue;
+        };
+        let Some(folder) = vdf_field(&text, "installdir").first().cloned() else {
+            continue;
+        };
+        if folder.is_empty() || folder.contains(['/', '\\']) || folder == ".." {
+            continue;
+        }
+        let game = library.join("steamapps/common").join(folder);
+        let sdk = crate::platform::validator(&game);
+        if crate::platform::game_present(&game) && sdk.is_file() && found.game.is_none() {
+            found.sdk = Some(sdk);
+            found.game = Some(game);
+        }
+    }
+    crate::progress::phase(
+        progress,
+        "library",
+        "Reading snapshots and their thread metadata",
+    );
+    found.saves = list_saves(&saves_dir).unwrap_or_default();
+    found
+}
+
+pub fn detect() -> Discovery {
+    detect_with_progress(&|_| {})
+}
+
+pub fn detect_with_progress(progress: crate::progress::Reporter<'_>) -> Discovery {
+    crate::progress::phase(
+        progress,
+        "discover",
+        "Detecting Steam libraries and the Uptime installation",
+    );
+    let mut roots = crate::platform::steam_roots();
+    #[cfg(windows)]
+    if let Some(root) = registry_steam() {
+        roots.push(root);
+    }
+    for name in ["ProgramFiles(x86)", "ProgramFiles"] {
+        if let Some(path) = std::env::var_os(name) {
+            roots.push(PathBuf::from(path).join("Steam"));
+        }
+    }
+    for drive in b'A'..=b'Z' {
+        for folder in ["Steam", "SteamLibrary", "Games/Steam"] {
+            let path = PathBuf::from(format!("{}:/{folder}", drive as char));
+            if path.is_dir() {
+                roots.push(path);
+            }
+        }
+    }
+    let appdata = crate::platform::data_home();
+    let roots: Vec<_> = roots
+        .into_iter()
+        .filter_map(|path| path.canonicalize().ok())
+        .collect();
+    from_libraries_with_progress(&roots, &appdata, progress)
+}
+
+pub fn list_saves(directory: &Path) -> Result<Vec<SaveEntry>> {
+    regular_path(directory)?;
+    let threads = read_json(&directory.join("threads.json"));
+    let mut queue = vec![(directory.to_owned(), 0)];
+    let mut result = Vec::new();
+    for cursor in 0..128 {
+        let Some((folder, depth)) = queue.get(cursor).cloned() else {
+            break;
+        };
+        let entries: Vec<_> = std::fs::read_dir(folder)?.take(4097).collect();
+        ensure!(entries.len() <= 4096, "Too many save entries");
+        for entry in entries {
+            let entry = entry?;
+            let path = entry.path();
+            if regular_path(&path).is_err() {
+                continue;
+            }
+            if entry.file_type()?.is_dir() && depth < 3 {
+                ensure!(queue.len() < 128, "Too many save subfolders");
+                queue.push((path, depth + 1));
+            } else if entry.file_type()?.is_file()
+                && path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("save"))
+            {
+                ensure!(result.len() < 4096, "Too many saves");
+                let metadata = entry.metadata()?;
+                let modified_secs = metadata
+                    .modified()?
+                    .duration_since(SystemTime::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs();
+                let relative = path.strip_prefix(directory).unwrap_or(&path);
+                let label = format!(
+                    "{}  ({:.1} KiB)",
+                    relative.display(),
+                    metadata.len() as f64 / 1024.0
+                );
+                result.push(describe(path, label, modified_secs, &threads));
+            }
+        }
+    }
+    result.sort_by(|a, b| {
+        b.modified_secs
+            .cmp(&a.modified_secs)
+            .then(a.path.cmp(&b.path))
+    });
+    Ok(result)
+}
+
+fn read_json(path: &Path) -> serde_json::Value {
+    bounded_read(path, 1024 * 1024)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+fn string(value: &serde_json::Value, key: &str) -> Option<String> {
+    value
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
+pub fn describe(
+    path: PathBuf,
+    label: String,
+    modified_secs: u64,
+    threads: &serde_json::Value,
+) -> SaveEntry {
+    let metadata = read_json(&path.with_extension("meta.json"));
+    let modified_secs = metadata["saved_at"]
+        .as_u64()
+        .filter(|value| *value > 0)
+        .or_else(|| {
+            metadata["saved_at"]
+                .as_str()
+                .and_then(|text| chrono::DateTime::parse_from_rfc3339(text).ok())
+                .and_then(|date| u64::try_from(date.timestamp()).ok())
+        })
+        .unwrap_or(modified_secs);
+    let name = string(&metadata, "note")
+        .or_else(|| metadata["day"].as_u64().map(|day| format!("Day {day}")))
+        .or_else(|| string(&metadata, "slot"))
+        .unwrap_or_else(|| {
+            path.file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        });
+    let thread_id = string(&metadata, "thread_id").unwrap_or_else(|| {
+        format!(
+            "legacy:{}",
+            path.parent().unwrap_or(Path::new("")).display()
+        )
+    });
+    let thread = &threads["threads"][&thread_id];
+    let scenario = string(&metadata, "scenario_title")
+        .or_else(|| string(&metadata, "scenario_id"))
+        .unwrap_or_else(|| "Unknown scenario".into());
+    let thread_name = string(thread, "name").unwrap_or_else(|| {
+        if thread_id.starts_with("legacy:") {
+            "Ungrouped saves".into()
+        } else {
+            scenario.clone()
+        }
+    });
+    SaveEntry {
+        path,
+        label,
+        modified_secs,
+        name,
+        thread_id,
+        thread_name,
+        scenario,
+        site: string(&metadata, "site").unwrap_or_else(|| "Unknown location".into()),
+        cash: metadata["cash"].as_f64(),
+        day: metadata["day"].as_u64(),
+        modded: None,
+        customer_count: metadata["customers"]
+            .as_u64()
+            .or_else(|| metadata["customer_count"].as_u64()),
+    }
+}
+
+pub fn external_save(path: PathBuf) -> SaveEntry {
+    let modified_secs = std::fs::metadata(&path)
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|m| m.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs());
+    let threads = path
+        .ancestors()
+        .skip(1)
+        .take(5)
+        .map(|p| read_json(&p.join("threads.json")))
+        .find(|j| j["threads"].is_object())
+        .unwrap_or_default();
+    describe(path, "External save".into(), modified_secs, &threads)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn steam_vdf_paths_decode_backslashes_and_ignore_other_fields() {
+        let text =
+            "\"libraryfolders\"\n{\n\t\"path\" \"D:\\\\Games\\\\Steam\"\n\"label\" \"Other\"\n}";
+        assert_eq!(vdf_field(text, "path"), vec!["D:\\Games\\Steam"]);
+        assert!(vdf_field(text, "installdir").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod saved_date_tests {
+    #[test]
+    fn original_saved_timestamp_is_preferred_over_file_copy_time() {
+        let directory = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-fixtures")
+            .join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir_all(&directory).unwrap();
+        let directory = directory.canonicalize().unwrap();
+        let source = directory.join("source.save");
+        std::fs::write(&source, b"fixture").unwrap();
+        std::fs::write(
+            source.with_extension("meta.json"),
+            br#"{"saved_at":1787652312,"scenario_title":"Synthetic","customers":0}"#,
+        )
+        .unwrap();
+        let entry = super::describe(
+            source.clone(),
+            "fixture".into(),
+            9999999999,
+            &serde_json::Value::Null,
+        );
+        assert_eq!(entry.modified_secs, 1787652312);
+        assert_eq!(entry.customer_count, Some(0));
+        std::fs::write(
+            source.with_extension("meta.json"),
+            br#"{"saved_at":"invalid"}"#,
+        )
+        .unwrap();
+        let entry = super::describe(source, "fixture".into(), 42, &serde_json::Value::Null);
+        assert_eq!(entry.modified_secs, 42);
+        assert_eq!(entry.customer_count, None);
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+}

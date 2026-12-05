@@ -1,5 +1,5 @@
 use crate::*;
-use gpui::{prelude::*, *};
+use gpui::*;
 use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Accent {
@@ -34,15 +34,12 @@ impl Theme {
         self
     }
     pub fn font_family(self) -> &'static str {
+        self.font_profile().family
+    }
+    pub fn font_profile(self) -> crate::fonts::FontProfile {
         match self.typography {
-            Typography::Exo2 => "Exo 2",
-            Typography::System => {
-                if cfg!(windows) {
-                    "Segoe UI"
-                } else {
-                    ".SystemUIFont"
-                }
-            }
+            Typography::Exo2 => crate::fonts::EXO2,
+            Typography::System => crate::fonts::SYSTEM,
         }
     }
     pub fn get(cx: &App) -> Self {
@@ -78,8 +75,8 @@ impl Theme {
                 BORDER => 0x303038,
                 TEXT => self.foreground(),
                 MUTED => 0xA6ACB9,
-                0x2C2C32 => 0x27272E,
-                0x26272F | 0x30313B => 0x28282F,
+                0x2C2C32 => 0x35353F,
+                0x26272F | 0x30313B => 0x35353F,
                 0x535566 => 0x777F90,
                 ACCENT_BG => 0x08283F,
                 0x06351D | 0x042113 => 0x0F3021,
@@ -97,8 +94,8 @@ impl Theme {
                 BORDER => 0xD4D9E3,
                 TEXT => self.foreground(),
                 MUTED => 0x556173,
-                0x2C2C32 => 0xE5E9F0,
-                0x26272F | 0x30313B => 0xE7ECF4,
+                0x2C2C32 => 0xDCE3ED,
+                0x26272F | 0x30313B => 0xDCE3ED,
                 0x535566 => 0x8B93A2,
                 ACCENT => 0x0675C1,
                 ACCENT_TEXT => 0x0566A9,
@@ -123,80 +120,5 @@ impl Theme {
     }
     pub fn rgb(self, token: u32) -> Hsla {
         self.color(token)
-    }
-}
-
-impl Theme {
-    pub fn label(&self, text: impl Into<SharedString>, color: u32, size: f32) -> Div {
-        let ui = *self;
-        div()
-            .flex()
-            .flex_col()
-            .min_w_0()
-            .text_size(px(size))
-            .text_color(ui.color(color))
-            .child(crate::text::LabelText(text.into()))
-    }
-}
-
-impl Theme {
-    pub fn button(
-        &self,
-        id: impl Into<ElementId>,
-        text: impl Into<SharedString>,
-        primary: bool,
-        enabled: bool,
-    ) -> Control {
-        let ui = *self;
-        div()
-            .id(id)
-            .flex()
-            .items_center()
-            .justify_center()
-            .px_4()
-            .h(px(CONTROL_HEIGHT))
-            .rounded(px(4.))
-            .text_size(px(FONT_BODY))
-            .font_weight(FontWeight::SEMIBOLD)
-            .bg(ui.rgb(if primary && enabled { ACCENT } else { SURFACE }))
-            .text_color(ui.rgb(if primary && enabled {
-                if ui.dark { SIDEBAR } else { 0xFFFFFF }
-            } else if enabled {
-                TEXT
-            } else {
-                0x535566
-            }))
-            .border_1()
-            .border_color(ui.rgb(if primary && enabled { ACCENT } else { BORDER }))
-            .when(enabled, |b| b.cursor_pointer())
-            .child(text.into())
-            .map(|element| {
-                let base = ui.rgb(if primary && enabled { ACCENT } else { SURFACE });
-                let hover = if !enabled {
-                    base
-                } else {
-                    ui.rgb(if primary {
-                        if ui.dark { 0x1FA0F8 } else { 0x066CB2 }
-                    } else {
-                        0x30313B
-                    })
-                };
-                motion::background(element, base, hover, 1.)
-            })
-    }
-}
-
-impl Theme {
-    pub fn badge(&self, text: impl Into<SharedString>, accent: bool) -> Div {
-        let ui = *self;
-        div()
-            .px_2()
-            .py_1()
-            .rounded(px(4.))
-            .text_size(px(FONT_SMALL))
-            .font_weight(FontWeight::SEMIBOLD)
-            .bg(ui.rgb(if accent { ACCENT_BG } else { 0x2C2C32 }))
-            .text_color(ui.color(if accent { ACCENT_TEXT } else { MUTED }))
-            .child(text.into())
     }
 }

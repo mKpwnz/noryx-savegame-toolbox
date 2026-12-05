@@ -1,7 +1,9 @@
+use crate::*;
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from GPUI 0.2.2 examples/input.rs, Zed Industries and contributors.
 use gpui::{prelude::*, *};
 use std::ops::Range;
+use unicode_segmentation::UnicodeSegmentation;
 
 actions!(
     text_input,
@@ -25,6 +27,7 @@ actions!(
 );
 
 pub struct TextInput {
+    size: crate::ControlSize,
     focus_handle: FocusHandle,
     content: SharedString,
     placeholder: SharedString,
@@ -34,6 +37,7 @@ pub struct TextInput {
     last_layout: Option<ShapedLine>,
     last_bounds: Option<Bounds<Pixels>>,
     is_selecting: bool,
+    word_selection: Option<Range<usize>>,
 }
 
 impl TextInput {
@@ -103,21 +107,47 @@ impl TextInput {
         cx: &mut Context<Self>,
     ) {
         self.is_selecting = true;
-
-        if event.modifiers.shift {
-            self.select_to(self.index_for_mouse_position(event.position), cx);
+        self.word_selection = None;
+        let offset = self.index_for_mouse_position(event.position);
+        if event.click_count >= 3 {
+            self.selected_range = 0..self.content.len();
+            self.selection_reversed = false;
+            self.is_selecting = false;
+            cx.notify();
+        } else if event.click_count == 2 {
+            let range = word_range(&self.content, offset);
+            self.selected_range = range.clone();
+            self.selection_reversed = false;
+            self.word_selection = Some(range);
+            cx.notify();
+        } else if event.modifiers.shift {
+            self.select_to(offset, cx);
         } else {
-            self.move_to(self.index_for_mouse_position(event.position), cx)
+            self.move_to(offset, cx);
         }
     }
 
     fn on_mouse_up(&mut self, _: &MouseUpEvent, _window: &mut Window, _: &mut Context<Self>) {
         self.is_selecting = false;
+        self.word_selection = None;
     }
 
     fn on_mouse_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if self.is_selecting {
-            self.select_to(self.index_for_mouse_position(event.position), cx);
+        if !self.is_selecting {
+            return;
+        }
+        let offset = self.index_for_mouse_position(event.position);
+        if let Some(anchor) = &self.word_selection {
+            let range = word_range(&self.content, offset);
+            self.selection_reversed = offset < anchor.start;
+            self.selected_range = if self.selection_reversed {
+                range.start..anchor.end
+            } else {
+                anchor.start..range.end
+            };
+            cx.notify();
+        } else {
+            self.select_to(offset, cx);
         }
     }
 
@@ -154,6 +184,7 @@ impl TextInput {
 
     fn move_to(&mut self, offset: usize, cx: &mut Context<Self>) {
         self.selected_range = offset..offset;
+        self.selection_reversed = false;
         cx.notify()
     }
 
@@ -451,7 +482,7 @@ impl Element for TextElement {
         let style = window.text_style();
 
         let (display_text, text_color) = if content.is_empty() {
-            (input.placeholder.clone(), rgba(0xEFEFF180).into())
+            (input.placeholder.clone(), ui.rgb(crate::MUTED))
         } else {
             (content, style.color)
         };
@@ -572,8 +603,10 @@ impl Element for TextElement {
 impl Render for TextInput {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = crate::Theme::get(cx);
+        let size = self.size;
         div()
             .id("text-field")
+            .debug_selector(move || format!("noryx-text-input-{}", size.name()))
             .key_context("TextInput")
             .track_focus(&self.focus_handle(cx))
             .cursor(CursorStyle::IBeam)
@@ -596,8 +629,15 @@ impl Render for TextInput {
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
-            .child(ui.input_contents(TextElement { input: cx.entity() }))
-            .map(|element| ui.input_frame(element, self.focus_handle.is_focused(window), true))
+            .child(ui.input_contents_sized(TextElement { input: cx.entity() }, self.size))
+            .map(|element| {
+                ui.input_frame_sized(
+                    element,
+                    self.focus_handle.is_focused(window),
+                    true,
+                    self.size,
+                )
+            })
     }
 }
 
@@ -610,6 +650,7 @@ impl Focusable for TextInput {
 impl TextInput {
     pub fn new(cx: &mut Context<Self>, initial: &str) -> Self {
         Self {
+            size: crate::ControlSize::Default,
             focus_handle: cx.focus_handle().tab_index(0).tab_stop(true),
             content: initial.to_owned().into(),
             placeholder: "".into(),
@@ -619,7 +660,18 @@ impl TextInput {
             last_layout: None,
             last_bounds: None,
             is_selecting: false,
+            word_selection: None,
         }
+    }
+
+    /// Placeholder uses the active shared theme; it never becomes the input value.
+    pub fn with_size(mut self, size: crate::ControlSize) -> Self {
+        self.size = size;
+        self
+    }
+    pub fn with_placeholder(mut self, placeholder: &str) -> Self {
+        self.placeholder = placeholder.chars().take(256).collect::<String>().into();
+        self
     }
 
     pub fn set_value(&mut self, value: &str, cx: &mut Context<Self>) {
@@ -655,6 +707,65 @@ pub fn bind(cx: &mut App) {
     ]);
 }
 
+impl Theme {
+    pub fn input_contents(&self, child: impl IntoElement) -> Div {
+        self.input_contents_sized(child, ControlSize::Default)
+    }
+    pub fn input_contents_sized(&self, child: impl IntoElement, size: ControlSize) -> Div {
+        div()
+            .h_full()
+            .w_full()
+            .px(px(size.horizontal_padding()))
+            .flex()
+            .items_center()
+            .bg(self.rgb(self.input()))
+            .child(child)
+    }
+    pub fn input_frame(&self, root: Stateful<Div>, focused: bool, enabled: bool) -> Control {
+        self.input_frame_sized(root, focused, enabled, ControlSize::Default)
+    }
+    pub fn input_frame_sized(
+        &self,
+        root: Stateful<Div>,
+        focused: bool,
+        enabled: bool,
+        size: ControlSize,
+    ) -> Control {
+        let base = self.rgb(if focused { ACCENT } else { BORDER });
+        motion::border(
+            root.h(px(size.height()))
+                .flex_shrink_0()
+                .border_1()
+                .flex()
+                .bg(self.rgb(self.input()))
+                .text_color(self.rgb(TEXT))
+                .rounded(px(CONTROL_RADIUS))
+                .overflow_hidden()
+                .line_height(px(size.line_height()))
+                .text_size(px(size.font()))
+                .opacity(if enabled { 1. } else { 0.65 }),
+            base,
+            if enabled { self.rgb(ACCENT) } else { base },
+        )
+    }
+    pub fn input_field(&self, title: &str, hint: &str, field: impl IntoElement) -> Div {
+        let ui = *self;
+        div()
+            .flex_1()
+            .min_w_0()
+            .child(
+                ui.label(SharedString::from(title.to_owned()), TEXT, FONT_META)
+                    .font_weight(FontWeight::MEDIUM),
+            )
+            .child(div().mt_2().child(field))
+            .child(
+                ui.meta(SharedString::from(hint.to_owned()))
+                    .mt_2()
+                    .text_size(px(FONT_SMALL)),
+            )
+    }
+}
+
 #[cfg(all(test, target_os = "linux"))]
 mod frame_regression {
     use super::TextInput;
@@ -666,6 +777,31 @@ mod frame_regression {
     impl Render for Fixture {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
             div().p(px(10.)).w(px(300.)).child(self.0.clone())
+        }
+    }
+    #[gpui::test]
+    fn editable_line_is_centered_in_every_control_size(cx: &mut TestAppContext) {
+        for (control_size, selector) in crate::ControlSize::ALL.into_iter().zip([
+            "noryx-text-input-XS",
+            "noryx-text-input-SM",
+            "noryx-text-input-Normal",
+            "noryx-text-input-LG",
+            "noryx-text-input-XL",
+        ]) {
+            let (view, cx) = cx.add_window_view(|_, cx| {
+                Fixture(cx.new(|cx| TextInput::new(cx, "Example title").with_size(control_size)))
+            });
+            cx.draw(point(px(0.), px(0.)), size(px(320.), px(90.)), |_, _| {
+                view.clone().into_any_element()
+            });
+            let frame = cx.debug_bounds(selector).expect("Input control bounds");
+            let line = view.read_with(cx, |this, cx| {
+                this.0.read(cx).last_bounds.expect("Editable line bounds")
+            });
+            assert!(
+                (line.center().y - frame.center().y).abs() <= px(0.01),
+                "Input line must share the control center: {control_size:?}: {line:?} vs {frame:?}"
+            );
         }
     }
     #[gpui::test]
@@ -681,5 +817,126 @@ mod frame_regression {
         cx.simulate_input("Reviewed input");
         let actual = view.read_with(cx, |this, cx| this.0.read(cx).value().to_owned());
         assert_eq!(actual, "Reviewed input");
+    }
+}
+
+fn word_range(text: &str, offset: usize) -> Range<usize> {
+    let graphemes: Vec<_> = text.grapheme_indices(true).collect();
+    let offset = offset.min(text.len().saturating_sub(1));
+    let Some(index) = graphemes
+        .iter()
+        .position(|(start, value)| *start <= offset && offset < start + value.len())
+    else {
+        return 0..0;
+    };
+    let class = |value: &str| {
+        let first = value.chars().next().unwrap_or(' ');
+        if first.is_whitespace() {
+            0
+        } else if first.is_alphanumeric() || first == '_' {
+            1
+        } else {
+            2
+        }
+    };
+    let kind = class(graphemes[index].1);
+    let mut start = graphemes[index].0;
+    let mut end = start + graphemes[index].1.len();
+    for (position, value) in graphemes[..index].iter().rev() {
+        if class(value) != kind {
+            break;
+        }
+        start = *position;
+    }
+    for (position, value) in &graphemes[index + 1..] {
+        if class(value) != kind {
+            break;
+        }
+        end = position + value.len();
+    }
+    start..end
+}
+
+#[cfg(test)]
+mod word_selection_tests {
+    use super::word_range;
+    #[test]
+    fn unicode_words_spaces_and_punctuation_use_valid_utf8_boundaries() {
+        for (text, offset, expected) in [
+            ("one two", 5, "two"),
+            ("one two", 7, "two"),
+            ("café_42 Straße", 3, "café_42"),
+            ("cafe\u{301} next", 4, "cafe\u{301}"),
+            ("one   two", 4, "   "),
+            ("name.json", 4, "."),
+            ("", 0, ""),
+        ] {
+            let range = word_range(text, offset);
+            assert!(text.is_char_boundary(range.start) && text.is_char_boundary(range.end));
+            assert_eq!(&text[range], expected);
+        }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod double_click_regression {
+    use super::TextInput;
+    use crate::{Accent, Theme};
+    use gpui::{
+        Context, Entity, IntoElement, MouseButton, MouseDownEvent, MouseUpEvent, Render,
+        TestAppContext, Window, div, point, prelude::*, px, size,
+    };
+    struct Fixture(Entity<TextInput>);
+    impl Render for Fixture {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().w(px(500.)).p(px(10.)).child(self.0.clone())
+        }
+    }
+    #[gpui::test]
+    fn actual_double_click_selects_the_unicode_word_under_the_pointer(cx: &mut TestAppContext) {
+        cx.update(|cx| cx.set_global(Theme::new(true, Accent::Blue)));
+        let text = "NORYX café_42 Straße";
+        let (fixture, cx) =
+            cx.add_window_view(|_, cx| Fixture(cx.new(|cx| TextInput::new(cx, text))));
+        let input = fixture.read_with(cx, |fixture, _| fixture.0.clone());
+        cx.simulate_resize(size(px(500.), px(80.)));
+        cx.draw(point(px(0.), px(0.)), size(px(500.), px(80.)), |_, _| {
+            fixture.clone().into_any_element()
+        });
+        let frame = cx
+            .debug_bounds("noryx-text-input-Normal")
+            .expect("Input frame");
+        cx.simulate_click(frame.center(), Default::default());
+        cx.draw(point(px(0.), px(0.)), size(px(500.), px(80.)), |_, _| {
+            fixture.clone().into_any_element()
+        });
+        let position = input.read_with(cx, |input, _| {
+            let bounds = input.last_bounds.expect("Painted input");
+            let x = input
+                .last_layout
+                .as_ref()
+                .expect("Shaped input")
+                .x_for_index(text.find("café").unwrap() + 1);
+            point(bounds.left() + x, bounds.center().y)
+        });
+        cx.simulate_event(MouseDownEvent {
+            position,
+            button: MouseButton::Left,
+            click_count: 2,
+            modifiers: Default::default(),
+            first_mouse: false,
+        });
+        assert!(!input.read_with(cx, |input, _| input.selected_range.is_empty()));
+        cx.simulate_event(MouseUpEvent {
+            position,
+            button: MouseButton::Left,
+            click_count: 2,
+            modifiers: Default::default(),
+        });
+        assert_eq!(
+            input.read_with(cx, |input, _| input.content[input.selected_range.clone()]
+                .to_owned()),
+            "café_42"
+        );
     }
 }

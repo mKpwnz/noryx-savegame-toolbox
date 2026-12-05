@@ -1,28 +1,19 @@
-# Uptime Tools 0.1.1 — release review
+# v0.1.3 local review
 
-This candidate is prepared for hands-on review. It does not publish a release or change the public version. Uptime Tools retains version 0.1.1; Component Lab remains an independent 0.1.0 workbench.
+Open dev/noryx-uptime-tools.exe. Diagnostics stays disabled. The public-only build refreshes this fixed executable and keeps the separate Lab out of the delivery.
 
-## Where to run it
+To see an available update without publishing a future version, open target/update-test/noryx-uptime-tools-update-test.exe. This existing standalone launcher creates a temporary isolated app copy; the normal client has no Local test badge. Do not select real saves in a development updater test.
 
-The current candidate is pinned under `target/rc/0.1.1-final`; fixed development paths are `dev/noryx-uptime-tools.exe` and `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. Older RC snapshots remain historical. Close an already running instance before opening the candidate. The candidate manifest records hashes so these files can be compared with the checked build.
+- Start on Mod manager. Direct top tabs open Mod manager, New sandbox and Settings. Settings stays last among tools; only an available update adds a blue action after it. No Dashboard, Home button or command dropdowns are present. Tool actions remain on their pages.
+- Check the status row on every page: the entire 320 px left field is reserved for Uptime. All field, spacer and content gaps are 8 px, including outside margins. Neutral fields use the container surface. Short state labels/context names are uppercase; raw details preserve casing.
+- Long activity/error text must consume empty space before clipping and preserve the context badge.
+- New sandbox retains the 650 ms minimum options dialog without delaying slow reads further.
+- No Updates button appears in the header without an available version. A blue Update available action opens the Markdown review when available. Settings → About → App updates provides manual checks.
+- When skipping releases, verify the target is latest and the notes cover intervening stable versions newest first.
+- Check heading/list/bold/code/link formatting and scrolling. Notes do not fetch embedded images or execute HTML.
+- Back/Escape and the top navigation remain available; going back preserves the current save/snapshot selection. A background update check must not silently change the target being reviewed.
+- Only Update and restart starts installation; inspect changes before confirming.
 
-## Uptime Tools
+Headless GPUI tests use an in-memory TestPlatform, never a native desktop window, discovery or network installation. New native GUI use/capture requires fresh concrete consent. No CI, signing, push or publication is part of this local review handoff.
 
-- Settings > General has Appearance and Workshop previews, with no typeface selector.
-- Exo 2 is fixed. An old System UI font preference is ignored without resetting appearance or preview preferences.
-- Workshop previews has a subtle 1 px outline matching text inputs. Check both thumb positions, hover and Light/Dark appearance.
-- Savegames/Snapshots retain the compact 320 px sidebar, readable titles and day/status layout.
-
-## Component Lab
-
-- Each of 21 components has its own page, description and supported states. The sidebar is flat and uses compact rows without subtitles.
-- Buttons, actions, inputs, selects, switches, badges, navigation, sidebar variants, savegames, snapshots, mod cards, tiles, islands, settings rows, scrollbars, spinner, branding and window controls are separate routes.
-- Hover state samples use the actual shared renderer. Live input, button, select, switch, selection and scrollbar examples remain interactive.
-- Top navigation has neutral surfaces/text; only the active icon uses the Lime accent. It is the same navigation factory as Uptime Tools.
-- Typeface comparison in Lab settings affects this workbench only; it cannot change Uptime Tools.
-
-## Validation and limits
-
-Workspace checks cover both consumers and the library, including the actual text-wrap regression, switch border geometry, input editing/selection, neutral navigation, component route uniqueness/rendering and obsolete font preferences. Native Windows audits use explicitly authorized synthetic app instances without global input or desktop locking. They do not load or edit user worlds. Linux builds and in-memory UI tests are checked separately; no native Linux desktop or macOS build certification is claimed.
-
-The user approved Windows behavior and confirmed Linux VM startup. Native Linux game integration remains unverified. Keep the GitHub v0.1.1 release as an unpublished draft until the user presses Publish.
+- Normal startup prefers 1600x900 logical pixels, centered in the primary work area, with at least 5% on every side. Smaller work areas clamp each axis to 90%; the minimum size cannot force the startup window outside these bounds. On Windows the taskbar is excluded. Narrow windows use compact tool icons.

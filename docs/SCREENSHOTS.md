@@ -1,14 +1,19 @@
-# Application screenshots
+# Application screenshots — v0.1.3
 
-Four unedited app-client captures show v0.1.1 with the final compact sidebar, fixed Exo 2 font and shared controls. The app-owned Windows capture excludes the OS cursor and Computer Use cursor highlight. No retouching or compositing is applied.
+Current, unedited 1600×900 Windows app-client captures use isolated synthetic demonstration data. The app-owned capture excludes the OS cursor and any Computer Use cursor highlight. No retouching, compositing, foreground activation, mouse/keyboard takeover or desktop locking is used.
 
 | Image | Content |
 | --- | --- |
-| [01-mod-manager.png](screenshots/01-mod-manager.png) | Snapshot navigation, Workshop previews and planned hardware additions. |
-| [02-snapshot-progress.png](screenshots/02-snapshot-progress.png) | The actual snapshot-read operation and its complete checklist in the larger progress dialog. |
-| [03-settings.png](screenshots/03-settings.png) | Appearance and Workshop-preview preferences with read-only information separated. |
-| [04-sandbox-creator.png](screenshots/04-sandbox-creator.png) | Map sidebar, Metro EDD and automatically matched line upgrades. |
+| [01-mod-manager.png](screenshots/01-mod-manager.png) | Hardware mod selection within Savegame editor. |
+| [02-snapshot-progress.png](screenshots/02-snapshot-progress.png) | Actual synthetic snapshot-read operation and progress checklist. |
+| [03-settings.png](screenshots/03-settings.png) | Separate settings islands, switch and conditional status bar. |
+| [04-sandbox-creator.png](screenshots/04-sandbox-creator.png) | Map, numeric inputs, EDD and matched line upgrades. |
+| [05-savegame-editor.png](screenshots/05-savegame-editor.png) | Grouped editor navigation, confirmed field changes and central Review / Save bar. |
+| [06-device-details.png](screenshots/06-device-details.png) | Owned parts including a synthetic SFP module, two-column dialog and locked fields. |
+| [07-snapshot-diagnostics.png](screenshots/07-snapshot-diagnostics.png) | BETA offline checks with Passed / Attention / Unavailable distinctions. |
 
-These are captures of the actual application using isolated synthetic demonstration data, without foreground activation, mouse/keyboard takeover or access to player worlds. Sandbox choices use a sanitized copy of previously read Uptime 0.1.87 profiles; no game files or templates are redistributed. Screenshots illustrate the interface, not native migration certification. See [validation](VALIDATION.md) for functional test scope.
+Use the first, fourth, fifth and sixth images for the Discord thread; the diagnostics image is an optional feature follow-up. The canonical ready-to-copy English texts are [the project thread](DISCORD_POST.md) and [v0.1.3 changelog](DISCORD_CHANGELOG.md). Each post is below 2,000 Discord UTF-16 units. Nothing has been sent to Discord.
 
-The ready-to-copy English Discord sources are [the project thread](DISCORD_POST.md) and [v0.1.1 changelog](DISCORD_CHANGELOG.md). Nothing has been posted to Discord.
+All images show the actual application, not mockups. Demonstration data and sanitized sandbox choices illustrate the interface; they do not certify new native migrations or Linux/macOS rendering. macOS Apple Silicon and Intel builds are both **EXPERIMENTAL**. See [validation](VALIDATION.md) for functional test scope.
+
+The full private capture sequence additionally covers failed selection, Light mode, service controls, editing/restoring, license notification and Review/Save layouts. Layout-only states are not presented as an end-to-end save test. No player saves or SDK/game files are distributed with these images.

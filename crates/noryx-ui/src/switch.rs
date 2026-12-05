@@ -3,13 +3,23 @@ use gpui::{prelude::*, *};
 use std::time::{Duration, Instant};
 impl Theme {
     pub fn switch(&self, id: impl Into<ElementId>, on: bool, enabled: bool) -> Control {
+        self.switch_sized(id, on, enabled, ControlSize::Default)
+    }
+    pub fn switch_sized(
+        &self,
+        id: impl Into<ElementId>,
+        on: bool,
+        enabled: bool,
+        size: ControlSize,
+    ) -> Control {
+        let scale = size.height() / ControlSize::Default.height();
         let base = self.rgb(if on { ACCENT } else { SURFACE });
         motion::background(
             div()
                 .id(id)
                 .debug_selector(|| "noryx-switch-track".into())
-                .w(px(44.))
-                .h(px(26.))
+                .w(px(44. * scale))
+                .h(px(26. * scale))
                 .px(px(2.))
                 .border_1()
                 .border_color(self.rgb(BORDER))
@@ -21,20 +31,19 @@ impl Theme {
                 .when(enabled, |element| element.cursor_pointer())
                 .child(Thumb {
                     on,
+                    scale,
                     color: self.rgb(if on && self.dark { SIDEBAR } else { TEXT }),
                 }),
             base,
-            if enabled {
-                base.blend(self.rgb(TEXT).opacity(0.08))
-            } else {
-                base
-            },
+            if enabled { self.hover_fill(base) } else { base },
             0.,
         )
+        .enabled(enabled)
     }
 }
 struct Thumb {
     on: bool,
+    scale: f32,
     color: Hsla,
 }
 impl IntoElement for Thumb {
@@ -63,7 +72,7 @@ impl Element for Thumb {
             id.expect("Switch thumb ID"),
             |state: Option<motion::Tween>, window| {
                 let now = Instant::now();
-                let target = if self.on { 18. } else { 0. };
+                let target = if self.on { 18. * self.scale } else { 0. };
                 let mut tween = state.unwrap_or(motion::Tween {
                     from: target,
                     to: target,
@@ -86,7 +95,7 @@ impl Element for Thumb {
                 let mut element = div()
                     .relative()
                     .left(px(position))
-                    .size(px(20.))
+                    .size(px(20. * self.scale))
                     .debug_selector(|| "noryx-switch-thumb".into())
                     .rounded(px(CONTROL_RADIUS))
                     .bg(self.color)

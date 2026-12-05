@@ -1,4 +1,5 @@
-//! Opt-in, bounded layout evidence. No filesystem access or recording unless explicitly enabled.
+//! Shared text labels and opt-in layout evidence. Recording is explicitly enabled only.
+use crate::*;
 use gpui::*;
 use serde::Serialize;
 use std::{cell::RefCell, collections::BTreeMap};
@@ -188,5 +189,23 @@ impl Element for LabelText {
             }
             origin.y += line.size(state.line_height).height;
         }
+    }
+}
+
+impl Theme {
+    pub fn meta(&self, text: impl Into<SharedString>) -> Div {
+        let ui = *self;
+        ui.label(text, MUTED, FONT_META)
+    }
+    pub fn label(&self, text: impl Into<SharedString>, color: u32, size: f32) -> Div {
+        let ui = *self;
+        div()
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .min_w_0()
+            .text_size(px(size))
+            .text_color(ui.color(color))
+            .child(crate::text::LabelText(text.into()))
     }
 }

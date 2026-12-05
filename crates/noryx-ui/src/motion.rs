@@ -60,6 +60,20 @@ pub fn border(element: Stateful<Div>, base: Hsla, hover: Hsla) -> Control {
     Control::new(element, base, hover, true)
 }
 
+pub const POPUP_FADE_DURATION: Duration = Duration::from_millis(90);
+pub const OPTION_HOVER_DURATION: Duration = Duration::from_millis(70);
+/// Fade the existing surface; adds no popup/deferred layer or input delay.
+pub fn popup_fade<E: IntoElement + Styled + 'static>(
+    id: impl Into<ElementId>,
+    surface: E,
+) -> impl IntoElement {
+    surface.with_animation(
+        id,
+        Animation::new(POPUP_FADE_DURATION).with_easing(|phase| 1. - (1. - phase).powi(3)),
+        |surface, phase| surface.opacity(0.35 + phase * 0.65),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::wheel_target;
