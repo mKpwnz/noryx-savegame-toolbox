@@ -3,8 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {versionFromCargo, releasePullRequest, checkTag} = require('./metadata.cjs');
-const {FILES, MAC_NOTICE, renderNotes, readAssets, createDraft} = require('./draft.cjs');
+const {versionFromCargo, releasePullRequest, checkTag, ensureTag} = require('./metadata.cjs');
+const {MAC_NOTICE, renderNotes, readAssets, createDraft} = require('./draft.cjs');
+const version = versionFromCargo(fs.readFileSync('Cargo.toml', 'utf8'));
+const tag = `v${version}`;
+const {LEGACY, filesFor, noticesFor, licensesFile} = require('./files.cjs');
+const FILES = filesFor(version);
 const sha = '1234567890123456789012345678901234567890';
 const context = {ref: 'refs/heads/release', sha, repo: {owner: 'example', repo: 'tools'}};
 const pr = {number: 7, merged_at: '2026-12-05T00:00:00Z', merge_commit_sha: sha,
@@ -27,15 +31,29 @@ function assets(t) {
         else Buffer.from([0x7f, 0x45, 0x4c, 0x46]).copy(bytes);
         fs.writeFileSync(path.join(directory, name), bytes);
     }
+    for (const name of Object.values(noticesFor(version))) {
+        fs.writeFileSync(path.join(directory, name), `MIT License\nFull synthetic license text for ${name}\n`);
+    }
     return directory;
 }
 
 function api(initial = null, pull = pr) {
-    let release = initial ? {tag_name: 'v0.1.3', ...initial} : null;
+    let release = initial ? {tag_name: tag, ...initial} : null;
     const uploaded = [];
     const writes = [];
+    let tagRef = null;
     const github = {rest: {
-        git: {getRef: async () => { throw Object.assign(new Error('Missing tag'), {status: 404}); }},
+        git: {
+            getRef: async () => {
+                if (!tagRef) throw Object.assign(new Error('Missing tag'), {status: 404});
+                return {data: tagRef};
+            },
+            createRef: async args => {
+                writes.push(args);
+                tagRef = {ref: args.ref, object: {type: 'commit', sha: args.sha}};
+                return {data: tagRef};
+            },
+        },
         pulls: {get: async () => ({data: pull})},
         repos: {
             listReleases: async () => ({data: release ? [release] : []}),
@@ -84,9 +102,9 @@ test('only the exact merged main-to-release PR provides release notes', () => {
 test('release notes replace only known placeholders without executing PR text', () => {
     const literal = '$(touch SHOULD_NOT_EXIST) `code` <b>HTML</b>';
     const notes = renderNotes(`${pr.body}\n${literal}\nnoryx-uptime-tools-macos-x64.zip`, '0.1.3', context.repo);
-    assert.ok(notes.includes('/releases/download/v0.1.3/noryx-uptime-tools-macos-arm64.dmg'));
+    assert.ok(notes.includes('/releases/download/v0.1.3/noryx-uptime-tools-v0.1.3-macos-arm64.dmg'));
     assert.ok(notes.includes(literal));
-    assert.ok(notes.includes('noryx-uptime-tools-macos-x64.dmg'));
+    assert.ok(notes.includes('noryx-uptime-tools-v0.1.3-macos-x64.dmg'));
     assert.ok(notes.includes(MAC_NOTICE));
     assert.throws(() => renderNotes('{{unknown}}', '0.1.3', context.repo));
 });
@@ -101,21 +119,21 @@ test('published tag identities are immutable, including annotated tags', async (
 
 test('asset reader rejects missing packages, Lab extras and mislabeled DMGs', t => {
     const directory = assets(t);
-    assert.equal(readAssets(directory).length, 4);
+    assert.equal(readAssets(directory, version).length, 7);
     fs.writeFileSync(path.join(directory, 'component-lab.exe'), Buffer.alloc(1024));
-    assert.throws(() => readAssets(directory), /exactly/);
+    assert.throws(() => readAssets(directory, version), /exactly/);
     fs.unlinkSync(path.join(directory, 'component-lab.exe'));
     fs.writeFileSync(path.join(directory, FILES.macos_x64), Buffer.alloc(1024));
-    assert.throws(() => readAssets(directory), /format/);
+    assert.throws(() => readAssets(directory, version), /format/);
     fs.unlinkSync(path.join(directory, FILES.macos_x64));
-    assert.throws(() => readAssets(directory), /exactly/);
+    assert.throws(() => readAssets(directory, version), /exactly/);
 });
 
-test('complete candidate creates a draft, uploads four digests and never publishes', async t => {
+test('complete candidate creates a draft, uploads versioned packages, legacy aliases and complete notices and never publishes', async t => {
     const directory = assets(t);
     const mock = api();
     await createDraft({...mock, context, prNumber: 7, directory});
-    assert.equal(mock.uploaded.length, 4);
+    assert.equal(mock.uploaded.length, 7);
     assert.equal(mock.current().draft, true);
     assert.equal(mock.current().target_commitish, sha);
     assert.ok(mock.current().body.includes(`noryx-release-ready:${sha}`));
@@ -146,5 +164,69 @@ test('missing packages and non-release branches never create a draft', async t =
     const mock = api();
     await assert.rejects(createDraft({...mock, context, prNumber: 7, directory}));
     await assert.rejects(createDraft({...mock, context: {...context, ref: 'refs/heads/build-test'}, prNumber: 7, directory}));
+    assert.equal(mock.writes.length, 0);
+});
+
+
+test('canonical version tag is created once at the built commit before draft creation', async t => {
+    const mock = api();
+    await createDraft({...mock, context, prNumber: 7, directory: assets(t)});
+    assert.deepEqual(mock.writes[0], {...context.repo, ref: `refs/tags/${tag}`, sha});
+    assert.equal(mock.current().tag_name, tag);
+    assert.equal(mock.writes.filter(write => write.ref).length, 1);
+    const metadataWrites = mock.writes.filter(write => write.draft === true);
+    assert.ok(metadataWrites.every(write => write.tag_name === tag));
+});
+
+test('concurrent tag creation is accepted only at the identical built commit', async () => {
+    for (const same of [true, false]) {
+        let reads = 0;
+        const github = {rest: {git: {
+            getRef: async () => {
+                if (reads++ === 0) throw Object.assign(new Error('Missing'), {status: 404});
+                return {data: {object: {type: 'commit', sha: same ? sha : 'other'}}};
+            },
+            createRef: async () => { throw Object.assign(new Error('Already exists'), {status: 422}); },
+        }}};
+        if (same) await ensureTag(github, context.repo, 'v0.1.3', sha);
+        else await assert.rejects(ensureTag(github, context.repo, 'v0.1.3', sha), /never moved/);
+    }
+});
+
+test('a generated untagged draft is rejected before upload or readiness', async t => {
+    const mock = api();
+    const create = mock.github.rest.repos.createRelease;
+    mock.github.rest.repos.createRelease = async args => {
+        await create(args);
+        mock.current().tag_name = 'untagged-regression';
+        return {data: mock.current()};
+    };
+    await assert.rejects(createDraft({...mock, context, prNumber: 7, directory: assets(t)}), /version tag/);
+    assert.equal(mock.uploaded.length, 0);
+    assert.ok(!mock.current().body.includes('noryx-release-ready'));
+});
+
+
+test('legacy aliases have identical bytes and the versioned license asset contains every platform', t => {
+    const directory = assets(t);
+    const result = readAssets(directory, version);
+    for (const [platform, name] of Object.entries(LEGACY)) {
+        const alias = result.find(a => a.name === name);
+        const canonical = result.find(a => a.name === FILES[platform]);
+        assert.equal(alias.digest, canonical.digest);
+        assert.deepEqual(alias.data, canonical.data);
+    }
+    const text = result.find(a => a.name === licensesFile(version)).data.toString();
+    for (const name of Object.values(noticesFor(version))) assert.ok(text.includes(name));
+    fs.writeFileSync(path.join(directory, noticesFor(version).linux), Buffer.from([0xff, 0xfe, 0x00, ...Buffer.alloc(64)]));
+    assert.throws(() => readAssets(directory, version));
+});
+
+
+test('oversized legacy update bridges fail before drafting or uploading', async t => {
+    const directory = assets(t);
+    fs.truncateSync(path.join(directory, FILES.windows), 32 * 1024 * 1024 + 1);
+    const mock = api();
+    await assert.rejects(createDraft({...mock, context, prNumber: 7, directory}), /32 MiB/);
     assert.equal(mock.writes.length, 0);
 });

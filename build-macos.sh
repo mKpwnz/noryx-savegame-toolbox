@@ -52,14 +52,14 @@ cargo run --manifest-path tools/notices/Cargo.toml --locked --target "$host" -- 
 export NORYX_NOTICES_FILE="$output/THIRD_PARTY_NOTICES.txt"
 cargo clippy -p noryx-uptime-tools --target "$target" --all-targets --no-default-features --locked -- -D warnings
 cargo test -p noryx-uptime-tools --target "$host" --no-default-features --locked
-cargo build -p noryx-uptime-tools --target "$target" --release --no-default-features --locked --message-format json-render-diagnostics > "$output/build.jsonl"
+cargo build -p noryx-uptime-tools --target "$target" --release --no-default-features --locked --timings --message-format json-render-diagnostics > "$output/build.jsonl"
 binary="$CARGO_TARGET_DIR/$target/release/noryx-uptime-tools"
 [[ "$(lipo -archs "$binary")" == "$macho_architecture" ]] || { printf 'Expected a %s-only macOS executable.\n' "$macho_architecture" >&2; exit 2; }
 otool -L "$binary" > "$output/linked-libraries.txt"
 otool -l "$binary" > "$output/macho-load-commands.txt"
 if [[ "$host" == "$target" ]]; then
     "$binary" --verify-assets > "$output/asset-verification.json"
-    jq -e --arg version "$version" '.platform == "macos" and .version == $version and .embedded_notices and (.preview_tools == false)' "$output/asset-verification.json" >/dev/null
+    jq -e --arg version "$version" '.platform == "macos" and .version == $version and (.embedded_attributions and .license_texts == "release-asset") and (.preview_tools == false)' "$output/asset-verification.json" >/dev/null
 else
     jq -n --arg host "$host" --arg target "$target" --arg version "$version" --arg architecture "$architecture" \
         '{host:$host,target:$target,version:$version,architecture:$architecture,runtime_verified:false,reason:"The delivery architecture differs from the native host"}' > "$output/cross-verification.json"
@@ -98,7 +98,7 @@ codesign --verify --deep --strict --verbose=2 "$bundle"
 [[ "$(lipo -archs "$bundle/Contents/MacOS/noryx-uptime-tools")" == "$macho_architecture" ]] || { printf 'Bundle executable architecture mismatch.\n' >&2; exit 2; }
 if [[ "$host" == "$target" ]]; then
     "$bundle/Contents/MacOS/noryx-uptime-tools" --verify-assets > "$output/bundle-verification.json"
-    jq -e --arg version "$version" '.platform == "macos" and .version == $version and .embedded_notices and (.preview_tools == false)' "$output/bundle-verification.json" >/dev/null
+    jq -e --arg version "$version" '.platform == "macos" and .version == $version and (.embedded_attributions and .license_texts == "release-asset") and (.preview_tools == false)' "$output/bundle-verification.json" >/dev/null
 fi
 bash packaging/macos/build-dmg.sh "$architecture" "$version"
 printf 'Host: %s | Target: %s\nAd-hoc signed; Apple notarization and native GUI/game validation are still required.\n' "$host" "$target"

@@ -71,6 +71,11 @@ try {
         }
         if ($notices.Length -gt 16MB) { throw 'Notice bundle exceeds limit.' }
     }
+    foreach ($assetLicense in @('assets/fonts/OFL.txt', 'assets/MAP_ICONS_LICENSE.txt', 'assets/icons/LICENSE.md', 'NOTICE-LUCIDE')) {
+        [void]$notices.AppendLine("`n=== $assetLicense ===")
+        [void]$notices.AppendLine((Get-Content -LiteralPath (Join-Path 'crates/noryx-ui' $assetLicense) -Raw))
+    }
+    if ($notices.Length -gt 16MB) { throw 'Notice bundle exceeds limit.' }
     New-Item -ItemType Directory -Force 'target' | Out-Null
     $noticePath = Join-Path $PSScriptRoot 'target/THIRD_PARTY_NOTICES.txt'
     $noticeText = $notices.ToString() + [Environment]::NewLine
@@ -88,7 +93,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
     }
     Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
-    & cargo build -p noryx-uptime-tools --release --no-default-features --locked
+    & cargo build -p noryx-uptime-tools --release --no-default-features --locked --timings
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
     if (-not $PublicOnly) {
         Preserve-LockedExecutable 'target/release/noryx-component-lab.exe'
@@ -101,7 +106,7 @@ try {
     if (-not $assetProcess.WaitForExit(30000)) { $assetProcess.Kill(); throw 'Asset verification timed out.' }
     if ($assetProcess.ExitCode -ne 0) { throw ('Asset verification failed: ' + (Get-Content -LiteralPath $assetError -Raw)) }
     $assets = Get-Content -LiteralPath $assetOutput -Raw | ConvertFrom-Json
-    if (-not $assets.exe_icon_resource -or $assets.icon_frames -ne 7 -or $assets.version -ne $package.version -or -not $assets.embedded_notices -or $assets.preview_tools) {
+    if (-not $assets.exe_icon_resource -or $assets.icon_frames -ne 7 -or $assets.version -ne $package.version -or (-not $assets.embedded_attributions -or $assets.license_texts -ne 'release-asset' -or $assets.license_url -ne "https://github.com/mKpwnz/noryx-uptime-tools/releases/download/v$($package.version)/noryx-uptime-tools-v$($package.version)-licenses.txt") -or $assets.preview_tools) {
         throw 'Public standalone asset/version/notice report does not match the release.'
     }
     $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe'))
@@ -117,7 +122,7 @@ try {
         throw 'Public delivery must contain only noryx-uptime-tools.exe. Keep Component Lab and library files in developer output.'
     }
     $binaryHash = (Get-FileHash -LiteralPath (Join-Path $destination 'noryx-uptime-tools.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
-    @{version=$package.version; sha256=$binaryHash; asset='noryx-uptime-tools.exe'; standalone=$true; embedded_notices=$true} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'target/release-delivery.json') -Encoding utf8
+    @{version=$package.version; sha256=$binaryHash; asset='noryx-uptime-tools.exe'; standalone=$true; license_texts='release-asset'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'target/release-delivery.json') -Encoding utf8
     if (-not $PublicOnly) {
         Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
         & cargo build -p noryx-uptime-tools --release --features diagnostics --locked

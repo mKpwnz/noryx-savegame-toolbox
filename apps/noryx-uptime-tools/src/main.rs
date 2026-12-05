@@ -57,7 +57,7 @@ fn cli(args: &[String]) -> Result<()> {
         Some("--ui-layout-check") if args.len() == 2 => {
             presentation::run_layout_check(args[1].clone().into())?
         }
-        Some("--licenses") if args.len() == 1 => println!("{}", licensing::NOTICES),
+        Some("--licenses") if args.len() == 1 => println!("{}", licensing::SUMMARY),
         Some("--check-update") if args.len() == 1 => {
             println!("{}", serde_json::to_string_pretty(&update::check()?)?)
         }

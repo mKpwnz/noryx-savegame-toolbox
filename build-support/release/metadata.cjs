@@ -24,7 +24,7 @@ async function checkTag(github, repo, tag, sha) {
     try {
         ref = (await github.rest.git.getRef({...repo, ref: `tags/${tag}`})).data;
     } catch (error) {
-        if (error.status === 404) return;
+        if (error.status === 404) return false;
         throw error;
     }
     let object = ref.object;
@@ -32,6 +32,18 @@ async function checkTag(github, repo, tag, sha) {
     if (object.type !== 'commit' || object.sha !== sha) {
         throw new Error(`${tag} already points to another commit. Published tags are never moved; retire an obsolete unpublished candidate explicitly or bump the version.`);
     }
+    return true;
+}
+
+async function ensureTag(github, repo, tag, sha) {
+    if (await checkTag(github, repo, tag, sha)) return;
+    try {
+        await github.rest.git.createRef({...repo, ref: `refs/tags/${tag}`, sha});
+    } catch (error) {
+        if (error.status !== 422) throw error;
+        if (!(await checkTag(github, repo, tag, sha))) throw error;
+    }
+    if (!(await checkTag(github, repo, tag, sha))) throw new Error('Version tag was not persisted.');
 }
 
 async function prepare({github, context, core}) {
@@ -53,4 +65,4 @@ async function prepare({github, context, core}) {
     ).write();
 }
 
-module.exports = {versionFromCargo, releasePullRequest, checkTag, prepare};
+module.exports = {versionFromCargo, releasePullRequest, checkTag, ensureTag, prepare};
