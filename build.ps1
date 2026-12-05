@@ -82,19 +82,23 @@ try {
         & cargo fmt --all --check
         if ($LASTEXITCODE -ne 0) { throw 'Formatting failed.' }
         $checkScope = if ($PublicOnly) { @('-p', 'noryx-uptime-tools', '--no-default-features') } else { @('--workspace', '--all-features') }
+        Write-Output 'NORYX_PHASE clippy'
         & cargo clippy @checkScope --all-targets --locked -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy failed.' }
+        Write-Output 'NORYX_PHASE tests'
         & cargo test @checkScope --locked
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
     }
     Preserve-LockedExecutable 'target/release/noryx-uptime-tools.exe'
-    & cargo build -p noryx-uptime-tools --release --no-default-features --locked
+    Write-Output 'NORYX_PHASE release'
+    & cargo build -p noryx-uptime-tools --release --no-default-features --locked --timings
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
     if (-not $PublicOnly) {
         Preserve-LockedExecutable 'target/release/noryx-component-lab.exe'
         & cargo build -p noryx-component-lab --release --locked
         if ($LASTEXITCODE -ne 0) { throw 'Component Lab release build failed.' }
     }
+    Write-Output 'NORYX_PHASE packaging'
     $assetOutput = Join-Path $PSScriptRoot 'target/asset-verification.json'
     $assetError = Join-Path $PSScriptRoot 'target/asset-verification.stderr.txt'
     $assetProcess = Start-Process -FilePath (Join-Path $PSScriptRoot 'target/release/noryx-uptime-tools.exe') -ArgumentList '--verify-assets' -WindowStyle Hidden -RedirectStandardOutput $assetOutput -RedirectStandardError $assetError -PassThru

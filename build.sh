@@ -16,16 +16,22 @@ cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linu
 cargo run --manifest-path tools/notices/Cargo.toml --locked -- "$project_root" x86_64-unknown-linux-gnu "$project_root/target/linux/THIRD_PARTY_NOTICES.txt"
 export NORYX_NOTICES_FILE="$project_root/target/linux/THIRD_PARTY_NOTICES.txt"
 if [[ "$public_only" == true ]]; then
+    printf 'NORYX_PHASE clippy\n' >&2
     cargo clippy -p noryx-uptime-tools --all-targets --no-default-features --locked -- -D warnings
+    printf 'NORYX_PHASE tests\n' >&2
     cargo test -p noryx-uptime-tools --no-default-features --locked
 else
+    printf 'NORYX_PHASE clippy\n' >&2
     cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+    printf 'NORYX_PHASE tests\n' >&2
     cargo test --workspace --all-features --locked
 fi
-cargo build -p noryx-uptime-tools --release --no-default-features --locked
+printf 'NORYX_PHASE release\n' >&2
+cargo build -p noryx-uptime-tools --release --no-default-features --locked --timings
 if [[ "$public_only" == false ]]; then
     cargo build -p noryx-component-lab --release --locked
 fi
+printf 'NORYX_PHASE packaging\n' >&2
 binary="$CARGO_TARGET_DIR/release/noryx-uptime-tools"
 "$binary" --verify-assets > target/linux/asset-verification.json
 version="$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)"

@@ -50,9 +50,13 @@ package_id="$(jq -er '.packages[] | select(.name == "noryx-uptime-tools") | .id'
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'Expected a stable patch version.\n' >&2; exit 2; }
 cargo run --manifest-path tools/notices/Cargo.toml --locked --target "$host" -- "$project_root" "$target" "$output/THIRD_PARTY_NOTICES.txt"
 export NORYX_NOTICES_FILE="$output/THIRD_PARTY_NOTICES.txt"
+printf 'NORYX_PHASE clippy\n' >&2
 cargo clippy -p noryx-uptime-tools --target "$target" --all-targets --no-default-features --locked -- -D warnings
+printf 'NORYX_PHASE tests\n' >&2
 cargo test -p noryx-uptime-tools --target "$host" --no-default-features --locked
-cargo build -p noryx-uptime-tools --target "$target" --release --no-default-features --locked --message-format json-render-diagnostics > "$output/build.jsonl"
+printf 'NORYX_PHASE release\n' >&2
+cargo build -p noryx-uptime-tools --target "$target" --release --no-default-features --locked --timings --message-format json-render-diagnostics > "$output/build.jsonl"
+printf 'NORYX_PHASE packaging\n' >&2
 binary="$CARGO_TARGET_DIR/$target/release/noryx-uptime-tools"
 [[ "$(lipo -archs "$binary")" == "$macho_architecture" ]] || { printf 'Expected a %s-only macOS executable.\n' "$macho_architecture" >&2; exit 2; }
 otool -L "$binary" > "$output/linked-libraries.txt"
