@@ -1,6 +1,6 @@
-# Application screenshots — v0.1.3
+# Application screenshots — captured for v0.1.3
 
-Current, unedited 1600×900 Windows app-client captures use isolated synthetic demonstration data. The app-owned capture excludes the OS cursor and any Computer Use cursor highlight. No retouching, compositing, foreground activation, mouse/keyboard takeover or desktop locking is used.
+These existing v0.1.3 images are reused for the unchanged editor/sandbox features in v0.1.4; they are not new 0.1.4 captures. Unedited 1600×900 Windows app-client captures use isolated synthetic demonstration data. The app-owned capture excludes the OS cursor and any Computer Use cursor highlight. No retouching, compositing, foreground activation, mouse/keyboard takeover or desktop locking is used.
 
 | Image | Content |
 | --- | --- |
@@ -12,7 +12,7 @@ Current, unedited 1600×900 Windows app-client captures use isolated synthetic d
 | [06-device-details.png](screenshots/06-device-details.png) | Owned parts including a synthetic SFP module, two-column dialog and locked fields. |
 | [07-snapshot-diagnostics.png](screenshots/07-snapshot-diagnostics.png) | BETA offline checks with Passed / Attention / Unavailable distinctions. |
 
-Use the first, fourth, fifth and sixth images for the Discord thread; the diagnostics image is an optional feature follow-up. The canonical ready-to-copy English texts are [the project thread](DISCORD_POST.md) and [v0.1.3 changelog](DISCORD_CHANGELOG.md). Each post is below 2,000 Discord UTF-16 units. Nothing has been sent to Discord.
+Use the first, fourth, fifth and sixth images for the Discord thread; the diagnostics image is an optional feature follow-up. The canonical ready-to-copy English texts are [the project thread](DISCORD_POST.md) and [v0.1.4 changelog](DISCORD_CHANGELOG.md). Each post is below 2,000 Discord UTF-16 units. Nothing has been sent to Discord.
 
 All images show the actual application, not mockups. Demonstration data and sanitized sandbox choices illustrate the interface; they do not certify new native migrations or Linux/macOS rendering. macOS Apple Silicon and Intel builds are both **EXPERIMENTAL**. See [validation](VALIDATION.md) for functional test scope.
 

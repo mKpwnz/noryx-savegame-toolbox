@@ -1,4 +1,4 @@
-# Savegame editor — local v0.1.3 review candidate
+# Savegame editor — v0.1.4
 
 Choose a savegame and snapshot. Selection becomes active only after a successful read; unsupported/failed reads leave the snapshot list available. A successful selection starts on General. The selected sidebar header includes Last saved.
 
@@ -41,7 +41,7 @@ See [SAVEGAME_CAPABILITIES.md](SAVEGAME_CAPABILITIES.md) for field scope and evi
 
 ## License export
 
-License export uses the shared notification API and does not change App updates text. New exports go to NORYX/UptimeTools/licenses.
+View licenses opens the version-matched complete license-text file on GitHub. Its shared notification does not change App updates text. Essential local attributions remain available through --licenses.
 
 ## Snapshot overview and service access
 
