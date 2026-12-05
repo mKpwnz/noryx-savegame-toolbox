@@ -22,7 +22,33 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    prepare:
+        name: Validate release source and description
+        runs-on: [self-hosted, linux, mk-runner]
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            pull-requests: read
+        outputs:
+            version: ${{ steps.metadata.outputs.version }}
+            tag: ${{ steps.metadata.outputs.tag }}
+            release_pr: ${{ steps.metadata.outputs.release_pr }}
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  clean: false
+            - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+              id: metadata
+              with:
+                  script: await require('./build-support/release/metadata.cjs').prepare({github, context, core});
+            - name: Test release automation without network mutations
+              uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+              with:
+                  script: await exec.exec(process.execPath, ['--test', 'build-support/release/release.test.cjs']);
+
     windows:
+        needs: prepare
         if: >-
             (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
             (github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'windows')
@@ -62,14 +88,16 @@ jobs:
                   ./build.ps1 -PublicOnly
                   $release = Get-Content target/release-delivery.json -Raw | ConvertFrom-Json
                   "artifact=dist/noryx-uptime-tools-$($release.version)-windows-x64/noryx-uptime-tools.exe" >> $env:GITHUB_OUTPUT
-            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
               with:
-                  name: uptime-tools-windows-x64-${{ github.sha }}
                   path: ${{ steps.build.outputs.artifact }}
+                  archive: false
+                  overwrite: true
                   if-no-files-found: error
                   retention-days: 3
 
     linux:
+        needs: prepare
         if: >-
             (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
             (github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'linux')
@@ -97,14 +125,16 @@ jobs:
                   bash ./build.sh --public-only
                   version="$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)"
                   printf 'artifact=dist/noryx-uptime-tools-%s-linux-appimage-x64/noryx-uptime-tools-linux-x64.AppImage\n' "$version" >> "$GITHUB_OUTPUT"
-            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
               with:
-                  name: uptime-tools-linux-x64-${{ github.sha }}
                   path: ${{ steps.build.outputs.artifact }}
+                  archive: false
+                  overwrite: true
                   if-no-files-found: error
                   retention-days: 3
 
     macos_graphics:
+        needs: prepare
         name: macOS graphics capability
         if: >-
             (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
@@ -172,7 +202,45 @@ jobs:
                   fi
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
               with:
-                  path: dist/*-macos-${{ matrix.architecture }}/noryx-uptime-tools-macos-${{ matrix.architecture }}.zip
+                  path: dist/*-macos-${{ matrix.architecture }}-dmg/noryx-uptime-tools-macos-${{ matrix.architecture }}.dmg
                   archive: false
+                  overwrite: true
                   if-no-files-found: error
                   retention-days: 3
+
+    draft:
+        name: Create unpublished release draft
+        needs: [prepare, windows, linux, macos]
+        if: >-
+            ${{ !cancelled() && github.ref == 'refs/heads/release' &&
+                (github.event_name == 'push' || inputs.platform == 'all') &&
+                needs.prepare.result == 'success' && needs.windows.result == 'success' &&
+                needs.linux.result == 'success' && needs.macos.result == 'success' }}
+        runs-on: [self-hosted, linux, mk-runner]
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            actions: read
+            pull-requests: read
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  clean: false
+            - name: Download only this run's four checked packages
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+              with:
+                  path: target/release-artifacts-${{ github.run_id }}-${{ github.run_attempt }}
+                  merge-multiple: true
+                  digest-mismatch: error
+            - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+              env:
+                  RELEASE_PR: ${{ needs.prepare.outputs.release_pr }}
+                  RELEASE_ASSETS: target/release-artifacts-${{ github.run_id }}-${{ github.run_attempt }}
+              with:
+                  script: |
+                      await require('./build-support/release/draft.cjs').createDraft({
+                          github, context, core,
+                          prNumber: process.env.RELEASE_PR,
+                          directory: process.env.RELEASE_ASSETS,
+                      });

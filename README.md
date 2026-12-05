@@ -43,7 +43,7 @@ Choose a map, title, starting money, seed and EDD in **New sandbox**. Starting c
 3. Use the central **Review changes**, then **Save snapshot**, to write the new copy. Keep the backup and load the copy in Uptime to verify it.
 4. Or use **New sandbox** to start a fresh world. If game detection fails, check **Settings → Game & mods**.
 
-On Linux, enable **Properties → Permissions → Executable as Program** once after downloading the AppImage. Browsers do not preserve execute permissions. On macOS, extract the ZIP first; experimental builds are not notarized and may be blocked by system security.
+On Linux, enable **Properties → Permissions → Executable as Program** once after downloading the AppImage. Browsers do not preserve execute permissions. On macOS, open the DMG and copy **NORYXUptimeTools.app** to Applications; experimental builds are not notarized and may be blocked by system security.
 
 ## Follow your changes
 
@@ -63,8 +63,8 @@ A compact blue update action appears when a newer version is available. It opens
 | --- | --- | --- |
 | Windows x64 | `noryx-uptime-tools.exe` | DirectX; Uptime 0.1.88 and matching native tools |
 | Linux x86-64 | `noryx-uptime-tools-linux-x64.AppImage` | glibc 2.39+, Vulkan, X11/Wayland; native Linux game tools. App startup confirmed in an Ubuntu VM; game integration unverified |
-| macOS Apple Silicon | `noryx-uptime-tools-macos-arm64.zip` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
-| macOS Intel | `noryx-uptime-tools-macos-x64.zip` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
+| macOS Apple Silicon | `noryx-uptime-tools-macos-arm64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
+| macOS Intel | `noryx-uptime-tools-macos-x64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
 
 **Both Mac builds are experimental, ad-hoc signed and not Apple-notarized. Desktop/game integration is unverified; startup or rendering may fail.** Packaging checks do not certify a usable Mac desktop session. [Platform details](docs/PLATFORMS.md).
 

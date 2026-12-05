@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")/../.."
+project_root="$PWD"
+[[ $# -eq 2 ]] || { printf 'Usage: build-dmg.sh [arm64|x64] VERSION\n' >&2; exit 2; }
+architecture="$1"
+version="$2"
+case "$architecture" in
+    arm64) macho_architecture=arm64 ;;
+    x64) macho_architecture=x86_64 ;;
+    *) printf 'Unsupported Mac architecture.\n' >&2; exit 2 ;;
+esac
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+[[ "$(uname -s)" == Darwin ]] || { printf 'DMG packaging requires macOS.\n' >&2; exit 2; }
+output="$project_root/target/macos/$architecture"
+bundle="$output/NORYXUptimeTools.app"
+[[ -d "$bundle" && ! -L "$bundle" ]] || { printf 'Expected the checked NORYXUptimeTools.app bundle.\n' >&2; exit 2; }
+codesign --verify --deep --strict "$bundle"
+delivery="$project_root/dist/noryx-uptime-tools-$version-macos-$architecture-dmg"
+mkdir -p "$delivery"
+image="$delivery/noryx-uptime-tools-macos-$architecture.dmg"
+staging="$(mktemp -d "$output/dmg-stage.XXXXXX")"
+mountpoint="$(mktemp -d "$output/dmg-mount.XXXXXX")"
+mounted=false
+cleanup() {
+    local status=$?
+    if [[ "$mounted" == true ]]; then
+        if hdiutil detach "$mountpoint" -quiet; then mounted=false; else status=1; fi
+    fi
+    if [[ "$staging" == "$output"/dmg-stage.* && -d "$staging" && ! -L "$staging" ]]; then
+        rm -rf -- "$staging"
+    fi
+    if [[ "$mounted" == false && "$mountpoint" == "$output"/dmg-mount.* ]]; then
+        rmdir -- "$mountpoint" || status=1
+    fi
+    exit "$status"
+}
+trap cleanup EXIT
+ditto "$bundle" "$staging/NORYXUptimeTools.app"
+ln -s /Applications "$staging/Applications"
+hdiutil create -quiet -volname "NORYXUptimeTools-$architecture" -srcfolder "$staging" -format UDZO -fs HFS+ -ov "$image"
+hdiutil verify "$image"
+hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$image" > "$output/dmg-attach.txt"
+mounted=true
+app="$mountpoint/NORYXUptimeTools.app"
+[[ -x "$app/Contents/MacOS/noryx-uptime-tools" ]]
+[[ "$(lipo -archs "$app/Contents/MacOS/noryx-uptime-tools")" == "$macho_architecture" ]]
+[[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$version" ]]
+codesign --verify --deep --strict "$app"
+hdiutil detach "$mountpoint" -quiet
+mounted=false
+shopt -s nullglob dotglob
+entries=("$delivery"/*)
+[[ ${#entries[@]} -eq 1 && "${entries[0]}" == "$image" && -f "$image" && ! -L "$image" ]] || {
+    printf 'Mac delivery must contain only the Tools DMG.\n' >&2; exit 2;
+}
+shasum -a 256 "$image" > "$output/SHA256SUMS.txt"
+printf 'Built and verified macOS DMG: %s\n' "$image"

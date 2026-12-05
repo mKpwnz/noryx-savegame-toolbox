@@ -39,8 +39,8 @@
 | --- | --- | --- |
 | Windows x64 | `noryx-uptime-tools.exe` | Main review platform |
 | Linux x86-64 | `noryx-uptime-tools-linux-x64.AppImage` | Enable **Executable as Program** once; glibc 2.39+, Vulkan and X11/Wayland required |
-| macOS Apple Silicon | `noryx-uptime-tools-macos-arm64.zip` | **EXPERIMENTAL** |
-| macOS Intel | `noryx-uptime-tools-macos-x64.zip` | **EXPERIMENTAL** |
+| macOS Apple Silicon | `noryx-uptime-tools-macos-arm64.dmg` | **EXPERIMENTAL** |
+| macOS Intel | `noryx-uptime-tools-macos-x64.dmg` | **EXPERIMENTAL** |
 
 - Use Uptime 0.1.88 and matching native game tools. Linux app startup was previously confirmed in an Ubuntu VM; native Linux game integration is still unverified.
 - BETA editing covers recognized, validated fields only. It does not create topology, contracts or missing hardware, migrate custom scenarios, or convert Career to Sandbox. Load the new copy in Uptime to verify it before continuing a run.
