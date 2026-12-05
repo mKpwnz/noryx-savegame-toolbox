@@ -18,7 +18,7 @@ case "$architecture" in
     *) printf 'Usage: bash build-macos.sh [arm64|x64]\n' >&2; exit 2 ;;
 esac
 [[ "$(uname -s)" == Darwin ]] || { printf 'Run this build on macOS with full Xcode.\n' >&2; exit 2; }
-for tool in cargo rustc rustup jq xcrun iconutil codesign ditto plutil lipo otool; do
+for tool in cargo rustc rustup jq xcrun iconutil codesign ditto plutil lipo otool hdiutil; do
     command -v "$tool" >/dev/null || { printf 'Missing build tool: %s\n' "$tool" >&2; exit 2; }
 done
 xcrun --find metal
@@ -65,7 +65,7 @@ else
         '{host:$host,target:$target,version:$version,architecture:$architecture,runtime_verified:false,reason:"The delivery architecture differs from the native host"}' > "$output/cross-verification.json"
 fi
 icon_source="$(jq -s -er --arg id "$package_id" '[.[] | select(.reason == "build-script-executed" and .package_id == $id) | .out_dir] | unique | if length == 1 then .[0] else error("Expected one Tools build-script output") end' "$output/build.jsonl")"
-bundle="$output/NORYX Uptime Tools.app"
+bundle="$output/NORYXUptimeTools.app"
 [[ ! -L "$bundle" ]] || { printf 'App bundle must not be a symlink.\n' >&2; exit 2; }
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" "$output/Noryx.iconset"
 install -m 755 "$binary" "$bundle/Contents/MacOS/noryx-uptime-tools"
@@ -80,7 +80,7 @@ cat > "$bundle/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
     <key>CFBundleIdentifier</key><string>com.noryx.uptime-tools</string>
-    <key>CFBundleName</key><string>NORYX Uptime Tools</string>
+    <key>CFBundleName</key><string>NORYXUptimeTools</string>
     <key>CFBundleDisplayName</key><string>NORYX | Uptime Tools</string>
     <key>CFBundleExecutable</key><string>noryx-uptime-tools</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -100,12 +100,5 @@ if [[ "$host" == "$target" ]]; then
     "$bundle/Contents/MacOS/noryx-uptime-tools" --verify-assets > "$output/bundle-verification.json"
     jq -e --arg version "$version" '.platform == "macos" and .version == $version and .embedded_notices and (.preview_tools == false)' "$output/bundle-verification.json" >/dev/null
 fi
-delivery="$project_root/dist/noryx-uptime-tools-$version-macos-$architecture"
-mkdir -p "$delivery"
-archive="$delivery/noryx-uptime-tools-macos-$architecture.zip"
-ditto -c -k --sequesterRsrc --keepParent "$bundle" "$archive"
-shopt -s nullglob dotglob
-entries=("$delivery"/*)
-[[ ${#entries[@]} -eq 1 && "${entries[0]}" == "$archive" && -f "$archive" && ! -L "$archive" ]] || { printf 'macOS delivery must contain only the Tools app archive.\n' >&2; exit 2; }
-shasum -a 256 "$archive" > "$output/SHA256SUMS.txt"
-printf 'Built macOS candidate: %s\nHost: %s | Target: %s\nAd-hoc signed; Apple notarization and native GUI/game validation are still required.\n' "$archive" "$host" "$target"
+bash packaging/macos/build-dmg.sh "$architecture" "$version"
+printf 'Host: %s | Target: %s\nAd-hoc signed; Apple notarization and native GUI/game validation are still required.\n' "$host" "$target"
