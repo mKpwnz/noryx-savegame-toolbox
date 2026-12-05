@@ -43,6 +43,16 @@ jobs:
                   if ($LASTEXITCODE -ne 0 -or $root -ne [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)) { throw 'Unexpected checkout path.' }
                   git clean -ffdx -e /target/
                   if ($LASTEXITCODE -ne 0) { throw 'Source cleanup failed.' }
+            - name: Expose existing Git Bash without reinstalling tools
+              shell: pwsh
+              run: |
+                  $ErrorActionPreference = 'Stop'
+                  $gitRoot = Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent
+                  foreach ($directory in @('bin', 'usr/bin')) {
+                      $tools = Join-Path $gitRoot $directory
+                      if (-not (Test-Path -LiteralPath $tools -PathType Container)) { throw "Git tool directory missing: $tools" }
+                      $tools >> $env:GITHUB_PATH
+                  }
             - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
               with:
                   toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
