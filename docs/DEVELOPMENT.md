@@ -12,7 +12,7 @@ Default Cargo features keep Diagnostics hidden. Full local builds additionally c
 
 ## Linux build
 
-Run `bash ./build.sh` on Ubuntu 24.04 after installing the build dependencies below. The script runs formatting, strict Clippy, tests, optimized compilation and embedded notices verification. The fixed Linux development download is `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. Upload only the checked Tools AppImage to the release draft. All project build artifacts, including the Linux Cargo target, stay inside `target/cargo-linux` in this repository.
+Run `bash ./build.sh` on Ubuntu 24.04 after installing the build dependencies below. The script runs formatting, strict Clippy, tests, optimized compilation and embedded attribution/version verification; complete notice texts are prepared as release assets. The fixed Linux development download is `dev/linux/noryx-uptime-tools-linux-x64.AppImage` in the primary Git checkout. Upload only the checked Tools AppImage to the release draft. All project build artifacts, including the Linux Cargo target, stay inside `target/cargo-linux` in this repository.
 
 GPUI 0.2.2 uses xattr 0.2.3, which requires a libc constant removed in newer releases. The Linux libc dependency is pinned to 0.2.186. Rust 1.100.1 additionally reports an upstream proc-macro-error2 2.0.1 future-compatibility warning; strict project Clippy still passes. Track upstream before changing the compiler/dependency pins.
 

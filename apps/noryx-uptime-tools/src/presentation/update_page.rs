@@ -24,6 +24,19 @@ impl Manager {
                     .on_click(cx.listener(|this, _, _, cx| this.check_updates(cx))),
                 )
                 .child(
+                    ui.button(
+                        "updates-manual-download",
+                        "Open downloads",
+                        false,
+                        !self.is_busy(),
+                    )
+                    .mt_2()
+                    .on_click(cx.listener(|_, _, _, cx| {
+                        cx.open_url("https://github.com/mKpwnz/noryx-uptime-tools/releases/latest")
+                    })),
+                )
+                .children(self.update_failure(cx))
+                .child(
                     ui.meta(format!("Installed version: {}", env!("CARGO_PKG_VERSION")))
                         .mt_4(),
                 );
@@ -88,6 +101,7 @@ impl Manager {
             .gap_2()
             .debug_selector(|| "tools-update-page".into())
             .child(header)
+            .children(self.update_failure(cx))
             .child(
                 ui.island()
                     .flex_1()

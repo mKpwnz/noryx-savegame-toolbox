@@ -137,7 +137,7 @@ impl Manager {
                 ui.read_only("Community utility"),
             ).rounded(px(8.)))
             .child(self.updates_settings(cx))
-            .child(ui.row("Open-source licenses", "Complete license texts are included in this executable.", ui.button("export-licenses", if self.license_exporting { "Exporting…" } else { "Export licenses" }, false, !self.license_exporting && !self.is_busy()).on_click(cx.listener(|this, _, window, cx| this.export_licenses(window, cx)))).rounded(px(8.)))
+            .child(ui.row("Open-source licenses", "Download the complete license texts for this version from GitHub.", ui.button("view-licenses", "View licenses", false, !self.is_busy()).on_click(cx.listener(|this, _, window, cx| { cx.open_url(&crate::licensing::download_url()); this.license_download_notice(window, cx); }))).rounded(px(8.)))
 
             .child(ui.row(
                 "Sandbox creator",

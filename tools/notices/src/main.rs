@@ -61,6 +61,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Err("Notice bundle too large".into());
         }
     }
+    for asset in [
+        "assets/fonts/OFL.txt",
+        "assets/MAP_ICONS_LICENSE.txt",
+        "assets/icons/LICENSE.md",
+        "NOTICE-LUCIDE",
+    ] {
+        let text = fs::read_to_string(root.join("crates/noryx-ui").join(asset))?;
+        if text.len() > 64 * 1024 {
+            return Err("Asset attribution exceeds limit".into());
+        }
+        result.push_str(&format!("\n=== {asset} ===\n{text}\n"));
+    }
+    if result.len() > 16 * 1024 * 1024 {
+        return Err("Notice bundle too large".into());
+    }
     if fs::read(&args[2]).ok().as_deref() != Some(result.as_bytes()) {
         fs::write(&args[2], result)?;
     }

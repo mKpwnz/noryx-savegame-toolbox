@@ -2,7 +2,7 @@
 
 Edit your Uptime snapshots, manage their hardware mods or create a sandbox with the map, starting money and EDD you choose.
 
-[Downloads](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest) · [v0.1.3 release notes](docs/RELEASE_NOTES.md) · [Roadmap](docs/ROADMAP.md)
+[Downloads](https://github.com/mKpwnz/noryx-uptime-tools/releases/latest) · [v0.1.4 release notes](docs/RELEASE_NOTES.md) · [Roadmap](docs/ROADMAP.md)
 
 **Both macOS builds — Apple Silicon (ARM64) and Intel (x64) — are EXPERIMENTAL.** Startup and game integration are unverified. See the platform notes below before downloading.
 
@@ -55,16 +55,16 @@ Settings offers System, Light and Dark appearance. Returning to savegames clears
 
 ## Updates
 
-A compact blue update action appears when a newer version is available. It opens a dedicated page with formatted release notes, including skipped versions. **Update and restart** explicitly starts installation to the latest stable version. Manual checks live in **Settings → About → App updates**. macOS currently requires manual downloads.
+A compact blue update action appears when a newer version is available. It opens a dedicated page with formatted release notes, including skipped versions. **Update and restart** explicitly starts installation to the latest stable version. Manual checks live in **Settings → About → App updates**. macOS currently requires manual downloads. If an older Windows/Linux client cannot complete its update, use **Open downloads** where available or download the matching release file manually, close the old app and replace it. Updating the app does not change your savegames.
 
 ## Compatibility and important notes
 
 | Platform | Download | Requirements and limits |
 | --- | --- | --- |
-| Windows x64 | `noryx-uptime-tools.exe` | DirectX; Uptime 0.1.88 and matching native tools |
-| Linux x86-64 | `noryx-uptime-tools-linux-x64.AppImage` | glibc 2.39+, Vulkan, X11/Wayland; native Linux game tools. App startup confirmed in an Ubuntu VM; game integration unverified |
-| macOS Apple Silicon | `noryx-uptime-tools-macos-arm64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
-| macOS Intel | `noryx-uptime-tools-macos-x64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
+| Windows x64 | `noryx-uptime-tools-v0.1.4-windows-x64.exe` | DirectX; Uptime 0.1.88 and matching native tools |
+| Linux x86-64 | `noryx-uptime-tools-v0.1.4-linux-x64.AppImage` | glibc 2.39+, Vulkan, X11/Wayland; native Linux game tools. App startup confirmed in an Ubuntu VM; game integration unverified |
+| macOS Apple Silicon | `noryx-uptime-tools-v0.1.4-macos-arm64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
+| macOS Intel | `noryx-uptime-tools-v0.1.4-macos-x64.dmg` | **EXPERIMENTAL**; macOS 14+, Metal GPU |
 
 **Both Mac builds are experimental, ad-hoc signed and not Apple-notarized. Desktop/game integration is unverified; startup or rendering may fail.** Packaging checks do not certify a usable Mac desktop session. [Platform details](docs/PLATFORMS.md).
 
@@ -78,6 +78,6 @@ A compact blue update action appears when a newer version is available. It opens
 
 NORYX | Uptime Tools is a community-created, third-party project. It is not created, verified, supported or endorsed by the Uptime team.
 
-[MIT license](LICENSE). Third-party notices are included in the app and can be exported from **Settings → About**.
+[MIT license](LICENSE). Complete third-party license texts are a versioned release download, opened through **Settings → About → View licenses**. Essential attributions remain available in the app.
 
 [Development](docs/DEVELOPMENT.md) · [Validation](docs/VALIDATION.md) · [Discord text and screenshots](docs/SCREENSHOTS.md) · [Workspace layout](docs/WORKSPACE.md)

@@ -324,7 +324,7 @@ pub(super) fn schedule(handle: ManagerWindow, folder: PathBuf, cx: &mut App) {
                     if stage == "11-edited-snapshot-created" { this.save_variant(cx); }
                     if stage == "07-license-notification" {
                         this.settings_section = settings::Section::About;
-                        this.export_licenses(window, cx);
+                        this.license_download_notice(window, cx);
                     }
                     // Explicit synthetic layout states; no SDK/save action is invoked here.
                     if matches!(stage,"48-review-layout"|"49-save-layout") {
@@ -340,7 +340,7 @@ pub(super) fn schedule(handle: ManagerWindow, folder: PathBuf, cx: &mut App) {
                 if !matches!(stage,"02-snapshot-progress"|"48-review-layout"|"49-save-layout") {
                     let mut settled=false;
                     for _ in 0..100 {
-                        settled=handle.update(cx,|this,_,_| this.operation.is_none() && !this.license_exporting)?;
+                        settled=handle.update(cx,|this,_,_| this.operation.is_none())?;
                         if settled {break;}
                         Timer::after(std::time::Duration::from_millis(100)).await;
                     }
@@ -359,7 +359,7 @@ pub(super) fn schedule(handle: ManagerWindow, folder: PathBuf, cx: &mut App) {
 
                     }
                     if stage == "07-license-notification" {
-                        anyhow::ensure!(!this.license_exporting && this.updater.status == "Checking for updates…", "License export changed updater state or did not finish");
+                        anyhow::ensure!(this.updater.status == "Checking for updates…", "License notice changed updater state");
                     }
                     anyhow::ensure!(stage != "02-snapshot-progress" || matches!(this.operation, Some(loading::Operation::Read)), "Real read dialog completed before capture");
                     crate::native_capture::own_window(window)

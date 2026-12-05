@@ -20,10 +20,10 @@ Review all confirmed changes together, then save a separate snapshot with a veri
 
 ## ⚠️ Good to know
 
-- Current version: **v0.1.3**, for Uptime 0.1.88 and matching native game tools.
+- Current version: **v0.1.4**, for Uptime 0.1.88 and matching native game tools.
 - BETA diagnostics inspect saved data, not live performance. Only recognized fields can be edited. Career→Sandbox is not included.
 - New copies/sandboxes are modded. Enable matching mods/versions in Uptime. In-use and required packs are protected.
 - Existing-run hardware packs do not replace scenarios or add customer types. MMR 16×400G remains unavailable.
 - Keep backups and verify the new snapshot in Uptime.
 
-MIT licensed. Third-party notices are included. Community project; not created, verified, supported or endorsed by the Uptime team.
+MIT licensed. Complete third-party license texts are available with each release. Community project; not created, verified, supported or endorsed by the Uptime team.

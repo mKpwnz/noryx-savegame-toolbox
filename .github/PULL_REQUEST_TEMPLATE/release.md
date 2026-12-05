@@ -10,6 +10,7 @@
 - [Linux x86-64 AppImage]({{linux_url}})
 - [macOS Apple Silicon ARM64 — EXPERIMENTAL]({{macos_arm64_url}})
 - [macOS Intel x64 — EXPERIMENTAL]({{macos_x64_url}})
+- [Complete open-source license texts]({{licenses_url}})
 
 > **EXPERIMENTAL: macOS Apple Silicon (ARM64) and Intel (x64).** Both require macOS 14+ and a Metal GPU. Not notarized; native GUI/game integration remains unverified. Manual updates only.
 
