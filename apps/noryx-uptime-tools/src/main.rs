@@ -200,3 +200,5 @@ fn main() -> Result<()> {
     }
     cli(&args).context("No original save was modified")
 }
+
+// Stable-source performance probe: invalidate only this application crate; behavior is unchanged.
