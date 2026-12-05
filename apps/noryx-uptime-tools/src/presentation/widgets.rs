@@ -2,7 +2,12 @@
 use super::*;
 
 impl Ui {
-    pub(super) fn snapshot_badge(&self, kind: &str, modded: Option<bool>, pending: bool) -> Div {
+    pub(super) fn snapshot_badge(
+        &self,
+        kind: &str,
+        modded: Option<bool>,
+        pending: bool,
+    ) -> noryx_ui::Badge {
         self.badge(
             crate::library::snapshot_status(kind, modded, pending),
             modded == Some(true),
@@ -15,7 +20,13 @@ impl Ui {
 impl Manager {
     pub(super) fn window_controls(&self, maximized: bool, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let mut controls = div().flex().items_center().flex_shrink_0();
+        let mut controls = div()
+            .flex()
+            .items_center()
+            .flex_shrink_0()
+            .gap(px(4.))
+            .px(px(8.))
+            .pt(px(8.));
         for (id, icon, area) in [
             (
                 "window-minimize",
@@ -38,16 +49,31 @@ impl Manager {
             ),
         ] {
             let close = area == crate::native_window::Action::Close;
-            controls = controls.child(ui.caption_button(id, icon, close).on_click(cx.listener(
-                move |this, _, window, cx| {
-                    this.header.release();
-                    cx.stop_propagation();
-                    if let Err(error) = crate::native_window::request_action(window, area) {
-                        this.fail(error);
-                        cx.notify();
+            let label = match area {
+                crate::native_window::Action::Minimize => "Minimize",
+                crate::native_window::Action::ToggleMaximize => {
+                    if maximized {
+                        "Restore"
+                    } else {
+                        "Maximize"
                     }
-                },
-            )));
+                }
+                crate::native_window::Action::Close => "Close",
+            };
+            controls = controls.child(noryx_ui::tooltip::text(
+                SharedString::from(format!("{id}-tip")),
+                label,
+                ui.caption_button(id, icon, close).on_click(cx.listener(
+                    move |this, _, window, cx| {
+                        this.header.release();
+                        cx.stop_propagation();
+                        if let Err(error) = crate::native_window::request_action(window, area) {
+                            this.fail(error);
+                            cx.notify();
+                        }
+                    },
+                )),
+            ));
         }
         controls
     }

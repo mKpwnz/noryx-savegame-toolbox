@@ -3,5 +3,19 @@
     "source": "https://github.com/google/fonts/tree/main/ofl/exo2",
     "font_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/exo2/Exo2%5Bwght%5D.ttf",
     "license": "SIL Open Font License 1.1",
-    "sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5"
+    "sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5",
+    "runtime_registration": {
+        "profile": "noryx_ui::fonts::EXO2",
+        "baseline_offset_em": -0.018,
+        "modified_tables_in_memory": [
+            "hhea",
+            "OS/2",
+            "head checksums"
+        ],
+        "source_file_unchanged": true,
+        "outlines_spacing_and_variations_unchanged": true,
+        "alignment_reference": "Cap-height band, not lowercase ink mass",
+        "cap_band_offset_em": -0.054,
+        "raster_allowance_em": 0.036
+    }
 }

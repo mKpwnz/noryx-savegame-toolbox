@@ -226,7 +226,9 @@ impl Manager {
             drop(this.update(cx, |this, cx| {
                 this.diagnostics.exporting = false;
                 this.diagnostics.message = match result {
-                    Ok(path) => format!("Exported locally: {}", path.display()),
+                    Ok(path) => {
+                        format!("Exported locally: {}", crate::platform::display_path(&path))
+                    }
                     Err(error) => format!("Export failed: {error:#}"),
                 };
                 cx.notify();
@@ -239,7 +241,11 @@ impl Manager {
     pub(super) fn diagnostics_page(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         let state = &self.diagnostics;
-        let mut navigation = ui.island().w(px(200.)).flex_shrink_0().p_2();
+        let mut navigation = noryx_ui::sidebar::Sidebar::new(
+            "diagnostics-navigation",
+            &self.scrolls[scrollbars::Area::SettingsNav as usize],
+        )
+        .header(ui.section_title("Diagnostics", 5, None));
         for (index, tab, name) in [
             (0, Tab::Overview, "Overview"),
             (1, Tab::ModLogs, "Mod logs"),
@@ -247,14 +253,13 @@ impl Manager {
             (3, Tab::Mods, "Mods"),
             (4, Tab::Save, "Save diagnostics"),
         ] {
-            navigation = navigation.child(
-                ui.selection(
+            navigation = navigation.item(
+                noryx_ui::sidebar::SidebarItem::new(
                     SharedString::from(format!("diag-tab-{index}")),
-                    state.tab == tab,
+                    name,
                 )
-                .p_3()
-                .mb_2()
-                .child(ui.label(name, TEXT, 13.))
+                .icon_path("shield.svg")
+                .selected(state.tab == tab)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.diagnostics.tab = tab;
                     this.scroll_to_start(scrollbars::Area::Diagnostics);
@@ -562,7 +567,7 @@ impl Manager {
             .child(ui.label(
                 self.selected_save.as_ref().map_or_else(
                     || "Choose a snapshot in Mod manager first.".into(),
-                    |p| p.display().to_string(),
+                    |p| crate::platform::display_path(p),
                 ),
                 TEXT,
                 13.,

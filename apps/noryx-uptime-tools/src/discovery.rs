@@ -31,6 +31,7 @@ pub struct SaveEntry {
     pub cash: Option<f64>,
     pub day: Option<u64>,
     pub modded: Option<bool>,
+    pub customer_count: Option<u64>,
 }
 
 fn vdf_field(text: &str, field: &str) -> Vec<String> {
@@ -246,6 +247,16 @@ pub fn describe(
     threads: &serde_json::Value,
 ) -> SaveEntry {
     let metadata = read_json(&path.with_extension("meta.json"));
+    let modified_secs = metadata["saved_at"]
+        .as_u64()
+        .filter(|value| *value > 0)
+        .or_else(|| {
+            metadata["saved_at"]
+                .as_str()
+                .and_then(|text| chrono::DateTime::parse_from_rfc3339(text).ok())
+                .and_then(|date| u64::try_from(date.timestamp()).ok())
+        })
+        .unwrap_or(modified_secs);
     let name = string(&metadata, "note")
         .or_else(|| metadata["day"].as_u64().map(|day| format!("Day {day}")))
         .or_else(|| string(&metadata, "slot"))
@@ -284,6 +295,9 @@ pub fn describe(
         cash: metadata["cash"].as_f64(),
         day: metadata["day"].as_u64(),
         modded: None,
+        customer_count: metadata["customers"]
+            .as_u64()
+            .or_else(|| metadata["customer_count"].as_u64()),
     }
 }
 
@@ -313,5 +327,41 @@ mod tests {
             "\"libraryfolders\"\n{\n\t\"path\" \"D:\\\\Games\\\\Steam\"\n\"label\" \"Other\"\n}";
         assert_eq!(vdf_field(text, "path"), vec!["D:\\Games\\Steam"]);
         assert!(vdf_field(text, "installdir").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod saved_date_tests {
+    #[test]
+    fn original_saved_timestamp_is_preferred_over_file_copy_time() {
+        let directory = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-fixtures")
+            .join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir_all(&directory).unwrap();
+        let directory = directory.canonicalize().unwrap();
+        let source = directory.join("source.save");
+        std::fs::write(&source, b"fixture").unwrap();
+        std::fs::write(
+            source.with_extension("meta.json"),
+            br#"{"saved_at":1787652312,"scenario_title":"Synthetic","customers":0}"#,
+        )
+        .unwrap();
+        let entry = super::describe(
+            source.clone(),
+            "fixture".into(),
+            9999999999,
+            &serde_json::Value::Null,
+        );
+        assert_eq!(entry.modified_secs, 1787652312);
+        assert_eq!(entry.customer_count, Some(0));
+        std::fs::write(
+            source.with_extension("meta.json"),
+            br#"{"saved_at":"invalid"}"#,
+        )
+        .unwrap();
+        let entry = super::describe(source, "fixture".into(), 42, &serde_json::Value::Null);
+        assert_eq!(entry.modified_secs, 42);
+        assert_eq!(entry.customer_count, None);
+        std::fs::remove_dir_all(directory).unwrap();
     }
 }

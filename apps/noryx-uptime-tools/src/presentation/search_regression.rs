@@ -8,8 +8,13 @@ fn typing_filters_the_real_sidebar_immediately_and_clearing_restores_entries(
     cx: &mut TestAppContext,
 ) {
     cx.update(input::bind);
-    let (view, cx) = cx.add_window_view(|_, cx| {
-        Manager::with_preferences(cx, WindowAppearance::Dark, theme::Preferences::default())
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        Manager::with_preferences(
+            window,
+            cx,
+            WindowAppearance::Dark,
+            theme::Preferences::default(),
+        )
     });
     view.update(cx, |this, _| {
         this.page = super::Page::ModManager;
@@ -26,6 +31,7 @@ fn typing_filters_the_real_sidebar_immediately_and_clearing_restores_entries(
                 cash: Some(1000.),
                 day: Some(1),
                 modded: Some(false),
+                customer_count: None,
             });
         }
     });

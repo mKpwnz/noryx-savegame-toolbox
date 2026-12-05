@@ -1,208 +1,142 @@
-//! Reusable keyboard-aware select flyout. Preview selections never modify settings or saves.
+//! Application value binding only. The toolkit Select owns its popup, keyboard and focus behavior.
 use super::*;
-use std::{cell::Cell, rc::Rc};
-
+use noryx_ui::catalog::controls::{
+    IndexPath, Sizable,
+    select::{Select, SelectEvent, SelectState},
+};
+pub(super) type ChoiceState = SelectState<Vec<SharedString>>;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Target {
     Appearance,
+    Beta(usize),
 }
-
-impl Target {
-    fn options(self) -> &'static [&'static str] {
-        match self {
-            Self::Appearance => &["System", "Light", "Dark"],
-        }
-    }
-    fn id(self) -> &'static str {
-        match self {
-            Self::Appearance => "appearance-select",
-        }
-    }
-    fn index(self) -> usize {
-        match self {
-            Self::Appearance => 0,
-        }
-    }
-}
-
 pub(super) struct State {
-    pub open: Option<Target>,
-    pub highlighted: usize,
-    keyboard_highlight: bool,
-    anchors: [Rc<Cell<Bounds<Pixels>>>; 1],
-    focus: FocusHandle,
+    pub appearance: Entity<ChoiceState>,
+    pub dismiss: bool,
 }
-
 impl State {
-    pub fn new(cx: &mut Context<Manager>) -> Self {
-        Self {
-            open: None,
-            highlighted: 0,
-            keyboard_highlight: false,
-            anchors: std::array::from_fn(|_| Rc::new(Cell::new(Bounds::default()))),
-            focus: cx.focus_handle(),
-        }
-    }
-}
-
-fn next(index: usize, delta: isize, length: usize) -> usize {
-    if length == 0 {
-        return 0;
-    }
-    (index.min(length - 1) as isize + delta).rem_euclid(length as isize) as usize
-}
-
-impl Manager {
-    fn selected_index(&self, target: Target) -> usize {
-        let _ = target;
-        match self.preferences.appearance {
+    pub fn new(mode: theme::Mode, window: &mut Window, cx: &mut Context<Manager>) -> Self {
+        let values: Vec<SharedString> = ["System", "Light", "Dark"]
+            .into_iter()
+            .map(SharedString::from)
+            .collect();
+        let selected = match mode {
             theme::Mode::System => 0,
             theme::Mode::Light => 1,
             theme::Mode::Dark => 2,
+        };
+        let appearance =
+            cx.new(|cx| SelectState::new(values, Some(IndexPath::new(selected)), window, cx));
+        cx.subscribe_in(
+            &appearance,
+            window,
+            |this, _, event: &SelectEvent<Vec<SharedString>>, window, cx| {
+                if this.is_busy() {
+                    return;
+                }
+                if let SelectEvent::Confirm(Some(value)) = event {
+                    this.preferences.appearance = match value.as_ref() {
+                        "Light" => theme::Mode::Light,
+                        "Dark" => theme::Mode::Dark,
+                        _ => theme::Mode::System,
+                    };
+                    this.sync_theme(window, cx);
+                    this.remember_preferences();
+                    cx.notify();
+                }
+            },
+        )
+        .detach();
+        Self {
+            appearance,
+            dismiss: false,
         }
     }
-
-    fn apply_select(
+}
+impl Manager {
+    pub(super) fn create_field_select(
         &mut self,
-        target: Target,
         index: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.is_busy() || index >= target.options().len() {
+        let Some(field) = self.editor.beta.fields.get(index) else {
             return;
-        }
-        if target == Target::Appearance {
-            self.preferences.appearance =
-                [theme::Mode::System, theme::Mode::Light, theme::Mode::Dark][index];
-            self.sync_theme(window, cx);
-            self.remember_preferences();
-        }
-        self.select.open = None;
-        self.focus.focus(window);
-        cx.notify();
-    }
-
-    pub(super) fn select_button(&self, target: Target, cx: &Context<Self>) -> Control {
-        let ui = self.ui;
-        let anchor = self.select.anchors[target.index()].clone();
-        let index = self.selected_index(target);
-        ui.select_trigger(
-            target.id(),
-            target.options()[index],
-            self.select.open == Some(target),
-        )
-        .child(
-            canvas(move |bounds, _, _| anchor.set(bounds), |_, _, _, _| {})
-                .absolute()
-                .inset_0(),
-        )
-        .on_click(cx.listener(move |this, _, window, cx| {
+        };
+        let save::analysis::FieldKind::Choice(choices) = &field.definition.kind else {
+            return;
+        };
+        let values: Vec<SharedString> = choices.iter().cloned().map(Into::into).collect();
+        let selected = choices
+            .iter()
+            .position(|choice| choice == &field.draft)
+            .map(IndexPath::new);
+        let state = cx.new(|cx| SelectState::new(values, selected, window, cx));
+        cx.subscribe_in(&state, window, move |this, _, event, _, cx| {
             if this.is_busy() {
                 return;
             }
-            if this.select.open == Some(target) {
-                this.select.open = None;
-            } else {
-                this.select.highlighted = this.selected_index(target);
-                this.select.keyboard_highlight = false;
-                this.select.open = Some(target);
-                this.select.focus.focus(window);
-            }
-            cx.notify();
-        }))
-    }
-
-    pub(super) fn select_popup(&self, cx: &Context<Self>) -> Option<Deferred> {
-        let target = self.select.open?;
-        let ui = self.ui;
-        let anchor = self.select.anchors[target.index()].get();
-        let mut menu = ui
-            .island()
-            .id("select-popup")
-            .w(px(180.))
-            .p_1()
-            .border_1()
-            .border_color(ui.rgb(BORDER))
-            .shadow_lg()
-            .occlude()
-            .track_focus(&self.select.focus)
-            .on_mouse_down_out(cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                if !this.select.anchors[target.index()]
-                    .get()
-                    .contains(&event.position)
-                {
-                    this.select.open = None;
-                    cx.notify();
-                }
-            }))
-            .on_mouse_move(cx.listener(|this, _, _, cx| {
-                if this.select.keyboard_highlight {
-                    this.select.keyboard_highlight = false;
-                    cx.notify();
-                }
-            }))
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                if matches!(event.keystroke.key.as_str(), "up" | "down" | "home" | "end") {
-                    this.select.keyboard_highlight = true;
-                }
-                match event.keystroke.key.as_str() {
-                    "up" => {
-                        this.select.highlighted =
-                            next(this.select.highlighted, -1, target.options().len())
-                    }
-                    "down" => {
-                        this.select.highlighted =
-                            next(this.select.highlighted, 1, target.options().len())
-                    }
-                    "home" => this.select.highlighted = 0,
-                    "end" => this.select.highlighted = target.options().len().saturating_sub(1),
-                    "enter" | "space" => {
-                        this.apply_select(target, this.select.highlighted, window, cx);
-                    }
-                    "escape" => {
-                        this.select.open = None;
-                        this.focus.focus(window);
-                    }
-                    _ => return,
-                }
-                cx.stop_propagation();
+            if let SelectEvent::Confirm(Some(value)) = event
+                && let Some(field) = this
+                    .editor
+                    .beta
+                    .fields
+                    .get_mut(index)
+                    .filter(|field| field.editing)
+            {
+                field.draft = value.to_string();
+                this.plan = None;
                 cx.notify();
-            }));
-        for (index, label) in target.options().iter().enumerate() {
-            let selected = self.selected_index(target) == index;
-            menu = menu.child(
-                ui.select_option(
-                    SharedString::from(format!("select-option-{index}")),
-                    *label,
-                    selected,
-                    self.select.keyboard_highlight && self.select.highlighted == index,
-                )
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.apply_select(target, index, window, cx)
-                })),
-            );
-        }
-        Some(
-            deferred(
-                anchored()
-                    .position(point(anchor.left(), anchor.bottom() + px(4.)))
-                    .snap_to_window_with_margin(px(8.))
-                    .child(menu),
-            )
-            .with_priority(10),
-        )
+            }
+        })
+        .detach();
+        self.editor.beta.fields[index].choice = Some(state);
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::next;
-    #[test]
-    fn keyboard_selection_wraps_safely() {
-        assert_eq!(next(0, -1, 3), 2);
-        assert_eq!(next(2, 1, 3), 0);
-        assert_eq!(next(999, 1, 3), 0);
-        assert_eq!(next(0, 1, 0), 0);
+    pub(super) fn sync_select_controls(&mut self, cx: &mut Context<Self>) {
+        if !self.select.dismiss {
+            return;
+        }
+        self.select.dismiss = false;
+        self.select
+            .appearance
+            .update(cx, |state, cx| state.dismiss(cx));
+        for field in &self.editor.beta.fields {
+            if let Some(state) = &field.choice {
+                state.update(cx, |state, cx| state.dismiss(cx));
+            }
+        }
+    }
+    pub(super) fn select_button(&self, target: Target, _: &Context<Self>) -> Stateful<Div> {
+        let (state, label, id) = match target {
+            Target::Appearance => (
+                Some(&self.select.appearance),
+                "System".to_owned(),
+                "appearance-select".to_owned(),
+            ),
+            Target::Beta(index) => {
+                let field = &self.editor.beta.fields[index];
+                (
+                    field.choice.as_ref(),
+                    field.draft.clone(),
+                    format!("beta-select-{index}"),
+                )
+            }
+        };
+        let frame = div()
+            .id(SharedString::from(id.clone()))
+            .debug_selector(move || id.clone())
+            .w(px(220.))
+            .h(px(noryx_ui::ControlSize::Default.height()))
+            .flex_none();
+        match state {
+            Some(state) => frame.child(
+                Select::new(state)
+                    .placeholder(label)
+                    .menu_width(px(240.))
+                    .with_size(noryx_ui::catalog::controls::Size::Medium)
+                    .disabled(self.is_busy()),
+            ),
+            None => frame.child(self.ui.meta("Unavailable")),
+        }
     }
 }

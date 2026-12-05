@@ -1,8 +1,9 @@
 //! Explicit Windows-only synthetic layout audit. Never discovers or loads user worlds.
 use super::*;
 use noryx_ui::text::TextAudit;
-pub(super) fn manager(cx: &mut Context<Manager>) -> Manager {
+pub(super) fn manager(window: &mut Window, cx: &mut Context<Manager>) -> Manager {
     let mut manager = Manager::with_preferences(
+        window,
         cx,
         WindowAppearance::Dark,
         theme::Preferences {
@@ -49,12 +50,13 @@ pub(super) fn manager(cx: &mut Context<Manager>) -> Manager {
                 cash: Some(127823.),
                 day: Some(15),
                 modded: Some(true),
+                customer_count: None,
             });
         }
     }
     manager
 }
-pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut App) {
+pub(super) fn schedule(handle: ManagerWindow, folder: PathBuf, cx: &mut App) {
     TextAudit::enable(cx);
     cx.spawn(async move |cx| {
         let result: Result<()> = async {
@@ -80,7 +82,7 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
                 ("snapshots", true),
                 ("settings", false),
             ] {
-                handle.update(cx, |this, _, cx| {
+                handle.update(cx, |this, _window, cx| {
                     TextAudit::clear(cx);
                     this.page = match stage {
                         "sandbox" => Page::Sandbox,
@@ -98,7 +100,7 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
                     this.status = if this.error {
                         "A selected hardware package needs attention. Check its installed version and dependencies before creating a new save variant. Your original savegame remains unchanged.".into()
                     } else { "Ready".into() };
-                    this.select.open = None;
+                    this.select.dismiss = true;
                     this.selected_run = snapshots.then(|| "synthetic-run-1".into());
                     this.library_page = if snapshots {
                         layout::LibraryPage::Snapshots
@@ -110,8 +112,8 @@ pub(super) fn schedule(handle: WindowHandle<Manager>, folder: PathBuf, cx: &mut 
                 })??;
                 Timer::after(std::time::Duration::from_millis(600)).await;
                 if stage == "settings" {
-                    handle.update(cx, |this, _, cx| {
-                        this.select.open = Some(select::Target::Appearance);
+                    handle.update(cx, |this, window, cx| {
+                        this.select.appearance.update(cx,|state,cx|state.open_menu(window,cx));
                         cx.notify();
                     })?;
                 }

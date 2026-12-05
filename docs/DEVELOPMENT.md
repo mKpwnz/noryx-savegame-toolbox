@@ -38,7 +38,7 @@ Use absolute paths. Separate mod roots with `;`. Use `--remove=PACK_ID` in place
 
 ## Save handling
 
-Named MessagePack `CSIMC` (0.1.87) and `CSIMD` (0.1.88) are supported. The current native protocol is 84; it is read dynamically from the private runner announcement. Mod changes preserve every byte outside the `mods` value. Unselected registrations and unknown fields are preserved, and historical gameplay-modded flags are never cleared. Original save/metadata files are never overwritten.
+Named MessagePack CSIM save versions 67 (0.1.87) and 68 (0.1.88) are supported. The envelope is the four bytes `CSIM` followed by one numeric version byte; 0x43/0x44 must be displayed as 67/68, not C/D. The current native protocol is 84; it is read dynamically from the private runner announcement. Mod changes preserve every byte outside the `mods` value. Unselected registrations and unknown fields are preserved, and historical gameplay-modded flags are never cleared. Original save/metadata files are never overwritten.
 
 Variants receive `.save.source-backup`, `.save.migration.json`, preserved `.meta.json` with a distinct title and `.save.source-backup.meta.json`. Mod management does not edit `threads.json`. Sandbox creation adds a new run entry with an index backup, preserving existing entries and unknown fields.
 
@@ -104,3 +104,10 @@ The global status row reserves 32 px including its 8 px bottom margin. Its 24 px
 Snapshot and sandbox-option reads share the same 650 ms presentation future. Its timer starts beside the real work, and both errors and successes wait only for the remaining minimum. Sandbox results check the activity generation/type before applying options or clearing the overlay. Portable deadline tests cover fast success/error and slow work; ordinary iteration builds/tests Windows only. Linux artifacts from a previous batch do not certify subsequent UI changes and must be refreshed before a release.
 
 Startup uses shared placement geometry: preferred 1600x900 logical pixels, centered in the selected primary display area, each dimension bounded by floor(90% of available size). Windows reads the primary monitor work rectangle and converts its taskbar-excluded coordinates to the same logical scale as GPUI. Other platforms fall back to GPUI display bounds pending native platform review. The declared minimum is clamped to the fitted initial size, preventing a small screen from violating the five-percent margins. Below 1120 px the tool navigation becomes icon-only; below 840 px the brand is compact. This sizing affects the Tools client; Lab defaults remain independent.
+
+
+## Snapshot editor validation
+
+Selection stays provisional until read and package scan complete; no configured mod locations is a valid empty catalog for a vanilla snapshot. Legacy CSIM: produces a typed compatibility error and an explicit copy action, leaving the editor inactive. General fields have independent locked/draft/confirmed states. In-memory GPUI tests dispatch real field-button clicks and exercise validation, Reset, Restore, minimum loading lifetime, failure cleanup and successful default-General selection.
+
+Developer-only `--legacy-load-probe GAME SOURCE EMPTY_WORK` loads only a newly owned source copy. `--legacy-publish-probe GAME SOURCE EMPTY_WORK` first copies the supplied source and metadata into EMPTY_WORK, then tests native conversion and exclusive publication beside that owned source. Neither command loads or writes the supplied original. Testing a real user's save still requires specific authorization; private fixtures/reports belong only under ignored project review output.

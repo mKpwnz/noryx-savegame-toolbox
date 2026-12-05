@@ -1,39 +1,29 @@
 # 🛠️ NORYX | Uptime Tools
 
-## 📌 Overview
-**What does this project do?**
-Add hardware mods to an existing run, remove unused packs, or create a sandbox with your choice of map, starting money, seed and EDD. EDD upgrades are filled automatically.
+Edit your Uptime snapshots, manage their hardware mods or create a fresh sandbox.
 
-**Who is it useful for?**
-Players customizing a run or starting a sandbox. Search saves instantly.
+## ✨ Tools
 
-## 🔗 Links
-**Source Code:** [GitHub](<https://github.com/mKpwnz/noryx-uptime-tools>)
-**Documentation:** [Guide](<https://github.com/mKpwnz/noryx-uptime-tools#readme>)
-**Download / Release:** [Releases](<https://github.com/mKpwnz/noryx-uptime-tools/releases>)
+- **Savegame editor:** find a run, select a snapshot, edit its title/balance and manage hardware mods.
+- **BETA editor pages:** service unlocks/settings, hardware and installed parts, network, customers and offline diagnostics. Supported fields start locked and require explicit editing.
+- **New sandbox:** choose map, starting money, seed and EDD; connection upgrades follow automatically.
 
-## 🎮 Compatibility
-**Supported Game Branch:** Early Access — public branch
-**Supported Game Version:** Uptime 0.1.88 (v0.1.2)
-**Platforms:** Windows x64 / Linux x86-64 (Ubuntu VM startup tested).
+Review all confirmed changes together, then save a separate snapshot with a verified backup. Your original stays untouched. Save dates/customer counts help identify snapshots; a clickable hash helps with support.
 
-## 🚀 Usage
-1. Download and run the Windows EXE or Linux AppImage. On Linux, enable **Executable as Program** in file properties once.
-2. Select a savegame and snapshot, choose mod changes, then review and create a separate variant.
-3. Or open **New sandbox** and choose your map and settings.
+## 📥 Download
 
-Review updates in the menu, then confirm **Update and restart**.
+[GitHub Releases](https://github.com/mKpwnz/noryx-uptime-tools/releases) · [Guide & source](https://github.com/mKpwnz/noryx-uptime-tools)
 
-## ⚠️ Important Notes
-- Requires Uptime and its matching platform tools. Linux needs glibc 2.39+ and Vulkan; native game integration is not yet verified.
-- Originals stay untouched; new variants include backups.
-- Existing-run changes support hardware. In-use packs are protected. Enable matching mods in Uptime before loading.
-- Custom worlds/variants are modded. MMR 16×400G is temporarily unavailable.
+**Windows x64** / **Linux x86-64 AppImage**. On Linux, enable **Executable as Program** once. Requires glibc 2.39+, Vulkan and X11/Wayland. Native Linux game integration is unverified.
 
-## 📄 License
-**License:** MIT. Third-party notices are included in the app.
+**macOS Apple Silicon (ARM64) AND Intel (x64) are EXPERIMENTAL.** macOS 14+ and Metal required. Not notarized; desktop/game integration unverified. Startup/rendering may fail; manual updates only.
 
-## ℹ️ Disclaimer
-This is a community-created, third-party project and is not officially created, verified, supported, or endorsed by the Uptime team.
+## ⚠️ Good to know
 
-Please review the source code and verify all files before using them. Never share passwords, API keys, tokens, save files containing personal information, or other sensitive data.
+- Current version: **v0.1.3**, for Uptime 0.1.88 and matching native game tools.
+- BETA diagnostics inspect saved data, not live performance. Only recognized fields can be edited. Career→Sandbox is not included.
+- New copies/sandboxes are modded. Enable matching mods/versions in Uptime. In-use and required packs are protected.
+- Existing-run hardware packs do not replace scenarios or add customer types. MMR 16×400G remains unavailable.
+- Keep backups and verify the new snapshot in Uptime.
+
+MIT licensed. Third-party notices are included. Community project; not created, verified, supported or endorsed by the Uptime team.

@@ -11,7 +11,7 @@ impl Page {
     }
     pub(super) fn navigation(self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Self::ModManager => ("menu-mods", "Mod manager", "mods.svg"),
+            Self::ModManager => ("menu-mods", "Savegame editor", "mods.svg"),
             Self::Sandbox => ("menu-sandbox", "New sandbox", "map-garage.svg"),
             Self::Settings => ("menu-settings", "Settings", "settings.svg"),
             Self::Diagnostics => ("menu-diagnostics", "Diagnostics", "shield.svg"),
@@ -24,7 +24,9 @@ impl Manager {
         if self.is_busy() || self.header.dragged || !page.visible() {
             return;
         }
-        self.select.open = None;
+        self.select.dismiss = true;
+        self.editor.beta.detail = None;
+        self.editor.beta.part_detail = None;
         self.focus.focus(window);
         if page == Page::Updates {
             self.show_updates(window, cx);

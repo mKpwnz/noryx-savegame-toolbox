@@ -1,0 +1,149 @@
+# Savegame editor — local v0.1.3 review candidate
+
+Choose a savegame and snapshot. Selection becomes active only after a successful read; unsupported/failed reads leave the snapshot list available. A successful selection starts on General. The selected sidebar header includes Last saved.
+
+## Pages
+
+- **General:** snapshot title and exact USD balance, with up to eight decimal places. Balance range is -1 to +1 billion USD.
+- **Mods:** validated hardware-pack additions and unused removals. Dependencies from the effective active/pending manifest graph show Required by protection immediately. SDK version/hash/content validation remains part of Review.
+- **Overview — BETA:** counts, saved balance and diagnostic findings.
+- **Services:** a navigation group containing independent BETA pages for CDN, Databases, Functions, Kubernetes, Load balancers, Object storage and Virtual machines. Each page shows only its own saved settings, unlock and replica configuration directly, without another disclosure.
+- **Hardware & parts — BETA:** search by name, ID, model or linked owner, expand actual details and edit supported device names, component condition/wear and host policies. Components opens the linked parts of a device.
+- **Network — BETA:** supported saved topology information, names, firewall and automatic Layer 3 settings.
+- **Customers — BETA:** saved customer/workload information, supported names, pricing and growth policy.
+- **Snapshot diagnostics — BETA:** known references, unsupported layouts and saved-state findings. Unknown is never assumed healthy.
+
+The editor sidebar groups routes under Snapshot, Services, Infrastructure, Business and Diagnostics. BETA marks individual experimental routes, never a generic BETA Tools group. General remains the initial route. Every new sidebar route is marked BETA. Snapshot diagnostics reads the selected file; it does not enable developer live-process Diagnostics.
+
+## Editing and saving
+
+Fields start locked. Edit opens one draft; Reset cancels it; Save validates and stages its value; Restore original value removes that staged change. The per-field Save does not write a file.
+
+All pages use one Review changes / Save snapshot footer. Review composes confirmed General, BETA and mod changes into one immutable plan. An open draft blocks review/save; any new change invalidates the plan. Save snapshot creates one unique copy with a verified original/metadata backup and receipt, then selects the new snapshot. The source is rechecked and never overwritten.
+
+Supported field paths/types/ranges/options are rebuilt from the source. Untouched root spans retain their bytes; edited roots retain unknown values semantically. Unknown or compact schemas without a verified mapping are not editable. Edited copies retain a durable modded marker. New metadata has its actual save time/version.
+
+Choose another snapshot clears the selected snapshot and staged edits while preserving the run. Back to savegames clears both run and snapshot selection.
+
+## Native compatibility copies
+
+Recognized old envelopes, including the verified save versions 51 (byte 0x33) and 58 (byte 0x3A), offer Create compatible copy when Uptime is available. Only an owned copy enters the original private runner, because native Load can upgrade its input in place. The result must decode as CSIM save version 67 or 68 and retain exact cash, scenario, simulation time and map. The original save and metadata remain unchanged.
+
+The initial converter accepts unmodded built-in legacy scenarios. Registered/modded/custom scenarios require their proper game-side migration. Unsupported/newer headers are rejected rather than renamed. The isolated publication probe writes only beside its own source inside the project, never beside the player file.
+
+## Limits and verification
+
+A replica target does not create resources or prove achieved redundancy. Condition is independent of stored failure/repair state; changing it is not an automatic repair. Existing service unlock removal stays guarded. Career-to-Sandbox, progression/map/time, hardware generation/removal, topology rebuilding and contract/workload reconstruction remain deferred.
+
+Populated synthetic native fixtures cover every exposed field through write/load/save comparison, alongside parser/preservation, UI input, shared-plan and dependency tests. This is native round-trip evidence, not certification of every world, future schema or long-running gameplay consequence. Windows is the local review target; Linux distribution validation remains a release step.
+
+See [SAVEGAME_CAPABILITIES.md](SAVEGAME_CAPABILITIES.md) for field scope and evidence. Private fixtures/reports/captures remain under review and are not committed with player data.
+
+## License export
+
+License export uses the shared notification API and does not change App updates text. New exports go to NORYX/UptimeTools/licenses.
+
+## Snapshot overview and service access
+
+Snapshot cards show their save date and customer count between the title/day
+and status/balance rows. Missing counts remain unknown; a known zero is shown as
+zero. Supported snapshot parsing can fill absent metadata in the background.
+
+Each service page exposes its access/unlock and replica controls first. All edits
+retain individual field locks and the combined review/new-snapshot flow. Sidebar
+badges show decoded inventory/customer/network/finding counts where available.
+
+## Compact service settings and inventory tables
+
+Service access/unlock, control-plane targets and other service options use separate
+settings islands. Boolean values use the same shared switch while locked and editable.
+Use Edit to unlock one field, then Reset or Save; confirmed values still feed the
+single Review / Save snapshot pipeline. Scenario-enabled services remain enabled
+by their scenario; supported explicit unlocks can be added to locked services.
+
+Hardware & parts, Network and Customers use the shared typed DataTable. Name,
+type, recorded status and details support
+sorting/filtering; Type offers individual enum choices. Search narrows the rows.
+Open or double-click opens the shared blurred record dialog. Individual
+field locks remain active there. Closing the dialog does not publish drafts.
+
+Savegame cards now include the latest snapshot's date and customer count, just
+like snapshot cards. Counts are never added across snapshots. Unknown remains a
+dash; supported missing metadata can be decoded in the background.
+
+## Snapshot Diagnostics: what triggers a check
+
+These checks inspect saved data, not a running simulation or guaranteed SLA:
+
+| Check | Trigger / evidence |
+| --- | --- |
+| Envelope | Supported numeric CSIM version and successful named decode |
+| Inventory coverage | Recognized collections/records; unsupported or truncated previews are limitations |
+| Condition | Recorded condition below 50%, including a real recorded zero |
+| Lifetime | Recorded wear has reached a positive recorded rated lifetime |
+| Device state | Recognized Failed/Faulted/Broken/Offline/Down/Dead enum text; maintenance is separate |
+| Power | Explicit saved powered=false flag; may be intentional |
+| Saturation | Explicit saved fabric_saturated=true flag |
+| References | Stored links without decoded targets / duplicate identities; incomplete layouts limit coverage |
+| Customers | Explicit saved breach/probation flags |
+| Mod/capacity checks | Marked unavailable here; installed dependencies use Mods/Review, capacities/SLA need the engine |
+
+Each check shows inspected count and Passed / Attention / Unavailable. Missing
+measurements never count as a healthy zero. Findings retain record-specific
+condition, power, identity and layout evidence. The view describes the original
+selected snapshot; staging a value does not run a new simulation.
+
+Checks retain the primitive value type: a text value resembling a number or a
+Yes/No label is not accepted as a measured number/boolean. Affected condition,
+lifetime, state, power, saturation and contract records link directly to the
+shared Details dialog (up to eight examples per check). Editable fields appear
+first; raw saved properties follow. Filter/search state resets for a new snapshot
+without recreating controls during rendering.
+
+## Devices and installed parts
+
+The Hardware table contains devices, not individual PSU/fan/disk rows. Its sidebar
+count matches those devices. The device dialog shows one shared semantic badge per
+owned component/module, linked by saved entity identity. Clicking a badge edits
+that part inside the same dialog; field locks and the central Review/Save remain.
+Unassigned parts stay separately accessible. Actions in table rows use XS (24 px).
+
+Colors describe saved data (and confirmed field drafts), not a live simulation:
+green = condition at least 80% or a recognized healthy state; yellow = condition
+above 0% and below 80%, recognized degradation or exhausted rated lifetime; red =
+zero condition or an explicit broken/failed state. Failure takes precedence.
+Missing/unsupported values stay neutral grey. Tooltips show the state/condition.
+These presentation thresholds do not replace the engine's behavior or diagnostics.
+
+
+## Record-dialog layout and inventory display
+
+Record dialogs use a full-width installed-parts island and two independent
+columns: editable setting islands on the left, saved properties on the right.
+Their scroll handles are isolated from library/activity viewports. Part labels
+restart per device and type (CPU 1, CPU 2; PSU 1, PSU 2), retaining the actual
+saved identity internally. The table hides record IDs, fills its Details column
+and uses a narrow blue XS Open action without a trailing filler column.
+Boolean controls use the shared switch, locked until Edit. Traffic values select
+b/s, kb/s, Mb/s, Gb/s or Tb/s and show two decimals; source/edit precision is kept.
+Review/Save dialogs disable the outer scroll layer and give both islands their
+own visible scrollbar only on overflow. Planned diffs use normal padded surfaces.
+Snapshot diagnostics has a BETA sidebar badge without a count badge.
+
+
+## SFP extension modules and numeric editors
+
+Mounted extension modules resolve the saved mount.owner identity, with mount
+family/slot and SKU model/port details retained. They appear in their device's
+parts badges. Unknown owners and spare modules remain explicitly unassigned.
+Numeric editor fields use the shared NumberInput with range/syntax checks plus
+the existing final field/save validation. Cash retains exact 1e-8 USD precision;
+seed stepping uses integer arithmetic through the full u64 range. Text, NaN,
+infinity, fractional integers and values outside the field's range are rejected.
+Incomplete drafts stay unconfirmed and cannot enter Review/Save.
+
+The global status bar shows a compact selected-snapshot SHA-256 badge only on
+the Savegame editor page with a successfully selected snapshot. Clicking
+copies the complete source-file hash and shows a shared notification. The hash is
+computed once when decoding, remains unchanged while staging edits and disappears
+when the snapshot is deselected. It identifies save-file bytes, not sidecar text.

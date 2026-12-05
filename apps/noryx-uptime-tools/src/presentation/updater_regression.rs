@@ -14,8 +14,13 @@ fn release() -> crate::update::Release {
 fn direct_update_navigation_preserves_caption_space_and_opens_the_update_page(
     cx: &mut TestAppContext,
 ) {
-    let (view, cx) = cx.add_window_view(|_, cx| {
-        Manager::with_preferences(cx, WindowAppearance::Dark, theme::Preferences::default())
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        Manager::with_preferences(
+            window,
+            cx,
+            WindowAppearance::Dark,
+            theme::Preferences::default(),
+        )
     });
     view.update(cx, |this, _| {
         this.page = Page::ModManager;
@@ -35,7 +40,10 @@ fn direct_update_navigation_preserves_caption_space_and_opens_the_update_page(
             .debug_bounds("tools-status-bar")
             .expect("Global status bar");
         assert!(settings.right() <= update.left() && update.right() <= caption.left());
-        assert!(caption.right() <= px(width));
+        assert!(
+            caption.right() <= px(width),
+            "Caption overflow: width={width}, caption={caption:?}"
+        );
         assert_eq!(bar.size.height, px(noryx_ui::STATUS_BAR_HEIGHT));
         assert!(cx.debug_bounds("menu-file").is_none());
         assert!(cx.debug_bounds("tools-update-action").is_none());
@@ -67,8 +75,13 @@ fn direct_update_navigation_preserves_caption_space_and_opens_the_update_page(
 fn update_review_keeps_target_frozen_and_back_preserves_snapshot_selection(
     cx: &mut TestAppContext,
 ) {
-    let (view, cx) = cx.add_window_view(|_, cx| {
-        Manager::with_preferences(cx, WindowAppearance::Dark, theme::Preferences::default())
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        Manager::with_preferences(
+            window,
+            cx,
+            WindowAppearance::Dark,
+            theme::Preferences::default(),
+        )
     });
     view.update(cx, |this, _| {
         this.page = Page::Settings;

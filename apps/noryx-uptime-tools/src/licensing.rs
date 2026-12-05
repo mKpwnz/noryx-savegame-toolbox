@@ -4,9 +4,9 @@ use std::{io::Write, path::PathBuf};
 pub const NOTICES: &str = include_str!(concat!(env!("OUT_DIR"), "/licenses.txt"));
 
 pub fn export() -> Result<PathBuf> {
-    let directory = crate::avatars::cache_directory()
-        .context("LOCALAPPDATA unavailable")?
-        .with_file_name("licenses");
+    let directory = crate::platform::cache_home()
+        .context("Application cache directory unavailable")?
+        .join("NORYX/UptimeTools/licenses");
     std::fs::create_dir_all(&directory)?;
     crate::save::regular_path(&directory)?;
     let path = directory.join(format!(

@@ -19,7 +19,7 @@ impl Manager {
                 .or(entry.cash);
             header = header
                 .child(
-                    ui.meta(format!("MOD MANAGER  /  {}", entry.thread_name))
+                    ui.meta(format!("SAVEGAME MODS  /  {}", entry.thread_name))
                         .text_size(px(noryx_ui::FONT_SMALL)),
                 )
                 .child(
@@ -57,7 +57,7 @@ impl Manager {
                 );
         } else {
             header = header.child(ui.heading(
-                "Mod manager",
+                "Savegame mods",
                 "Choose a run and a save snapshot to manage its mod registrations.",
             ));
         }
@@ -66,11 +66,24 @@ impl Manager {
 
     fn changes_footer(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
-        let changed = !self.additions.is_empty() || !self.removals.is_empty();
+        let changed = self.editor_ready();
         ui.island()
+            .debug_selector(|| "editor-shared-footer".into())
             .px_5()
             .py_3()
             .flex_shrink_0()
+            .when_some(self.dependency_conflict(), |footer, reason| {
+                footer.child(
+                    ui.label(
+                        format!(
+                            "Dependency conflict: {reason}. Undo the required mod removal first."
+                        ),
+                        0xF59290,
+                        noryx_ui::FONT_META,
+                    )
+                    .mb_2(),
+                )
+            })
             .when(self.error, |footer| {
                 footer.child(
                     ui.label(self.status.clone(), 0xF59290, noryx_ui::FONT_SMALL)
@@ -91,7 +104,8 @@ impl Manager {
                             .child(
                                 ui.label(
                                     format!(
-                                        "{} additions  ·  {} removals",
+                                        "{} fields  ·  {} additions  ·  {} removals",
+                                        self.editor_change_labels().len(),
                                         self.additions.len(),
                                         self.removals.len()
                                     ),
@@ -101,9 +115,15 @@ impl Manager {
                                 .font_weight(FontWeight::SEMIBOLD),
                             )
                             .child(
-                                ui.meta("Automatic variant + verified backup")
-                                    .mt_1()
-                                    .text_size(px(noryx_ui::FONT_SMALL)),
+                                ui.meta(if self.editor.beta.pending() {
+                                    "Confirm or reset open field edits before reviewing"
+                                } else if self.plan.is_some() {
+                                    "All changes reviewed · original preserved"
+                                } else {
+                                    "All editor pages · new snapshot + verified backup"
+                                })
+                                .mt_1()
+                                .text_size(px(noryx_ui::FONT_SMALL)),
                             ),
                     )
                     .child(
@@ -122,9 +142,9 @@ impl Manager {
                     .child(
                         ui.button(
                             "create-variant",
-                            "Create modded variant",
+                            "Save snapshot",
                             true,
-                            !self.is_busy() && self.plan.is_some(),
+                            !self.is_busy() && changed && self.plan.is_some(),
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.save_variant(cx))),
                     ),
@@ -146,7 +166,7 @@ impl Manager {
                 continue;
             }
             let (id, label, icon) = page.navigation();
-            let item = if window.viewport_size().width < px(1120.) {
+            let item = if layout::compact_navigation(window) {
                 ui.navigation_icon(id, icon, self.page == page)
             } else {
                 ui.navigation_item(id, label, icon, self.page == page)
@@ -175,7 +195,7 @@ impl Manager {
             )
     }
 
-    fn selection_placeholder(&self) -> Div {
+    fn selection_placeholder(&self, cx: &Context<Self>) -> Div {
         let ui = self.ui;
         div()
             .rounded(px(8.))
@@ -205,10 +225,36 @@ impl Manager {
                 .font_weight(FontWeight::SEMIBOLD),
             )
             .child(ui.meta(if self.selected_run.is_some() {
-                "Its installed and registered mods will appear here."
+                "Select a snapshot to open its settings."
             } else {
                 "Select a savegame to view its snapshots."
             }))
+            .when(self.error, |this| {
+                this.child(
+                    ui.label(self.status.clone(), 0xF59290, FONT_META)
+                        .max_w(px(680.))
+                        .px_4()
+                        .mt_3(),
+                )
+            })
+            .when(
+                self.legacy_source.is_some() && self.discovery.game.is_some(),
+                |this| {
+                    this.child(
+                        div().w_full().flex().justify_center().child(
+                            ui.button(
+                                "create-compatible-copy",
+                                "Create compatible copy",
+                                true,
+                                !self.is_busy(),
+                            )
+                            .on_click(
+                                cx.listener(|this, _, _, cx| this.create_compatible_copy(cx)),
+                            ),
+                        ),
+                    )
+                },
+            )
     }
 
     pub(super) fn mod_manager_page(&self, cx: &Context<Self>) -> Div {
@@ -219,11 +265,13 @@ impl Manager {
             .flex_1()
             .min_w_0()
             .h_full()
-            .child(self.library_panel(cx));
-        if self.selected_save.is_none() {
-            return workspace.child(self.selection_placeholder());
+            .child(self.savegame_sidebar(cx));
+        if self.selected_save.is_none() || self.loaded.is_none() {
+            return workspace.child(self.selection_placeholder(cx));
         }
-        workspace.child(
+        let content = if self.editor.section != editor_ui::Section::Mods {
+            self.editor_content(cx)
+        } else {
             div()
                 .flex_1()
                 .min_w_0()
@@ -242,6 +290,17 @@ impl Manager {
                         .child(self.installed_cards(cx))
                         .child(self.registered_cards(cx)),
                 )
+        };
+        workspace.child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .min_h_0()
+                .h_full()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .child(content)
                 .child(self.changes_footer(cx)),
         )
     }

@@ -23,6 +23,8 @@ pub enum Area {
     SettingsNav,
     FolderPicker,
     Dashboard,
+    RecordFields,
+    RecordProperties,
 }
 
 impl Area {
@@ -48,6 +50,8 @@ impl Area {
             Self::SettingsNav => "settings-navigation",
             Self::FolderPicker => "folder-picker",
             Self::Dashboard => "dashboard",
+            Self::RecordFields => "record-fields",
+            Self::RecordProperties => "record-properties",
         }
     }
 }

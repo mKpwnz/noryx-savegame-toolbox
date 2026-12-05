@@ -128,7 +128,7 @@ impl Manager {
             self.updater.return_page = self.page;
         }
         self.open_page(Page::Updates);
-        self.select.open = None;
+        self.select.dismiss = true;
         self.scroll_to_start(scrollbars::Area::ReleaseNotes);
         self.focus.focus(window);
         cx.notify();
@@ -168,7 +168,7 @@ impl Manager {
     }
     pub(super) fn header_update(&self, window: &Window, cx: &Context<Self>) -> Option<Control> {
         self.updater.available.as_ref()?;
-        let compact = window.viewport_size().width < px(1120.);
+        let compact = layout::compact_navigation(window);
         Some(
             self.ui
                 .navigation_action(
@@ -195,18 +195,20 @@ impl Manager {
         } else {
             "Check for updates"
         };
-        self.ui.row(
-            "App updates",
-            self.updater.status.clone(),
-            self.ui
-                .button(
-                    "settings-review-update",
-                    label,
-                    self.updater.available.is_some(),
-                    !self.is_busy() && !self.updater.checking,
-                )
-                .on_click(cx.listener(|this, _, window, cx| this.show_updates(window, cx))),
-        )
+        self.ui
+            .row(
+                "App updates",
+                self.updater.status.clone(),
+                self.ui
+                    .button(
+                        "settings-review-update",
+                        label,
+                        self.updater.available.is_some(),
+                        !self.is_busy() && !self.updater.checking,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| this.show_updates(window, cx))),
+            )
+            .rounded(px(8.))
     }
     pub(super) fn show_updates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_busy() {

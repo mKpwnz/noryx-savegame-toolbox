@@ -95,7 +95,7 @@ jobs:
               run: |
                   set -euo pipefail
                   bash ./build.sh --public-only
-                  version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+                  version="$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)"
                   printf 'artifact=dist/noryx-uptime-tools-%s-linux-appimage-x64/noryx-uptime-tools-linux-x64.AppImage\n' "$version" >> "$GITHUB_OUTPUT"
             - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
               with:
@@ -126,7 +126,7 @@ jobs:
 
     macos:
         needs: macos_graphics
-        name: macOS ${{ matrix.architecture }}
+        name: macOS ${{ matrix.architecture }} (experimental)
         if: >-
             (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/build-test') &&
             (github.event_name == 'push' || contains(fromJSON('["all","macos","macos-arm64","macos-x64"]'), inputs.platform))

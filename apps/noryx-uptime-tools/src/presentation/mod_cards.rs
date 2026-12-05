@@ -10,7 +10,7 @@ fn list(id: &'static str) -> Stateful<Div> {
         .overflow_y_scroll()
         .flex()
         .flex_col()
-        .gap_2()
+        .gap(px(8.))
 }
 
 impl Manager {
@@ -74,6 +74,10 @@ impl Manager {
             if queued { Tone::Success } else { Tone::Neutral },
             button,
         )
+        .debug_selector({
+            let id = pack.manifest.id.clone();
+            move || format!("installed-card-{id}")
+        })
     }
 
     pub(super) fn installed_cards(&self, cx: &Context<Self>) -> Div {
@@ -85,8 +89,10 @@ impl Manager {
             .map(|save| save.active.iter().map(|p| p.id.as_str()).collect())
             .unwrap_or_default();
         for pack in self.installed.iter().take(1024) {
-            list =
-                list.child(self.installed_card(pack, old.contains(pack.manifest.id.as_str()), cx));
+            list = list.child(
+                self.installed_card(pack, old.contains(pack.manifest.id.as_str()), cx)
+                    .flex_none(),
+            );
         }
         if self.installed.is_empty() {
             list = list.child(ui.meta("No installed mods found. Check Settings.").p_2());
@@ -103,9 +109,9 @@ impl Manager {
         let ui = self.ui;
         let id = pack.id.clone();
         let removing = self.removals.contains(&id);
-        let reason = self.removal_blocks.get(&id);
+        let reason = self.removal_reason(&id);
         let allowed = !self.is_busy()
-            && reason.is_none()
+            && (removing || reason.is_none())
             && self.installed.iter().any(|p| p.manifest.id == id);
         let (state, tone) = if removing {
             ("Undo", Tone::Removal)
@@ -124,7 +130,7 @@ impl Manager {
         } else if reason.is_some_and(|reason| reason.contains("still in use")) {
             "In use · Remove equipment in Uptime first".into()
         } else if let Some(reason) = reason {
-            reason.clone()
+            reason.to_owned()
         } else {
             "Unused hardware · Eligible for removal".into()
         };

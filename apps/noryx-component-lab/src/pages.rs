@@ -1,6 +1,7 @@
 use super::*;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Section {
+    Icons,
     Colors,
     Typography,
     Buttons,
@@ -10,6 +11,7 @@ pub(super) enum Section {
     Switches,
     Badges,
     Navigation,
+    Sidebars,
     SidebarRows,
     SidebarCards,
     Savegames,
@@ -23,9 +25,15 @@ pub(super) enum Section {
     Branding,
     WindowControls,
     Settings,
+    StatusBar,
+    Resizable,
+    Advanced(noryx_ui::catalog::Kind),
 }
 impl Section {
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 58] = [
+        Self::Icons,
+        Self::StatusBar,
+        Self::Resizable,
         Self::Colors,
         Self::Typography,
         Self::Buttons,
@@ -35,6 +43,7 @@ impl Section {
         Self::Switches,
         Self::Badges,
         Self::Navigation,
+        Self::Sidebars,
         Self::SidebarRows,
         Self::SidebarCards,
         Self::Savegames,
@@ -47,9 +56,64 @@ impl Section {
         Self::Progress,
         Self::Branding,
         Self::WindowControls,
+        Self::Advanced(noryx_ui::catalog::Kind::Checkboxes),
+        Self::Advanced(noryx_ui::catalog::Kind::Radio),
+        Self::Advanced(noryx_ui::catalog::Kind::Slider),
+        Self::Advanced(noryx_ui::catalog::Kind::RangeSlider),
+        Self::Advanced(noryx_ui::catalog::Kind::NumberInput),
+        Self::Advanced(noryx_ui::catalog::Kind::TextArea),
+        Self::Advanced(noryx_ui::catalog::Kind::Password),
+        Self::Advanced(noryx_ui::catalog::Kind::Combobox),
+        Self::Advanced(noryx_ui::catalog::Kind::Calendar),
+        Self::Advanced(noryx_ui::catalog::Kind::DatePicker),
+        Self::Advanced(noryx_ui::catalog::Kind::DateRange),
+        Self::Advanced(noryx_ui::catalog::Kind::ColorPicker),
+        Self::Advanced(noryx_ui::catalog::Kind::Tabs),
+        Self::Advanced(noryx_ui::catalog::Kind::Accordion),
+        Self::Advanced(noryx_ui::catalog::Kind::Collapsible),
+        Self::Advanced(noryx_ui::catalog::Kind::Breadcrumbs),
+        Self::Advanced(noryx_ui::catalog::Kind::Avatars),
+        Self::Advanced(noryx_ui::catalog::Kind::Alerts),
+        Self::Advanced(noryx_ui::catalog::Kind::ProgressBar),
+        Self::Advanced(noryx_ui::catalog::Kind::Skeletons),
+        Self::Advanced(noryx_ui::catalog::Kind::Tooltips),
+        Self::Advanced(noryx_ui::catalog::Kind::Popover),
+        Self::Advanced(noryx_ui::catalog::Kind::Dialog),
+        Self::Advanced(noryx_ui::catalog::Kind::Sheet),
+        Self::Advanced(noryx_ui::catalog::Kind::Notifications),
+        Self::Advanced(noryx_ui::catalog::Kind::ContextMenu),
+        Self::Advanced(noryx_ui::catalog::Kind::DropdownMenu),
+        Self::Advanced(noryx_ui::catalog::Kind::Table),
+        Self::Advanced(noryx_ui::catalog::Kind::Tree),
+        Self::Advanced(noryx_ui::catalog::Kind::Descriptions),
+        Self::Advanced(noryx_ui::catalog::Kind::Keyboard),
+        Self::Advanced(noryx_ui::catalog::Kind::Tags),
+        Self::Advanced(noryx_ui::catalog::Kind::Dividers),
     ];
+    pub fn app_specific(self) -> bool {
+        matches!(
+            self,
+            Self::Savegames | Self::Snapshots | Self::ModCards | Self::Actions
+        )
+    }
     pub fn data(self) -> (&'static str, &'static str, &'static str) {
         match self {
+            Self::StatusBar => (
+                "Status bar",
+                "Neutral and semantic status islands with flexible empty space.",
+                "info.svg",
+            ),
+            Self::Resizable => (
+                "Resizable containers",
+                "Drag the handle between bounded panels to resize the content.",
+                "mods.svg",
+            ),
+            Self::Icons => (
+                "Icons",
+                "Offline icon catalogue, categories and reusable SVG component.",
+                "mods.svg",
+            ),
+            Self::Advanced(kind) => kind.data(),
             Self::Colors => (
                 "Colors",
                 "Shared surface, accent and semantic color tokens in the current appearance.",
@@ -93,6 +157,11 @@ impl Section {
             Self::Navigation => (
                 "Top navigation",
                 "Neutral surfaces and text; only the active icon carries the accent color. Shared by both apps.",
+                "mods.svg",
+            ),
+            Self::Sidebars => (
+                "Sidebars",
+                "Flat navigation and labeled groups share one sidebar renderer.",
                 "mods.svg",
             ),
             Self::SidebarRows => (
@@ -152,7 +221,7 @@ impl Section {
             ),
             Self::WindowControls => (
                 "Window controls",
-                "Native-style caption glyphs and hover feedback. These samples do not operate the window.",
+                "Compact, rounded caption controls with consistent spacing and hover feedback.",
                 "maximize.svg",
             ),
             Self::Settings => (
@@ -164,32 +233,40 @@ impl Section {
     }
 }
 fn stack() -> Div {
-    div().flex().flex_col().gap_2()
+    div().flex().flex_col().flex_shrink_0().gap_2()
 }
 fn grid() -> Div {
-    div().flex().flex_wrap().items_start().gap_4()
+    div().flex().flex_wrap().items_start().gap_2()
 }
-fn sample(ui: Theme, title: &str, content: impl IntoElement) -> Div {
+pub(super) fn sample(ui: Theme, title: &str, content: impl IntoElement) -> Div {
     ui.island()
         .p_4()
-        .flex_1()
+        .flex()
+        .flex_col()
+        .gap_3()
+        .flex_auto()
         .flex_shrink_0()
-        .min_w(px(210.))
-        .child(ui.meta(title.to_owned()).mb_3())
+        .min_w(px(220.))
+        .max_w_full()
+        .child(
+            ui.label(title.to_owned(), TEXT, FONT_META)
+                .font_weight(FontWeight::SEMIBOLD),
+        )
         .child(content)
 }
+
 fn entry(
-    kind: noryx_ui::EntryKind,
+    kind: noryx_uptime_ui::EntryKind,
     title: &str,
     status: &str,
     selected: bool,
-) -> noryx_ui::EntryCard {
-    noryx_ui::EntryCard {
+) -> noryx_uptime_ui::EntryCard {
+    noryx_uptime_ui::EntryCard {
         kind,
-        corner_badge: (kind == noryx_ui::EntryKind::Snapshot).then(|| "Day 114".into()),
+        corner_badge: (kind == noryx_uptime_ui::EntryKind::Snapshot).then(|| "Day 114".into()),
         title: title.to_owned().into(),
         subtitle: "Sandbox".into(),
-        detail: (kind == noryx_ui::EntryKind::Savegame).then(|| "Campus".into()),
+        detail: (kind == noryx_uptime_ui::EntryKind::Savegame).then(|| "Campus".into()),
         balance: "$1,000,000,000".into(),
         badge: status.to_owned().into(),
         badge_accent: selected,
@@ -198,6 +275,15 @@ fn entry(
 impl Lab {
     pub(super) fn body(&self, ui: Theme, cx: &Context<Self>) -> Div {
         match self.section {
+            Section::Icons => div().child(self.icons.clone()),
+            Section::StatusBar => status_bars(ui),
+            Section::Resizable => resizable(ui),
+            Section::Advanced(kind)
+                if catalog::supports_sizes(kind) && !self.size_catalogs.is_empty() =>
+            {
+                stack().children(self.size_catalogs.iter().cloned())
+            }
+            Section::Advanced(_) => div().child(self.catalog.clone()),
             Section::Colors => colors(ui),
             Section::Typography => typography(ui),
             Section::Buttons => self.buttons(ui, cx),
@@ -206,9 +292,10 @@ impl Lab {
             Section::Selects => self.selects(ui, cx),
             Section::Switches => self.switches(ui, cx),
             Section::Badges => badges(ui),
-            Section::Navigation => navigation(ui),
-            Section::SidebarRows => sidebar_rows(ui),
-            Section::SidebarCards => sidebar_cards(ui),
+            Section::Navigation => self.live_navigation(ui, cx),
+            Section::Sidebars => self.sidebars(ui, cx),
+            Section::SidebarRows => self.live_sidebar(ui, cx, false),
+            Section::SidebarCards => self.live_sidebar(ui, cx, true),
             Section::Savegames => entries(ui, false),
             Section::Snapshots => entries(ui, true),
             Section::ModCards => mod_cards(ui),
@@ -223,50 +310,101 @@ impl Lab {
         }
     }
     fn buttons(&self, ui: Theme, cx: &Context<Self>) -> Div {
-        let mut result = grid();
-        for (primary, name) in [(true, "Primary"), (false, "Secondary")] {
-            let id = name.to_lowercase();
-            result = result.child(sample(
-                ui,
-                name,
-                stack()
-                    .child(ui.button(
-                        SharedString::from(format!("{id}-default")),
-                        "Default",
-                        primary,
-                        true,
-                    ))
+        let mut content = stack();
+        for entry in noryx_ui::PALETTE {
+            let mut variants = grid();
+            for size in noryx_ui::ControlSize::ALL {
+                let id = format!("button-{}-{}", entry.name, size.name());
+                variants = variants.child(
+                    sample(
+                        ui,
+                        size.name(),
+                        stack()
+                            .child(
+                                ui.button_variant(
+                                    SharedString::from(format!("{id}-live")),
+                                    entry.name,
+                                    entry.variant,
+                                    size,
+                                    true,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
+                                        this.clicks += 1;
+                                        cx.notify();
+                                    },
+                                )),
+                            )
+                            .child(
+                                ui.button_variant(
+                                    SharedString::from(format!("{id}-hover")),
+                                    "Hover",
+                                    entry.variant,
+                                    size,
+                                    true,
+                                )
+                                .preview_hover(),
+                            )
+                            .child(ui.button_variant(
+                                SharedString::from(format!("{id}-disabled")),
+                                "Disabled",
+                                entry.variant,
+                                size,
+                                false,
+                            )),
+                    )
+                    .min_w(px(160.)),
+                );
+            }
+            content = content.child(
+                ui.island()
+                    .p_3()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .child(ui.label(entry.name, TEXT, FONT_TITLE))
+                    .child(variants),
+            );
+        }
+        content.child(ui.meta(format!("Live demo: {} clicks", self.clicks)))
+    }
+
+    fn inputs(&self, ui: Theme) -> Div {
+        let mut sizes = div().flex().flex_col().gap_3();
+        for (index, (size, input)) in noryx_ui::ControlSize::ALL
+            .into_iter()
+            .zip(&self.text_sizes)
+            .enumerate()
+        {
+            sizes = sizes.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .debug_selector(move || format!("input-size-row-{index}"))
                     .child(
-                        ui.button(
-                            SharedString::from(format!("{id}-hover")),
-                            "Hover",
-                            primary,
+                        ui.label(
+                            format!("{} · {:.0} px", size.name(), size.height()),
+                            MUTED,
+                            FONT_META,
+                        )
+                        .w(px(118.))
+                        .flex_shrink_0(),
+                    )
+                    .child(div().flex_1().min_w(px(180.)).child(input.clone()))
+                    .child(
+                        ui.button_variant(
+                            SharedString::from(format!("input-size-action-{index}")),
+                            "Action",
+                            noryx_ui::ButtonVariant::Secondary,
+                            size,
                             true,
                         )
-                        .preview_hover(),
-                    )
-                    .child(ui.button(
-                        SharedString::from(format!("{id}-disabled")),
-                        "Disabled",
-                        primary,
-                        false,
-                    )),
-            ));
+                        .w(px(92.)),
+                    ),
+            );
         }
-        stack().child(result).child(
-            ui.row(
-                "Live action",
-                format!("Clicked {} times", self.clicks),
-                ui.button("live-action", "Click to test", true, true)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.clicks = this.clicks.saturating_add(1);
-                        cx.notify();
-                    })),
-            ),
-        )
-    }
-    fn inputs(&self, ui: Theme) -> Div {
-        let mut result = stack();
+        let mut states = grid();
         for (index, label, text, focused, enabled, hovered) in [
             (0, "Empty", "", false, true, false),
             (1, "Filled", "My sandbox", false, true, false),
@@ -277,25 +415,47 @@ impl Lab {
             let frame = ui.input_frame(
                 div()
                     .id(SharedString::from(format!("input-state-{index}")))
-                    .child(ui.input_contents(ui.label(text, TEXT, FONT_BODY).line_height(px(20.)))),
+                    .child(
+                        ui.input_contents(
+                            ui.label(text, TEXT, noryx_ui::ControlSize::Default.font())
+                                .line_height(px(20.)),
+                        ),
+                    ),
                 focused,
                 enabled,
             );
-            let frame = if hovered {
-                frame.preview_hover()
-            } else {
-                frame
-            };
-            result = result.child(sample(ui, label, frame));
+            states = states.child(sample(
+                ui,
+                label,
+                if hovered {
+                    frame.preview_hover()
+                } else {
+                    frame
+                },
+            ));
         }
-        result.child(sample(
-            ui,
-            "Live input — click to focus and type",
-            self.input.clone(),
-        ))
+        stack()
+            .child(sample(
+                ui,
+                "Sizes · real editable inputs with matching buttons",
+                sizes,
+            ))
+            .child(states)
+            .child(sample(ui, "Live input", self.input.clone()))
     }
     fn selects(&self, ui: Theme, cx: &Context<Self>) -> Div {
+        let mut sizes = div().flex().flex_wrap().gap_2();
+        for size in noryx_ui::ControlSize::ALL {
+            sizes = sizes.child(ui.select_trigger_sized(
+                SharedString::from(format!("select-size-{}", size.name())),
+                size.name(),
+                false,
+                true,
+                size,
+            ));
+        }
         stack()
+            .child(sample(ui, "Small / Default / Large", sizes))
             .child(
                 grid()
                     .child(sample(
@@ -340,6 +500,18 @@ impl Lab {
     }
     fn switches(&self, ui: Theme, cx: &Context<Self>) -> Div {
         let mut result = grid();
+        for size in noryx_ui::ControlSize::ALL {
+            result = result.child(sample(
+                ui,
+                size.name(),
+                ui.switch_sized(
+                    SharedString::from(format!("switch-size-{}", size.name())),
+                    true,
+                    true,
+                    size,
+                ),
+            ));
+        }
         for (index, name, on, enabled, hover) in [
             (0, "Off", false, true, false),
             (1, "On", true, true, false),
@@ -425,6 +597,7 @@ impl Lab {
             .flex()
             .flex_col()
             .gap_2()
+            .p_2()
             .overflow_y_scroll();
         for index in 0..24 {
             overflowing =
@@ -476,8 +649,8 @@ impl Lab {
             .child(
                 ui.info_row(
                     "Primary accent",
-                    "The same library with its Lime accent.",
-                    "#A1FB1A",
+                    "The same blue accent as Uptime Tools.",
+                    "#0792F1",
                 )
                 .mb_0(),
             )
@@ -501,6 +674,17 @@ fn colors(ui: Theme) -> Div {
                 .child(ui.meta(format!("#{:06X}", ui.resolve(token))).mt_2()),
         ));
     }
+    for entry in noryx_ui::PALETTE {
+        let color = if ui.dark { entry.dark } else { entry.light };
+        result = result.child(
+            sample(
+                ui,
+                entry.name,
+                div().w_full().h(px(48.)).rounded(px(4.)).bg(rgb(color)),
+            )
+            .child(ui.meta(format!("#{color:06X}"))),
+        );
+    }
     result
 }
 fn typography(ui: Theme) -> Div {
@@ -513,16 +697,20 @@ fn typography(ui: Theme) -> Div {
         ("Metadata", FONT_META),
         ("Compact", FONT_SMALL),
     ] {
-        result = result.child(sample(
-            ui,
-            &format!("{name} · {size:.0} px"),
-            stack()
-                .child(ui.label("NORYX — The quick brown fox. 0123456789", TEXT, size))
-                .child(
-                    ui.label("Semibold — The quick brown fox. 0123456789", TEXT, size)
-                        .font_weight(FontWeight::SEMIBOLD),
-                ),
-        ));
+        result = result.child(
+            sample(
+                ui,
+                &format!("{name} · {size:.0} px"),
+                stack()
+                    .child(ui.label("NORYX — The quick brown fox. 0123456789", TEXT, size))
+                    .child(
+                        ui.label("Semibold — The quick brown fox. 0123456789", TEXT, size)
+                            .debug_selector(move || format!("type-semib-{size}"))
+                            .font_weight(FontWeight::SEMIBOLD),
+                    ),
+            )
+            .debug_selector(move || format!("type-panel-{size}")),
+        );
     }
     result
 }
@@ -550,17 +738,46 @@ fn actions(ui: Theme) -> Div {
     result
 }
 fn badges(ui: Theme) -> Div {
-    grid()
-        .child(sample(ui, "Neutral", ui.badge("Day 114", false)))
-        .child(sample(ui, "Count", ui.badge("15", false)))
-        .child(sample(ui, "Accented", ui.badge("MANUAL · MODDED", true)))
+    let mut variants = div().flex().flex_wrap().items_center().gap_2();
+    for variant in noryx_ui::BadgeVariant::ALL {
+        variants = variants.child(ui.badge(variant.name(), false).variant(variant));
+    }
+    stack()
         .child(sample(
             ui,
-            "Unknown",
-            ui.badge("AUTO · STATUS UNKNOWN", false),
+            "Title with badges",
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    ui.label("Kubernetes", TEXT, FONT_HEADING)
+                        .font_weight(FontWeight::SEMIBOLD),
+                )
+                .child(
+                    ui.badge("BETA", false)
+                        .variant(noryx_ui::BadgeVariant::Primary),
+                )
+                .child(ui.badge("3", false)),
         ))
+        .child(sample(ui, "Shared color palette", variants))
+        .child(
+            grid()
+                .child(sample(
+                    ui,
+                    "Content-fit in a column",
+                    ui.badge("Day 114", false),
+                ))
+                .child(sample(ui, "Compact", ui.compact_badge("15", false)))
+                .child(sample(
+                    ui,
+                    "Full width · explicit opt-in",
+                    ui.badge_stretched("STRETCHED", false),
+                )),
+        )
 }
-fn navigation(ui: Theme) -> Div {
+
+fn navigation_states(ui: Theme) -> Div {
     grid()
         .child(sample(
             ui,
@@ -579,7 +796,7 @@ fn navigation(ui: Theme) -> Div {
             ui.navigation_item("nav-selected", "Mod manager", "mods.svg", true),
         ))
 }
-fn sidebar_rows(ui: Theme) -> Div {
+fn sidebar_rows_states(ui: Theme) -> Div {
     stack()
         .child(sample(
             ui,
@@ -598,7 +815,7 @@ fn sidebar_rows(ui: Theme) -> Div {
             ui.compact_sidebar_item("sidebar-selected", "Buttons", "mods.svg", true),
         ))
 }
-fn sidebar_cards(ui: Theme) -> Div {
+fn sidebar_cards_states(ui: Theme) -> Div {
     stack()
         .child(sample(
             ui,
@@ -654,23 +871,26 @@ fn entries(ui: Theme, snapshots: bool) -> Div {
     for (index, (name, status, selected)) in variants.iter().enumerate() {
         let data = entry(
             if snapshots {
-                noryx_ui::EntryKind::Snapshot
+                noryx_uptime_ui::EntryKind::Snapshot
             } else {
-                noryx_ui::EntryKind::Savegame
+                noryx_uptime_ui::EntryKind::Savegame
             },
             "NORYX Game Hosting — Campus Sandbox",
             status,
             *selected,
         );
-        result = result.child(sample(
-            ui,
-            name,
-            div().w(px(SIDEBAR_WIDTH - 32.)).child(ui.entry_card(
-                SharedString::from(format!("entry-{index}")),
-                &data,
-                *selected,
-            )),
-        ));
+        result = result.child(
+            sample(
+                ui,
+                name,
+                div().w(px(288.)).max_w_full().child(ui.entry_card(
+                    SharedString::from(format!("entry-{index}")),
+                    &data,
+                    *selected,
+                )),
+            )
+            .min_w(px(340.)),
+        );
     }
     result
 }
@@ -835,6 +1055,134 @@ fn caption(ui: Theme) -> Div {
     result
 }
 
+fn status_bars(ui: Theme) -> Div {
+    let mut result = stack();
+    for (name, tone) in [
+        ("READY", None),
+        ("CONNECTED", Some(noryx_ui::StatusTone::Green)),
+        ("WARNING", Some(noryx_ui::StatusTone::Yellow)),
+        ("ERROR", Some(noryx_ui::StatusTone::Red)),
+        ("WORKING", Some(noryx_ui::StatusTone::Blue)),
+    ] {
+        result = result.child(
+            ui.island().p_3().child(
+                ui.status_bar()
+                    .child(ui.status_badge(name, tone))
+                    .child(ui.status_spacer())
+                    .child(ui.status_badge("LAB", None)),
+            ),
+        );
+    }
+    result
+}
+fn resizable(ui: Theme) -> Div {
+    use noryx_ui::catalog::controls::resizable::{h_resizable, resizable_panel};
+    ui.island().p_4().h(px(280.)).child(
+        h_resizable("demo-panels")
+            .child(
+                resizable_panel()
+                    .size(px(180.))
+                    .child(
+                        ui.island()
+                            .p_4()
+                            .child(ui.label("Left panel", TEXT, FONT_BODY)),
+                    ),
+            )
+            .child(
+                resizable_panel().child(ui.island().p_4().flex_shrink_0().child(ui.label(
+                    "Right panel",
+                    TEXT,
+                    FONT_BODY,
+                ))),
+            ),
+    )
+}
+
+impl Lab {
+    fn live_navigation(&self, ui: Theme, cx: &Context<Self>) -> Div {
+        let labels = ["Overview", "Activity", "Reports", "Settings"];
+        let mut bar = div().flex().flex_wrap().gap_2().items_center();
+        for (index, label) in labels.into_iter().enumerate() {
+            bar = bar.child(
+                ui.navigation_item(
+                    SharedString::from(format!("live-nav-{index}")),
+                    label,
+                    "mods.svg",
+                    self.demo_navigation == index,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.demo_navigation = index;
+                    cx.notify();
+                })),
+            );
+        }
+        stack().child(navigation_states(ui)).child(
+            ui.island()
+                .p_4()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(ui.label("Live navigation", TEXT, FONT_TITLE))
+                .child(bar)
+                .child(ui.label(
+                    format!("{} content", labels[self.demo_navigation]),
+                    TEXT,
+                    FONT_SECTION,
+                )),
+        )
+    }
+    fn live_sidebar(&self, ui: Theme, cx: &Context<Self>, detailed: bool) -> Div {
+        let labels = ["General", "Appearance", "Notifications"];
+        let mut nav = div()
+            .w(px(200.))
+            .max_w_full()
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .gap_1();
+        for (index, label) in labels.into_iter().enumerate() {
+            let control = if detailed {
+                ui.sidebar_item(
+                    SharedString::from(format!("live-side-{index}")),
+                    label,
+                    "Supporting information",
+                    "settings.svg",
+                    self.demo_sidebar == index,
+                )
+            } else {
+                ui.compact_sidebar_item(
+                    SharedString::from(format!("live-side-{index}")),
+                    label,
+                    "settings.svg",
+                    self.demo_sidebar == index,
+                )
+            };
+            nav = nav.child(control.on_click(cx.listener(move |this, _, _, cx| {
+                this.demo_sidebar = index;
+                cx.notify();
+            })));
+        }
+        stack()
+            .child(if detailed {
+                sidebar_cards_states(ui)
+            } else {
+                sidebar_rows_states(ui)
+            })
+            .child(
+                ui.island()
+                    .p_3()
+                    .flex()
+                    .flex_wrap()
+                    .gap_3()
+                    .child(nav)
+                    .child(ui.island().p_3().flex_1().min_w(px(140.)).child(ui.heading(
+                        labels[self.demo_sidebar],
+                        "Live content changes with the selection.",
+                    ))),
+            )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Section;
@@ -847,7 +1195,7 @@ mod tests {
             assert!(titles.insert(title), "Duplicate component page: {title}");
             assert!(page != Section::Settings);
         }
-        assert_eq!(titles.len(), 21);
+        assert_eq!(titles.len(), 25 + noryx_ui::catalog::Kind::ALL.len());
     }
 }
 
@@ -857,26 +1205,64 @@ mod render_regression {
     use gpui::{TestAppContext, point, prelude::*, px, size};
     #[gpui::test]
     fn every_page_renders_its_own_heading_and_readable_text(cx: &mut TestAppContext) {
-        cx.update(noryx_ui::text::TextAudit::enable);
-        let (view, cx) = cx.add_window_view(Lab::new);
+        cx.update(|cx| {
+            noryx_ui::catalog::init(cx);
+            noryx_ui::text::TextAudit::enable(cx);
+        });
+        let (root, cx) = cx.add_window_view(|window, cx| {
+            let lab = cx.new(|cx| Lab::new(window, cx));
+            noryx_ui::catalog::Root::new(lab, window, cx)
+        });
+        let view = root.read_with(cx, |root, _| {
+            root.view().clone().downcast::<Lab>().expect("Lab view")
+        });
         cx.simulate_resize(size(px(1440.), px(860.)));
         for page in Section::ALL {
             view.update(cx, |this, cx| {
-                this.section = page;
+                this.app_specific = page.app_specific();
+                this.show_section(page, cx);
+                if let Section::Advanced(kind) = page {
+                    this.catalog.update(cx, |catalog, cx| {
+                        catalog.kind = kind;
+                        cx.notify();
+                    });
+                }
                 cx.notify();
             });
             cx.update(|_, cx| noryx_ui::text::TextAudit::clear(cx));
             cx.draw(point(px(0.), px(0.)), size(px(1440.), px(860.)), |_, _| {
-                view.clone().into_any_element()
+                root.clone().into_any_element()
             });
-            if page == Section::Inputs {
+            if page == Section::Typography {
+                let panel = cx.debug_bounds("type-panel-22").expect("Heading panel");
+                let text = cx
+                    .debug_bounds("type-semib-22")
+                    .expect("Large semibold sample");
                 assert!(
-                    view.read_with(cx, |this, _| this.scroll.has_vertical_overflow()),
-                    "Long input page must scroll instead of clipping under the footer"
+                    text.bottom() + px(16.) <= panel.bottom(),
+                    "Heading must retain its bottom padding"
                 );
             }
+            if page == Section::Inputs {
+                for (name, height) in [
+                    ("noryx-text-input-XS", 24.),
+                    ("noryx-text-input-SM", 28.),
+                    ("noryx-text-input-Normal", 32.),
+                    ("noryx-text-input-LG", 36.),
+                    ("noryx-text-input-XL", 40.),
+                ] {
+                    let bounds = cx.debug_bounds(name).expect("Actual input");
+                    assert_eq!(bounds.size.height, px(height), "Input size {name}");
+                }
+            }
             let row = cx
-                .debug_bounds("noryx-compact-sidebar-row")
+                .debug_bounds(if page == Section::Icons {
+                    "sidebar-row-All Icons"
+                } else if page.app_specific() {
+                    "sidebar-row-Mod actions"
+                } else {
+                    "sidebar-row-Accordions"
+                })
                 .expect("Sidebar row layout");
             assert_eq!(
                 row.size.height,
@@ -884,6 +1270,17 @@ mod render_regression {
                 "Sidebar rows must retain their fixed compact height"
             );
             let records = cx.update(|_, cx| noryx_ui::text::TextAudit::take(cx));
+            if let Section::Advanced(kind) = page
+                && super::catalog::supports_sizes(kind)
+            {
+                for size in noryx_ui::ControlSize::ALL {
+                    let caption = format!("{} · {:.0} px", size.name(), size.height());
+                    assert!(
+                        records.iter().any(|text| text.text == caption),
+                        "Missing simultaneous size: {caption}"
+                    );
+                }
+            }
             assert!(
                 records
                     .iter()
@@ -900,5 +1297,82 @@ mod render_regression {
                 );
             }
         }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod appearance_regression {
+    use super::{Lab, Section};
+    use gpui::{AppContext, IntoElement, Modifiers, TestAppContext, point, px, size};
+    #[gpui::test]
+    fn direct_theme_toggle_preserves_the_component_and_edited_value(cx: &mut TestAppContext) {
+        cx.update(noryx_ui::catalog::init);
+        let (root, cx) = cx.add_window_view(|window, cx| {
+            let lab = cx.new(|cx| Lab::new(window, cx));
+            noryx_ui::catalog::Root::new(lab, window, cx)
+        });
+        let lab = root.read_with(cx, |root, _| root.view().clone().downcast::<Lab>().unwrap());
+        lab.update(cx, |lab, cx| {
+            lab.appearance = 2;
+            lab.show_section(Section::Inputs, cx);
+        });
+        let input = lab.read_with(cx, |lab, _| lab.text_sizes[1].clone());
+        input.update(cx, |input, cx| input.set_value("Keep this value", cx));
+        for expected in [1, 2] {
+            cx.draw(point(px(0.), px(0.)), size(px(1440.), px(860.)), |_, _| {
+                root.clone().into_any_element()
+            });
+            let toggle = cx
+                .debug_bounds("lab-appearance-toggle")
+                .expect("Direct mode toggle");
+            cx.simulate_click(toggle.center(), Modifiers::default());
+            assert_eq!(lab.read_with(cx, |lab, _| lab.appearance), expected);
+            assert!(lab.read_with(cx, |lab, _| lab.section == Section::Inputs));
+            assert_eq!(
+                input.read_with(cx, |input, _| input.value().to_string()),
+                "Keep this value"
+            );
+        }
+    }
+}
+
+impl Section {
+    pub(super) fn first(app_specific: bool) -> Self {
+        Self::ALL
+            .into_iter()
+            .filter(|section| section.app_specific() == app_specific)
+            .min_by_key(|section| section.data().0.to_lowercase())
+            .expect("Each area has component routes")
+    }
+}
+
+#[cfg(test)]
+mod navigation_order_tests {
+    use super::Section;
+    #[test]
+    fn menu_areas_start_at_the_alphabetically_first_sidebar_entry() {
+        assert!(Section::first(false) == Section::Advanced(noryx_ui::catalog::Kind::Accordion));
+        assert!(Section::first(true) == Section::Actions);
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod area_reset_regression {
+    use super::{Lab, Section};
+    use gpui::TestAppContext;
+    #[gpui::test]
+    fn top_menu_resets_to_first_item_and_clears_the_previous_search(cx: &mut TestAppContext) {
+        cx.update(noryx_ui::catalog::init);
+        let (lab, cx) = cx.add_window_view(Lab::new);
+        lab.update(cx, |lab, cx| {
+            lab.search
+                .update(cx, |search, cx| search.set_value("Buttons", cx));
+            lab.open_area(Section::Buttons, cx);
+            assert!(lab.section == Section::first(false));
+            assert!(lab.search.read(cx).value().is_empty());
+            lab.open_area(Section::Savegames, cx);
+            assert!(lab.section == Section::first(true));
+            assert!(lab.app_specific);
+        });
     }
 }

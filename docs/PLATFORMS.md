@@ -4,8 +4,8 @@
 | --- | --- |
 | Windows x64 | App build and isolated Uptime 0.1.88 workflows checked; CSIMC/CSIMD migration and native sandbox checks are recorded in VALIDATION.md. |
 | Linux x86-64 | Single-file AppImage built on Ubuntu 24.04 with bundled desktop libraries; workspace tests and isolated minimal-system startup passed. Requires X11 or Wayland and Vulkan. AppImage startup was confirmed by the user in an Ubuntu VM. Native Linux game/SDK integration remains unverified. |
-| macOS ARM64 | Optimized Apple Silicon app archive cross-built and ad-hoc signature verified on the Intel Mac runner. 49 host tests passed; Apple Silicon execution and native GUI/game/SDK checks remain unverified. |
-| macOS Intel x64 | Native Intel app archive built for macOS 14+: 49 host tests, target Clippy, native executable/bundle asset checks and ad-hoc signature checks passed. Native GUI/game/SDK checks and Apple notarization remain unverified. |
+| macOS Apple Silicon (ARM64) | **EXPERIMENTAL** package target. macOS 14+, Metal GPU, ad-hoc signed and not notarized. Native GUI/game/SDK integration unverified; startup/rendering may fail. Manual updates only. |
+| macOS Intel (x64) | **EXPERIMENTAL** package target with the same requirements and limitations. Separate app ZIP, built on the existing Intel runner. |
 
 Use the native game and matching SDK tools for the same operating system as the app. A Windows Uptime installation does not supply the Linux runner/validator.
 
@@ -21,4 +21,4 @@ The raw developer ELF is not the public Linux download. Use noryx-uptime-tools-l
 
 Startup briefly supplies a host-first library search path to the process loader, then restores the caller environment as the first application step before GUI executors or SDK children exist. The loader retains its initialized search paths. Linux folder selection uses the app's own directory browser rather than depending on a portal backend; Windows retains the native chooser with explicit error handling.
 
-Mac desktop rendering requires an available Metal GPU in the interactive app session. Installing Xcode's Metal compiler alone does not provide a GPU. The CI graphics report lists visible Metal devices without opening a window; native CLI/asset checks remain separate from GUI/game compatibility. Mac build artifacts are one architecture-specific ZIP containing the .app, served without an additional Actions archive.
+Mac desktop rendering requires an available Metal GPU in the interactive app session. Installing Xcode's Metal compiler alone does not provide a GPU. Separate ARM64 and Intel packaging jobs are available again for the requested experimental v0.1.3 candidates. Native CLI/asset and signing checks remain separate from GUI/game compatibility. An Intel runner can cross-compile ARM64 but cannot validate that app by running it natively.

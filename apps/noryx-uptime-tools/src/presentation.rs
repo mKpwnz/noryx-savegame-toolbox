@@ -7,6 +7,7 @@ use crate::{
 use anyhow::Result;
 use gpui::{prelude::*, *};
 use motion::Control;
+use noryx_uptime_ui::UptimeComponents;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
@@ -54,11 +55,14 @@ impl Page {
 struct Manager {
     discovery: Discovery,
     selected_save: Option<PathBuf>,
+    pending_save: Option<PathBuf>,
+    legacy_source: Option<PathBuf>,
     loaded: Option<save::Save>,
     installed: Vec<Pack>,
     additions: BTreeSet<String>,
     removals: BTreeSet<String>,
     removal_blocks: BTreeMap<String, String>,
+    dependency_blocks: BTreeMap<String, String>,
     selected_run: Option<String>,
     plan: Option<plan::Plan>,
     operation: Option<loading::Operation>,
@@ -90,11 +94,16 @@ struct Manager {
     library_query: String,
     mod_status_pending: BTreeSet<PathBuf>,
     mod_status_generation: u64,
-    scrolls: [scrollbars::ScrollState; 16],
+    scrolls: [scrollbars::ScrollState; 18],
     diagnostics: diagnostics_ui::State,
     select: select::State,
+    dialog_key: Option<dialogs::Key>,
     header: noryx_ui::header::HeaderGesture,
     updater: updater::Updater,
+    editor: editor_ui::Editor,
+    notifications: Option<Entity<noryx_ui::catalog::notifications::NotificationList>>,
+    catalog_theme: Option<Ui>,
+    license_exporting: bool,
 }
 
 fn money(value: Option<f64>) -> String {
@@ -153,8 +162,9 @@ impl Manager {
         self.operation.is_some() || self.folder_picker.is_some()
     }
 
-    fn new(cx: &mut Context<Self>, appearance: WindowAppearance) -> Self {
-        let mut manager = Self::with_preferences(cx, appearance, theme::Preferences::load());
+    fn new(window: &mut Window, cx: &mut Context<Self>, appearance: WindowAppearance) -> Self {
+        let mut manager =
+            Self::with_preferences(window, cx, appearance, theme::Preferences::load());
         if cfg!(feature = "diagnostics") {
             manager.watch_diagnostics_inputs(cx);
             manager.diagnostics_timer(cx);
@@ -165,6 +175,7 @@ impl Manager {
     }
 
     fn with_preferences(
+        window: &mut Window,
         cx: &mut Context<Self>,
         appearance: WindowAppearance,
         preferences: theme::Preferences,
@@ -174,6 +185,10 @@ impl Manager {
             noryx_ui::Accent::Blue,
         ));
         ui.install(cx);
+        if !cx.has_global::<noryx_ui::catalog::controls::Theme>() {
+            noryx_ui::catalog::init(cx);
+        }
+        noryx_ui::catalog::apply_theme(ui.0, window, cx);
         let library_search =
             cx.new(|cx| input::TextInput::new(cx, "").with_placeholder("Search savegames…"));
         cx.observe(&library_search, |this, search, cx| {
@@ -185,14 +200,18 @@ impl Manager {
             }
         })
         .detach();
+        let select = select::State::new(preferences.appearance, window, cx);
         Self {
             discovery: Discovery::default(),
             selected_save: None,
+            pending_save: None,
+            legacy_source: None,
             loaded: None,
             installed: Vec::new(),
             additions: BTreeSet::new(),
             removals: BTreeSet::new(),
             removal_blocks: BTreeMap::new(),
+            dependency_blocks: BTreeMap::new(),
             selected_run: None,
             plan: None,
             operation: None,
@@ -214,7 +233,7 @@ impl Manager {
             library_started: None,
             after_load_notice: None,
             focus: cx.focus_handle(),
-            creator: creator::Creator::new(cx),
+            creator: creator::Creator::new(window, cx),
             ui,
             preferences,
             applied_caption: None,
@@ -225,9 +244,14 @@ impl Manager {
             mod_status_pending: BTreeSet::new(),
             mod_status_generation: 0,
             scrolls: std::array::from_fn(|_| scrollbars::ScrollState::new()),
-            select: select::State::new(cx),
+            select,
+            dialog_key: None,
             header: noryx_ui::header::HeaderGesture::default(),
             updater: updater::Updater::default(),
+            editor: editor_ui::Editor::new(window, cx),
+            notifications: None,
+            catalog_theme: None,
+            license_exporting: false,
             diagnostics: diagnostics_ui::State::new(cx),
         }
     }
@@ -264,9 +288,13 @@ impl Manager {
                 this.additions.clear();
                 this.removals.clear();
                 this.removal_blocks.clear();
+                this.dependency_blocks.clear();
                 this.selected_save = None;
+                this.pending_save = None;
+                this.legacy_source = None;
                 this.selected_run = None;
                 this.browse_library(layout::LibraryPage::Savegames, cx);
+                this.inspect_snapshot_status(cx);
                 this.status = "Choose a save from the library to manage its mods.".into();
                 if this.discovery.game.is_none() {
                     this.status =
@@ -289,12 +317,17 @@ impl Manager {
             .iter()
             .find(|e| e.path == path)
             .map(|e| e.thread_id.clone());
-        self.selected_save = Some(path.clone());
+        self.selected_save = None;
+        self.pending_save = Some(path.clone());
+        self.legacy_source = None;
         self.browse_library(layout::LibraryPage::Snapshots, cx);
         self.loaded = None;
+        self.editor.source = None;
+        self.editor.section = editor_ui::Section::General;
         self.additions.clear();
         self.removals.clear();
         self.removal_blocks.clear();
+        self.dependency_blocks.clear();
         self.plan = None;
         self.installed.clear();
         let progress = self.begin_activity(loading::Operation::Read, cx);
@@ -321,9 +354,13 @@ impl Manager {
                 "scan",
                 "Scanning installed packages",
             );
-            let installed = packs::scan_roots_with_progress(&roots, &|message| {
-                drop(progress.try_send(message.to_owned()));
-            });
+            let installed = if roots.is_empty() {
+                Ok(Vec::new())
+            } else {
+                packs::scan_roots_with_progress(&roots, &|message| {
+                    drop(progress.try_send(message.to_owned()));
+                })
+            };
             let mut blocks = BTreeMap::new();
             if let Ok(packs) = &installed {
                 crate::progress::phase(
@@ -347,7 +384,8 @@ impl Manager {
                     }
                 }
             }
-            Ok::<_, anyhow::Error>((save, installed, blocks))
+            let installed = installed?;
+            Ok::<_, anyhow::Error>((path, save, installed, blocks))
         });
         cx.spawn(async move |this, cx| {
             let result = loading::present_activity(task, minimum_display).await;
@@ -358,23 +396,39 @@ impl Manager {
                     return;
                 }
                 this.operation = None;
+                let attempted = this.pending_save.take();
                 match result {
-                    Ok((save, installed, blocks)) => {
-                        if let Some(entry) = this.discovery.saves.iter_mut().find(|entry| Some(&entry.path) == this.selected_save.as_ref()) {
+                    Ok((path, save, installed, blocks)) => {
+                        this.selected_save = Some(path);
+                        if let Some(entry) = this
+                            .discovery
+                            .saves
+                            .iter_mut()
+                            .find(|entry| Some(&entry.path) == this.selected_save.as_ref())
+                        {
                             entry.modded = crate::library::modded_marker(&save);
                         }
                         this.loaded = Some(save);
                         this.removal_blocks = blocks;
-                        match installed {
-                            Ok(packs) => { this.installed = packs; this.status = completion_notice.unwrap_or_else(|| "Choose additions or remove unused hardware mods. Preview before saving a new variant.".into()); this.load_avatars(cx); }
-                            Err(error) => this.fail(error),
-                        }
+                        this.installed = installed;
+                        this.refresh_dependency_guards();
+                        this.status = completion_notice.unwrap_or_else(|| {
+                            "Snapshot loaded. Choose its settings from the sidebar.".into()
+                        });
+                        this.load_avatars(cx);
                     }
-                    Err(error) => this.fail(error),
+                    Err(error) => {
+                        this.selected_save = None;
+                        this.loaded = None;
+                        this.legacy_source =
+                            error.downcast_ref::<save::LegacyFormat>().and(attempted);
+                        this.fail(error);
+                    }
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
         cx.notify();
     }
 
@@ -396,6 +450,7 @@ impl Manager {
         if !self.additions.remove(&id) {
             self.additions.insert(id);
         }
+        self.refresh_dependency_guards();
         self.plan = None;
         self.error = false;
         self.status = "Preview your additions before saving a new variant.".into();
@@ -404,14 +459,19 @@ impl Manager {
 
     fn toggle_remove(&mut self, id: String, cx: &mut Context<Self>) {
         if self.is_busy()
-            || self.removal_blocks.contains_key(&id)
+            || (!self.removals.contains(&id) && self.removal_reason(&id).is_some())
             || !self.installed.iter().any(|p| p.manifest.id == id)
+            || !self
+                .loaded
+                .as_ref()
+                .is_some_and(|saved| saved.active.iter().any(|pack| pack.id == id))
         {
             return;
         }
         if !self.removals.remove(&id) {
             self.removals.insert(id);
         }
+        self.refresh_dependency_guards();
         self.plan = None;
         self.error = false;
         self.status = "Removal affects the new variant only. Used content and dependencies are checked before writing.".into();
@@ -419,44 +479,70 @@ impl Manager {
     }
 
     fn preview(&mut self, cx: &mut Context<Self>) {
-        if self.is_busy() || (self.additions.is_empty() && self.removals.is_empty()) {
+        if self.is_busy() || !self.editor_ready() {
             return;
         }
+        let (title, cash) = match self.editor_draft() {
+            Ok(draft) => draft,
+            Err(error) => {
+                self.fail(error);
+                cx.notify();
+                return;
+            }
+        };
         let Some(source) = self.selected_save.clone() else {
             return;
         };
-        let Some(sdk) = self.discovery.sdk.clone() else {
+        let has_mods = !self.additions.is_empty() || !self.removals.is_empty();
+        if has_mods && self.discovery.sdk.is_none() {
             self.fail(anyhow::anyhow!(
                 "Choose your Uptime folder in Settings first"
             ));
             cx.notify();
             return;
-        };
+        }
+        let sdk = self.discovery.sdk.clone().unwrap_or_default();
+        let expected = self.loaded.as_ref().expect("Selected snapshot").raw.clone();
+        let beta_edits = self.editor.beta.edits();
         let installed = self.installed.clone();
         let ids: Vec<_> = self.additions.iter().cloned().collect();
         let removals: Vec<_> = self.removals.iter().cloned().collect();
         let progress = self.begin_activity(loading::Operation::Review, cx);
+        let serial = self.activity_id;
+        let minimum = cx.background_executor().timer(loading::MINIMUM_DISPLAY);
         self.error = false;
-        self.status = "Validating packages, versions and dependencies…".into();
+        self.plan = None;
+        self.status = "Reviewing all snapshot changes…".into();
         let task = cx.background_spawn(async move {
-            plan::prepare_changes_with_progress(
+            let mut plan = plan::prepare_editor(
                 &source,
                 &sdk,
                 &installed,
                 &ids,
                 &removals,
+                cash,
                 &|message| {
-                    drop(progress.try_send(message.to_owned()));
+                    let _ = progress.try_send(message.to_owned());
                 },
-            )
+            )?;
+            if !beta_edits.is_empty() {
+                plan.apply_beta(&beta_edits)?;
+            }
+            anyhow::ensure!(
+                plan.matches_source(&expected),
+                "Source changed; select the snapshot again"
+            );
+            plan.report["editor_title"] = title.into();
+            Ok::<_, anyhow::Error>(plan)
         });
-        cx.spawn(async move |this, cx| {
-            let result = task.await;
-            let _ = this.update(cx, |this, cx| {
-                this.operation = None;
+        cx.spawn(async move |this,cx| {
+            let result=loading::present_activity(task,minimum).await;
+            let _=this.update(cx,|this,cx| {
+                if this.activity_id!=serial || !matches!(this.operation,Some(loading::Operation::Review)) {return;}
+                this.operation=None;
                 match result {
-                    Ok(plan) => { this.plan = Some(plan); this.status = "Preview passed. Only the planned registrations and the variant title will change.".into(); }
-                    Err(error) => this.fail(error),
+                    Ok(plan)=>{this.plan=Some(plan);this.status="Review passed. Save snapshot applies all confirmed changes to one new copy.".into();}
+                    Err(error)=>this.fail(error),
                 }
                 cx.notify();
             });
@@ -471,13 +557,18 @@ impl Manager {
         let Some(source) = self.selected_save.clone() else {
             return;
         };
-        let title = self
-            .discovery
-            .saves
-            .iter()
-            .find(|e| e.path == source)
-            .map_or_else(|| "Save".to_owned(), |e| e.name.clone());
-        match plan::automatic_output(&source, &title) {
+        if !self.editor_ready() {
+            return;
+        }
+        let Some(title) = self
+            .plan
+            .as_ref()
+            .and_then(|plan| plan.report["editor_title"].as_str())
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        match plan::automatic_edited_output(&source, &title) {
             Ok(output) => self.write(output.path, output.title, cx),
             Err(error) => {
                 self.fail(error);
@@ -491,6 +582,8 @@ impl Manager {
             return;
         };
         let progress = self.begin_activity(loading::Operation::Save, cx);
+        let serial = self.activity_id;
+        let minimum = cx.background_executor().timer(loading::MINIMUM_DISPLAY);
         self.status = "Creating your new variant and original backup…".into();
         let task = cx.background_spawn(async move {
             plan::commit_with_progress(&plan, &output, Some(&title), &|message| {
@@ -499,12 +592,13 @@ impl Manager {
             .map(|_| output)
         });
         cx.spawn(async move |this, cx| {
-            let result = task.await;
+            let result = loading::present_activity(task,minimum).await;
             let _ = this.update(cx, |this, cx| {
+                if this.activity_id!=serial || !matches!(this.operation,Some(loading::Operation::Save)) { return; }
                 this.operation = None;
                 match result {
                     Ok(path) => {
-                        this.after_load_notice = Some("New variant saved beside the original. Enable additions in Uptime before loading it. Original untouched.".into());
+                        this.after_load_notice = Some("Snapshot saved with all reviewed changes and a verified original backup. Enable any added mods in Uptime before loading it.".into());
                         this.additions.clear();
                         this.removals.clear();
                         let mut entry = discovery::external_save(path.clone());
@@ -555,15 +649,22 @@ impl Manager {
     }
 }
 
+mod beta_ui;
 mod capture;
+mod compatibility_ui;
 mod creator;
+mod dependencies;
 #[cfg(windows)]
 mod diagnostics_ui;
 #[cfg(not(windows))]
 #[path = "presentation/diagnostics_unavailable.rs"]
 mod diagnostics_ui;
+mod editor_ui;
 mod folder_picker;
+mod inventory_ui;
 mod navigation;
+mod notices;
+mod numeric;
 mod status_bar;
 use noryx_ui::input;
 mod layout;
@@ -573,6 +674,7 @@ mod library_view;
 mod loading;
 mod mod_cards;
 use noryx_ui::motion;
+mod dialogs;
 mod scrollbars;
 mod select;
 mod settings;
@@ -586,7 +688,20 @@ mod widgets;
 impl Render for Manager {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_theme(window, cx);
+        window.set_rem_size(px(16.));
+        self.sync_editor(cx);
+        self.sync_inventory_query(cx);
+        self.sync_select_controls(cx);
+        if !cx.has_global::<noryx_ui::catalog::controls::Theme>() {
+            noryx_ui::catalog::init(cx);
+        }
+        if self.catalog_theme != Some(self.ui) {
+            noryx_ui::catalog::apply_theme(self.ui.0, window, cx);
+            self.catalog_theme = Some(self.ui);
+        }
+        self.sync_dialogs(window, cx);
         let ui = self.ui;
+        let dialog_layer = noryx_ui::catalog::Root::render_dialog_layer(window, cx);
         let surface = div()
             .id("toolbox")
             .when(self.page == Page::Updates, |root| {
@@ -651,14 +766,33 @@ impl Render for Manager {
                         true,
                     )),
             )
-            .child(self.status_bar())
-            .children(self.select_popup(cx))
-            .children(self.folder_dialog(cx))
+            .child(self.status_bar(cx))
             .children(
-                self.operation
-                    .map(|operation| self.loading_overlay(operation, cx)),
-            );
+                self.notifications
+                    .as_ref()
+                    .map(noryx_ui::catalog::notifications::layer),
+            )
+            .children(dialog_layer);
         noryx_ui::shell::surface(surface, window)
+    }
+}
+
+#[cfg(windows)]
+#[derive(Clone)]
+pub(super) struct ManagerWindow {
+    window: WindowHandle<noryx_ui::catalog::Root>,
+    manager: Entity<Manager>,
+}
+#[cfg(windows)]
+impl ManagerWindow {
+    fn update<R>(
+        &self,
+        cx: &mut AsyncApp,
+        action: impl FnOnce(&mut Manager, &mut Window, &mut Context<Manager>) -> R,
+    ) -> Result<R> {
+        self.window.update(cx, |_, window, cx| {
+            self.manager.update(cx, |this, cx| action(this, window, cx))
+        })
     }
 }
 
@@ -704,6 +838,7 @@ fn run_internal(audit_folder: Option<PathBuf>, release_assets: Option<PathBuf>) 
                 cx.quit();
                 return;
             }
+            noryx_ui::catalog::init(cx);
             input::bind(cx);
             cx.bind_keys([
                 KeyBinding::new("ctrl-r", Refresh, None),
@@ -735,6 +870,8 @@ fn run_internal(audit_folder: Option<PathBuf>, release_assets: Option<PathBuf>) 
                 bounds.size.width.min(px(1120.)),
                 bounds.size.height.min(px(640.)),
             );
+            let manager_slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+            let manager_out = manager_slot.clone();
             let opened = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -759,21 +896,22 @@ fn run_internal(audit_folder: Option<PathBuf>, release_assets: Option<PathBuf>) 
                     ..Default::default()
                 },
                 |window, cx| {
-                    cx.new(|cx| {
+                    let manager = cx.new(|cx| {
                         #[cfg(windows)]
                         let view = if let Some(fixture) = fixture.take() {
                             release_capture::manager(
                                 fixture,
                                 audit_folder.as_ref().expect("Capture directory"),
+                                window,
                                 cx,
                             )
                         } else if audit_folder.is_some() {
-                            layout_check::manager(cx)
+                            layout_check::manager(window, cx)
                         } else {
-                            Manager::new(cx, window.appearance())
+                            Manager::new(window, cx, window.appearance())
                         };
                         #[cfg(not(windows))]
-                        let view = Manager::new(cx, window.appearance());
+                        let view = Manager::new(window, cx, window.appearance());
                         cx.observe_window_appearance(window, |this, window, cx| {
                             this.applied_caption = None;
                             this.sync_theme(window, cx);
@@ -782,21 +920,36 @@ fn run_internal(audit_folder: Option<PathBuf>, release_assets: Option<PathBuf>) 
                         .detach();
                         view.focus.focus(window);
                         view
-                    })
+                    });
+                    *manager_out.borrow_mut() = Some(manager.clone());
+                    cx.new(|cx| noryx_ui::catalog::Root::new(manager, window, cx))
                 },
             );
+            #[cfg(windows)]
             let mut audit_handle = None;
             let configured = opened.and_then(|handle| {
-                audit_handle = Some(handle);
+                let manager = manager_slot
+                    .borrow_mut()
+                    .take()
+                    .expect("Constructed Tools view");
+                #[cfg(windows)]
+                {
+                    audit_handle = Some(ManagerWindow {
+                        window: handle,
+                        manager: manager.clone(),
+                    });
+                }
                 handle
-                    .update(cx, |this, window, cx| {
-                        crate::native_window::configure(window)?;
-                        if audit_folder.is_none() {
-                            crate::update::test_mode::ui_ready()?;
-                        }
-                        this.applied_caption = None;
-                        this.sync_theme(window, cx);
-                        Ok(())
+                    .update(cx, |_, window, cx| {
+                        manager.update(cx, |this, cx| {
+                            crate::native_window::configure(window)?;
+                            if audit_folder.is_none() {
+                                crate::update::test_mode::ui_ready()?;
+                            }
+                            this.applied_caption = None;
+                            this.sync_theme(window, cx);
+                            Ok(())
+                        })
                     })
                     .and_then(|value| value)
             });
@@ -849,3 +1002,6 @@ mod selection_regression;
 
 #[cfg(all(test, target_os = "linux"))]
 mod search_regression;
+
+#[cfg(all(test, target_os = "linux"))]
+mod editor_regression;

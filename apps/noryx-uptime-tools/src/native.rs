@@ -144,7 +144,14 @@ impl Session {
     }
 
     pub fn boot(&mut self, overrides: Value, seed: u64) -> Result<Value> {
-        let mut hello = json!({"Hello":{"protocol_version":self.protocol,"scenario_id":"sandbox","seed":seed,
+        self.boot_scenario("sandbox", overrides, seed)
+    }
+    pub fn boot_scenario(&mut self, scenario: &str, overrides: Value, seed: u64) -> Result<Value> {
+        ensure!(
+            scenario.len() <= 128 && !scenario.is_empty(),
+            "Invalid native scenario ID"
+        );
+        let mut hello = json!({"Hello":{"protocol_version":self.protocol,"scenario_id":scenario,"seed":seed,
             "encoding":"json","multichannel":false,"compression":false,"overrides":overrides,"packs":[]}});
         if let Some(token) = &self.host_token {
             hello["Hello"]["host_token"] = token.clone().into();

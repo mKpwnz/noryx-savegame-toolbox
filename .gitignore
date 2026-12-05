@@ -10,3 +10,9 @@
 /test/
 /review/
 /archive/
+
+/docs/SESSION_HANDOFF_*.md
+
+__pycache__/
+
+*.pyc

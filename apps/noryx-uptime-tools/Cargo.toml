@@ -15,8 +15,10 @@ diagnostics = []
 preview-tools = ["diagnostics"]
 
 [dependencies]
-noryx-ui = { path = "../../crates/noryx-ui" }
+noryx-uptime-ui = { path = "../../crates/noryx-uptime-ui" }
+noryx-ui = { path = "../../crates/noryx-ui", features = ["catalog"] }
 anyhow = "1.0.105"
+chrono = "=0.4.45"
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
 rmp = "0.8.15"
 rmpv = { version = "1.3.1", features = ["with-serde"] }

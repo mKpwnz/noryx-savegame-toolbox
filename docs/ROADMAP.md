@@ -9,4 +9,17 @@
 
 ## Follow-up
 
-Complete and verify the hybrid build pipeline before using the release branch for automated builds. This version uses manually uploaded local builds. Native Linux game integration and Apple Silicon macOS packaging/runtime checks remain outstanding. Diagnostic work and a new verified RAM profile remain development follow-ups.
+Complete and verify the hybrid build pipeline before using the release branch for automated builds. This version uses manually uploaded local builds. Native Linux game integration remains outstanding. macOS compatibility and runner work are deferred. Diagnostic work and a new verified RAM profile remain development follow-ups.
+
+## Current v0.1.3 UI catalog
+
+Keep GPUI and the integrated custom titlebar. Expand `noryx-ui` with an optional advanced-control catalog, consumed by the independent Component Lab. Both clients use NORYX Blue. Current build/compatibility work targets Windows and Linux; macOS follows later. Production Tools adopts individual catalog controls only when intentionally integrated and reviewed.
+
+
+## Current v0.1.3 savegame preview
+
+- One Savegame editor entry: select a snapshot, then use grouped General / Mods / World & progress navigation.
+- Exact balance editing and a title for a separately saved, backed-up copy; scenario/equipment data remain untouched.
+- Shared notifications for independent license-export/editor feedback.
+- Research complete for a Workshop browser; direct installation needs a supported standalone Steam integration. See SAVEGAME_EDITOR.md and WORKSHOP_BROWSER_FEASIBILITY.md.
+- Career-to-Sandbox conversion is deferred pending complete migration rules and native verification.
