@@ -5,7 +5,6 @@ use gpui::{
     Entity, IntoElement, Modifiers, TestAppContext, VisualTestContext, WindowAppearance, point, px,
     size,
 };
-use std::path::PathBuf;
 fn fixture(cx: &mut TestAppContext) -> (Entity<Manager>, &mut VisualTestContext) {
     let (view, cx) = cx.add_window_view(|window, cx| {
         Manager::with_preferences(
